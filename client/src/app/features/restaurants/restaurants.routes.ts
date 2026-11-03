@@ -1,6 +1,6 @@
-import { Routes } from "@angular/router";
-// import { Dashboard } from "./pages/dashboard/dashboard";
+import { Routes } from "@angular/router"; 
+import { Restaurants } from "./pages/restaurants/restaurants";
 
 export const RESTAURANTS_ROUTES: Routes = [
-    // { path: '', component: Dashboard }
+    { path: '', component: Restaurants }
 ];

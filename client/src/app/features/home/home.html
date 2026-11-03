@@ -254,7 +254,16 @@
     <!-- ===================== HERO ===================== -->
     <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div class="absolute inset-0 z-0">
-        <img alt="Elegant Dining Room" class="w-full h-full object-cover brightness-70" [src]="heroImg" />
+        <video
+          class="w-full h-full object-cover brightness-70"
+          autoplay
+          muted
+          loop
+          playsinline
+          aria-label="Elegant dining room"
+        >
+          <source src="/hero.mp4" type="video/mp4" />
+        </video>
         <div class="absolute inset-0 bg-black/30"></div>
       </div>
 

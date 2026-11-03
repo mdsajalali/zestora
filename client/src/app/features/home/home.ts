@@ -134,7 +134,6 @@ export class RestaurantCardComponent {
 })
 export class HomeComponent {
   /* ---------- Static data ---------- */
-  readonly heroImg = '/hero_bg_img.png';
   readonly membershipImg = '/membership_section_img.png';
 
   readonly cuisines = [

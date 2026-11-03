@@ -1,0 +1,454 @@
+ <div class="min-h-screen bg-surface flex flex-col pt-0">
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav
+    class="fixed top-0 w-full z-40 transition-all duration-300"
+    [class]="scrolled()
+      ? 'bg-white/95 backdrop-blur-md h-16 shadow-sm border-b border-outline-variant/10'
+      : 'bg-transparent h-20 border-b border-transparent'"
+  >
+    <div class="max-w-7xl mx-auto flex justify-between items-center h-full px-6 md:px-10">
+      <!-- Logo + links -->
+      <div class="flex items-center gap-12">
+        <a href="#">
+          <img src="/logo.svg" alt="Logo" class="h-8.5" [class.invert]="!scrolled()" />
+        </a>
+
+        <div class="hidden md:flex gap-8 items-center">
+          <a
+            href="#"
+            class="text-sm transition-colors pb-1 border-b-2 cursor-pointer"
+            [class]="scrolled() ? 'text-secondary border-secondary' : 'text-white border-white'"
+          >Discover</a>
+          <a
+            href="#"
+            class="text-sm transition-colors pb-1 border-b-2 border-transparent cursor-pointer"
+            [class]="lightNav() ? 'text-black/55 hover:text-primary' : 'text-white/80 hover:text-white'"
+          >Restaurants</a>
+          <button
+            (click)="handleDashboardClick()"
+            class="text-sm transition-colors pb-1 border-b-2 border-transparent cursor-pointer text-left"
+            [class]="lightNav() ? 'text-black/55 hover:text-primary' : 'text-white/80 hover:text-white'"
+          >My Bookings</button>
+        </div>
+      </div>
+
+      <!-- Auth actions (desktop) -->
+      <div class="hidden md:flex items-center gap-6">
+        @if (user(); as u) {
+          <div class="relative">
+            <button
+              (click)="toggleDropdown()"
+              class="flex items-center gap-2 text-sm transition-colors cursor-pointer"
+              [class]="lightNav() ? 'text-secondary' : 'text-white'"
+            >
+              <span class="size-7 rounded-full bg-secondary/20 border flex items-center justify-center text-xs uppercase">
+                {{ u.name.charAt(0) }}
+              </span>
+              <span class="max-w-[120px] truncate">{{ u.name.split(' ')[0] }}</span>
+            </button>
+
+            @if (dropdownOpen()) {
+              <div class="absolute right-0 mt-2 w-56 bg-white border border-outline-variant/30 ambient-shadow rounded-lg py-2 z-50">
+                <div class="px-4 py-2 border-b border-outline-variant/10">
+                  <p class="text-sm text-primary truncate">{{ u.name }}</p>
+                  <p class="text-xs text-black/55 truncate">{{ u.email }}</p>
+                </div>
+                <button
+                  (click)="handleDashboardClick()"
+                  class="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-black/55 hover:text-primary hover:bg-surface transition-colors cursor-pointer text-left"
+                >
+                  <app-icon name="dashboard" [size]="14" /> My Bookings
+                </button>
+
+                @if (u.role === 'admin') {
+                  <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-xs text-black/55 hover:text-primary hover:bg-surface transition-colors cursor-pointer">
+                    <app-icon name="shield" [size]="14" /> Admin Panel
+                  </a>
+                }
+                @if (u.role === 'owner') {
+                  <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-xs text-black/55 hover:text-primary hover:bg-surface transition-colors cursor-pointer">
+                    <app-icon name="shield" [size]="14" /> Owner Panel
+                  </a>
+                }
+
+                <button
+                  (click)="logout()"
+                  class="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-error hover:bg-error-container/20 transition-colors border-t border-outline-variant/10 text-left cursor-pointer"
+                >
+                  <app-icon name="logout" [size]="14" /> Sign Out
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <button
+            (click)="openAuth(true)"
+            class="text-sm transition-colors cursor-pointer"
+            [class]="lightNav() ? 'text-black/55 hover:text-primary' : 'text-white/80 hover:text-white'"
+          >Sign In</button>
+          <button
+            (click)="openAuth(false)"
+            class="text-xs font-medium tracking-wider uppercase px-5 py-2.5 transition-soft cursor-pointer"
+            [class]="lightNav()
+              ? 'bg-primary text-white hover:bg-primary-container hover:text-secondary'
+              : 'bg-white text-primary hover:bg-secondary hover:text-white'"
+          >Sign Up</button>
+        }
+      </div>
+
+      <!-- Mobile menu button -->
+      <div class="flex items-center md:hidden">
+        <button
+          (click)="toggleMobileMenu()"
+          class="p-2 transition-colors cursor-pointer"
+          [class]="lightNav() ? 'text-primary' : 'text-white'"
+          aria-label="Toggle Menu"
+        >
+          <app-icon [name]="mobileMenuOpen() ? 'x' : 'menu'" [size]="24" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile drawer -->
+    @if (mobileMenuOpen()) {
+      <div class="md:hidden fixed inset-x-0 top-16 bg-white border-b border-outline-variant/20 py-6 px-6 z-50 ambient-shadow flex flex-col gap-5">
+        <a href="#" class="text-base text-on-surface hover:text-primary">Discover</a>
+        <a href="#" class="text-base text-on-surface hover:text-primary">Restaurants</a>
+        <button (click)="handleDashboardClick()" class="text-base text-on-surface hover:text-primary text-left cursor-pointer">Reservations</button>
+
+        <div class="border-t border-outline-variant/10 my-2"></div>
+
+        @if (user(); as u) {
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full bg-secondary/20 flex items-center justify-center text-secondary text-sm uppercase">
+                {{ u.name.charAt(0) }}
+              </span>
+              <div>
+                <p class="text-sm text-primary">{{ u.name }}</p>
+                <p class="text-xs text-black/55">{{ u.email }}</p>
+              </div>
+            </div>
+            <a href="#" class="text-sm font-medium text-black/55 hover:text-primary">My Bookings</a>
+            @if (u.role === 'admin') {
+              <a href="#" class="text-sm font-medium text-black/55 hover:text-primary">Admin Console</a>
+            }
+            @if (u.role === 'owner') {
+              <a href="#" class="text-sm font-medium text-black/55 hover:text-primary">Owner Console</a>
+            }
+            <button (click)="logout()" class="text-sm font-medium text-error text-left cursor-pointer">Sign Out</button>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-3">
+            <button (click)="openAuth(true)" class="w-full border border-outline-variant/50 text-center py-3 text-sm font-medium hover:border-primary cursor-pointer">Sign In</button>
+            <button (click)="openAuth(false)" class="w-full bg-primary text-white text-center py-3 text-xs font-medium tracking-widest uppercase hover:bg-secondary cursor-pointer">Sign Up</button>
+          </div>
+        }
+      </div>
+    }
+  </nav>
+
+  <!-- ===================== AUTH MODAL ===================== -->
+  @if (authOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div class="absolute inset-0" (click)="closeAuth()"></div>
+
+      <div class="relative w-full max-w-md bg-white border border-outline-variant/30 ambient-shadow rounded-lg overflow-hidden z-10 flex flex-col">
+        <button (click)="closeAuth()" class="absolute top-4 right-4 text-black/55 hover:text-primary transition-colors cursor-pointer" aria-label="Close">
+          <app-icon name="x" [size]="20" />
+        </button>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-outline-variant/20">
+          <button
+            (click)="isLoginTab.set(true)"
+            class="flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer"
+            [class]="isLoginTab()
+              ? 'text-primary border-b-2 border-primary bg-surface-container-lowest'
+              : 'text-black/55 hover:text-primary bg-surface-container-low/50'"
+          >SIGN IN</button>
+          <button
+            (click)="isLoginTab.set(false)"
+            class="flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer"
+            [class]="!isLoginTab()
+              ? 'text-primary border-b-2 border-primary bg-surface-container-lowest'
+              : 'text-black/55 hover:text-primary bg-surface-container-low/50'"
+          >SIGN UP</button>
+        </div>
+
+        <form (submit)="submitAuth($event)" class="p-8 space-y-6 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="text-center mb-8">
+              <h2 class="font-display text-2xl font-medium text-primary tracking-tight">Welcome to QuickDine</h2>
+              <p class="text-xs text-black/55 mt-2 leading-relaxed">Access your exclusive reservations and curated dining profile.</p>
+            </div>
+
+            <div class="space-y-5">
+              @if (!isLoginTab()) {
+                <div class="space-y-1">
+                  <label class="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">FULL NAME</label>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/55"><app-icon name="user" [size]="16" /></span>
+                    <input type="text" required [value]="name()" (input)="name.set(value($event))" placeholder="Sarah Jenkins"
+                      class="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors" />
+                  </div>
+                </div>
+              }
+
+              <div class="space-y-1">
+                <label class="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">EMAIL ADDRESS</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/55"><app-icon name="mail" [size]="16" /></span>
+                  <input type="email" required [value]="email()" (input)="email.set(value($event))" placeholder="you@example.com"
+                    class="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors" />
+                </div>
+              </div>
+
+              @if (!isLoginTab()) {
+                <div class="space-y-1">
+                  <label class="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">PHONE NUMBER (OPTIONAL)</label>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/55"><app-icon name="phone" [size]="16" /></span>
+                    <input type="tel" [value]="phone()" (input)="phone.set(value($event))" placeholder="+1 (555) 000-0000"
+                      class="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors" />
+                  </div>
+                </div>
+              }
+
+              <div class="space-y-1">
+                <label class="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">PASSWORD</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/55"><app-icon name="lock" [size]="16" /></span>
+                  <input type="password" required [value]="password()" (input)="password.set(value($event))" placeholder="••••••••"
+                    class="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors" />
+                </div>
+              </div>
+
+              @if (!isLoginTab()) {
+                <div class="flex items-center gap-2.5 pt-2">
+                  <input type="checkbox" id="isOwner" [checked]="isOwner()" (change)="isOwner.set($any($event.target).checked)"
+                    class="h-4 w-4 accent-secondary rounded border-outline-variant/60 cursor-pointer" />
+                  <label for="isOwner" class="text-xs text-black/55 select-none cursor-pointer">I am a Restaurant Owner / Manager</label>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="mt-8">
+            <button type="submit" [disabled]="formLoading()"
+              class="w-full bg-primary hover:bg-secondary text-white py-3.5 px-4 text-xs font-medium tracking-widest uppercase focus:outline-none transition-colors disabled:opacity-75 cursor-pointer">
+              {{ formLoading() ? 'PROCESSING...' : isLoginTab() ? 'LOGIN' : 'CREATE ACCOUNT' }}
+            </button>
+            <p class="text-center text-[11px] text-black/55 mt-4 leading-relaxed">
+              By signing in, you agree to our <a href="#" class="underline hover:text-primary">Terms of Service</a>.
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <main class="flex-1">
+
+    <!-- ===================== HERO ===================== -->
+    <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
+      <div class="absolute inset-0 z-0">
+        <img alt="Elegant Dining Room" class="w-full h-full object-cover brightness-70" [src]="heroImg" />
+        <div class="absolute inset-0 bg-black/30"></div>
+      </div>
+
+      <div class="relative z-10 w-full max-w-7xl px-6 md:px-10 text-center">
+        <span class="text-sm text-secondary-container tracking-[0.25em] uppercase block mb-4">EXQUISITE DINING EXPERIENCES</span>
+        <h1 class="font-display text-4xl md:text-6xl text-white mb-12 max-w-3xl mx-auto leading-[1.15] font-medium tracking-tight drop-shadow-md">
+          Curation for the Discerning Palette
+        </h1>
+
+        <form (submit)="submitSearch($event)" class="bg-white p-3 md:p-2.5 ambient-shadow max-w-4xl mx-auto flex flex-col md:flex-row gap-2">
+          <div class="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
+            <span class="text-outline-variant mr-3 shrink-0"><app-icon name="search" [size]="18" /></span>
+            <input type="text" class="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55"
+              placeholder="Search cuisines, restaurants..." [value]="searchQuery()" (input)="searchQuery.set(value($event))" />
+          </div>
+
+          <div class="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
+            <span class="text-outline-variant mr-3 shrink-0"><app-icon name="mapPin" [size]="18" /></span>
+            <input type="text" class="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55"
+              placeholder="Location (e.g. Manhattan)" [value]="location()" (input)="location.set(value($event))" />
+          </div>
+
+          <div class="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
+            <span class="text-outline-variant mr-3 shrink-0"><app-icon name="calendar" [size]="18" /></span>
+            <input type="date" class="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface cursor-pointer"
+              [value]="date()" (input)="date.set(value($event))" />
+          </div>
+
+          <div class="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
+            <span class="text-outline-variant mr-3 shrink-0"><app-icon name="users" [size]="18" /></span>
+            <select class="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface cursor-pointer"
+              (change)="guests.set(value($event))">
+              @for (g of guestOptions; track g) {
+                <option [value]="g" [selected]="guests() === '' + g">{{ g }} {{ g === 1 ? 'Guest' : 'Guests' }}</option>
+              }
+            </select>
+          </div>
+
+          <button type="submit"
+            class="bg-primary text-on-primary text-xs tracking-widest uppercase px-8 py-4 md:py-3 hover:bg-secondary hover:text-white transition-soft cursor-pointer">
+            FIND A TABLE
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== CUISINE BROWSE ===================== -->
+    <section class="py-24 max-w-7xl mx-auto px-6 md:px-10">
+      <div class="flex justify-between items-end mb-12">
+        <div>
+          <span class="text-[10px] text-secondary tracking-[0.2em] block mb-2 uppercase">CURATED SELECTION</span>
+          <h2 class="font-display text-2xl md:text-3xl font-semibold text-primary">Browse by Cuisine</h2>
+        </div>
+        <a href="#" class="text-xs text-secondary hover:text-primary transition-colors flex items-center gap-1.5 group">
+          EXPLORE ALL
+          <span class="group-hover:translate-x-1 transition-transform"><app-icon name="arrowRight" [size]="14" /></span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+        @for (c of cuisines; track c.name) {
+          <button (click)="cuisineClick(c.name)"
+            class="group cursor-pointer text-center py-8 bg-white border border-outline-variant/20 hover:border-secondary transition-soft flex flex-col items-center justify-center">
+            <span class="text-black/55 group-hover:text-secondary mb-4 transition-colors">
+              <app-icon [name]="c.icon" [size]="32" [stroke]="1.1" />
+            </span>
+            <span class="text-[10px] tracking-widest text-primary">{{ c.label }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- ===================== TRENDING ===================== -->
+    <section class="py-24 bg-surface-container-low/50">
+      <div class="max-w-7xl mx-auto px-6 md:px-10">
+        <div class="flex justify-between items-end mb-12">
+          <div>
+            <span class="text-[10px] text-secondary tracking-[0.2em] block mb-2 uppercase">CURRENTLY TRENDING</span>
+            <h2 class="font-display text-2xl md:text-3xl font-semibold text-primary">Trending Fine Dining</h2>
+          </div>
+          <a href="#" class="text-xs text-secondary hover:text-primary transition-colors flex items-center gap-1.5 group">
+            VIEW ALL
+            <span class="group-hover:translate-x-1 transition-transform"><app-icon name="arrowRight" [size]="14" /></span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          @for (r of trending; track r._id) {
+            <app-restaurant-card [restaurant]="r" />
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MEMBERSHIP ===================== -->
+    <section class="py-24 xl:py-32 bg-white px-6 md:px-10">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-7 h-[450px] overflow-hidden">
+          <img [src]="membershipImg" alt="Chef's Table" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-center lg:pl-6">
+          <span class="text-[10px] text-secondary tracking-[0.2em] block mb-2 uppercase">PREMIUM CLUB MEMBERSHIP</span>
+          <h2 class="font-display text-3xl md:text-4xl text-primary mb-6 leading-tight">Access the Exquisite Chef's Table</h2>
+          <p class="text-sm text-black/55 mb-8 leading-relaxed">
+            Join GourmetReserve and receive priority access to seasonal chef collaborations, private dining club events, and
+            table guarantees at high-demand tables.
+          </p>
+
+          <div class="space-y-4">
+            <div class="flex gap-4">
+              <span class="text-secondary shrink-0 mt-0.5"><app-icon name="badgeCheck" [size]="20" /></span>
+              <div>
+                <h4 class="text-sm text-primary">Last-Minute Reservations</h4>
+                <p class="text-xs text-black/55 mt-1 leading-relaxed">Unlock tables held exclusively for club members during peak weekends.</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <span class="text-secondary shrink-0 mt-0.5"><app-icon name="armchair" [size]="20" /></span>
+              <div>
+                <h4 class="text-sm text-primary">Curated Tasting Invites</h4>
+                <p class="text-xs text-black/55 mt-1 leading-relaxed">Receive personalized invitations to private kitchen tasting sessions.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== NEWSLETTER ===================== -->
+    <section class="bg-primary-container text-on-primary py-20 xl:py-32 text-center">
+      <div class="max-w-2xl mx-auto px-6">
+        <h2 class="font-display text-2xl md:text-3xl text-white mb-4">Join the Culinary Inner Circle</h2>
+        <p class="text-sm text-on-primary-container mb-8 leading-relaxed">
+          Subscribe to receive first access to new openings and seasonal tasting menus.
+        </p>
+        <form (submit)="subscribe($event)" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+          <input type="email" required placeholder="Email Address"
+            class="flex-1 bg-white/10 border-b border-on-primary-container/30 focus:border-white text-white text-sm py-3 px-4 outline-none placeholder:text-on-primary-container/70" />
+          <button type="submit"
+            class="bg-white text-primary hover:bg-secondary hover:text-white transition-soft text-xs tracking-widest uppercase py-3 px-8 cursor-pointer">
+            {{ subscribed() ? 'SUBSCRIBED' : 'SUBSCRIBE' }}
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="w-full bg-surface-container-low border-t border-outline-variant/20 pt-20 pb-12">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 md:grid-cols-4 gap-10">
+      <div class="md:col-span-1">
+        <a href="#" class="text-primary block mb-2">
+          <img src="/logo.svg" alt="Logo" class="h-10 mt-1.5" />
+        </a>
+        <p class="text-black/55 text-sm leading-relaxed pr-4">
+          Connecting discerning palates with the world's most exceptional culinary experiences.
+        </p>
+      </div>
+
+      @for (section of footerSections; track section.title) {
+        <div class="flex flex-col gap-4">
+          <h4 class="text-xs font-medium tracking-widest text-primary uppercase">{{ section.title }}</h4>
+          @for (link of section.links; track link) {
+            <a href="#" class="text-sm text-black/55 hover:text-secondary transition-colors">{{ link }}</a>
+          }
+        </div>
+      }
+
+      <div class="flex flex-col gap-4">
+        <h4 class="text-xs font-medium tracking-widest text-primary uppercase">CONTACT</h4>
+        <p class="text-sm text-black/55">support@example.com</p>
+        <div class="flex gap-4 mt-2">
+          @for (icon of socialIcons; track icon) {
+            <a href="#" class="text-black/55 hover:text-secondary transition-colors"><app-icon [name]="icon" [size]="18" /></a>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-6 md:px-10 mt-16 pt-8 border-t border-outline-variant/10 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-xs text-black/55">© 2026 QuickDine. All rights reserved.</p>
+      <div class="flex gap-6">
+        @for (l of bottomLinks; track l) {
+          <a href="#" class="text-xs text-black/55 hover:text-secondary">{{ l }}</a>
+        }
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== TOAST ===================== -->
+  @if (toast(); as t) {
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-primary text-white text-sm px-6 py-3 shadow-lg">
+      {{ t }}
+    </div>
+  }
+</div>

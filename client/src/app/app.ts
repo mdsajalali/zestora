@@ -1,10 +1,12 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+
+import { HomeComponent } from './features/home/home';
 
 @Component({
   selector: 'app-root',
-  imports: [],
-  templateUrl: './app.html',
-  styleUrl: './app.css'
+  standalone: true,
+  imports: [HomeComponent],
+  template: '<app-home />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-}
+export class App {}

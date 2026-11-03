@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, input, signal, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 /* ------------------------------------------------------------------ */
 /* SVG ICONS (lucide style, static path data)                          */
@@ -127,7 +128,7 @@ export class RestaurantCardComponent {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [IconComponent, RestaurantCardComponent],
+  imports: [IconComponent, RestaurantCardComponent, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

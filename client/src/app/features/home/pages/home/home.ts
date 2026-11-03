@@ -132,9 +132,8 @@ export class RestaurantCardComponent {
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeComponent {
+export class Home {
   /* ---------- Static data ---------- */
-  readonly heroImg = '/hero_bg_img.png';
   readonly membershipImg = '/membership_section_img.png';
 
   readonly cuisines = [

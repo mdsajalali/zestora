@@ -164,9 +164,10 @@
             >
               <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
                 <img
+                 [routerLink]="['/restaurants', item.id]"
                   [src]="item.image"
                   [alt]="item.title"
-                  class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
                 />
 
                 <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
@@ -201,12 +202,12 @@
                 </div>
 
                 <div class="space-y-1.5">
-                  <h3
+                  <a [routerLink]="['/restaurants', item.id]"
                     class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
                   >
                     {{ item.title }}
-                  </h3>
-                  <div class="flex items-center gap-1.5 text-xs text-on-primary-container">
+                  </a>
+                  <div class="flex items-center gap-1.5 text-xs text-on-primary-container mt-2">
                     <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
                     <span>{{ item.location }}</span>
                   </div>

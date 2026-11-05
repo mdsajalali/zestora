@@ -47,3 +47,16 @@ export const protect = async (
         return;
     }
 };
+
+// admin only middleware
+export const adminOnly = async (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction,
+) => {
+    if (req.user && req.user.role === "admin") {
+        next();
+    } else {
+        res.status(403).json({ message: "Access denied, admin role required" });
+    }
+}

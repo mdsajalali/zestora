@@ -1,6 +1,7 @@
 import { Request, Response } from "express"; 
 import jwt from "jsonwebtoken"; 
 import { Restaurant } from "../models/restaurant.model.js";
+import { User } from "../models/user.model.js";
 
 // Get all restaurants with search and filters
 // GET /api/restaurants
@@ -64,5 +65,58 @@ export const getFeaturedRestaurants = async (
     } catch (error) {
         console.error("Get Featured Restaurants Error", error);
         res.status(500).json({ message: "Server error" });
+    }
+};
+
+// Get signal restaurant by slug
+// GET /api/restaurants/:slug
+export const getRestaurantBySlug = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        // If not approved, verify authorization (owner or admin)
+        if (restaurant.status !== "approved") {
+            let isAuthorized = false;
+            if (
+                req.headers.authorization &&
+                req.headers.authorization.startsWith("Bearer")
+            ) {
+                try {
+                    const token = req.headers.authorization?.split(" ")[1];
+                    const decoded = jwt.verify(
+                        token,
+                        process.env.JWT_SECRET as string,
+                    ) as { id: string };
+
+                    const user = await User.findById(decoded.id);
+
+                    if (
+                        user &&
+                        (user.role === "admin" ||
+                            (user.role === "owner" &&
+                                restaurant.owner.toString() === user._id.toString()))
+                    ) {
+                        isAuthorized = true;
+                    }
+                } catch (error) {
+                    console.error("Token Verification Error", error);
+                }
+            }
+            if (!isAuthorized) {
+                res.status(404).json({ message: "Restaurant not found or pending approval" });
+                return;
+            }
+        }
+        res.json(restaurant);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
     }
 };

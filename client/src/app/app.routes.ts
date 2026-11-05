@@ -15,6 +15,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/restaurant-details/pages/restaurant-details/restaurant-details').then(m => m.RestaurantDetails)
     },
     {
+        path: 'bookings',
+        loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings)
+    },
+    {
         path: 'owner',
         loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner)
     },

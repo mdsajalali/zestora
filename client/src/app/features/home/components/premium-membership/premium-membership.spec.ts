@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ChefTable } from './chef-table';
+import { PremiumMembership } from './premium-membership';
 
-describe('ChefTable', () => {
-  let component: ChefTable;
-  let fixture: ComponentFixture<ChefTable>;
+describe('PremiumMembership', () => {
+  let component: PremiumMembership;
+  let fixture: ComponentFixture<PremiumMembership>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ChefTable],
+      imports: [PremiumMembership],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ChefTable);
+    fixture = TestBed.createComponent(PremiumMembership);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

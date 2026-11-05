@@ -1,1 +1,37 @@
-<p>newsletter works!</p>
+<section
+  class="bg-primary-container text-on-primary py-20 sm:py-24 px-6 sm:px-8 lg:px-12 w-full border-b border-outline-variant/20"
+  aria-label="Newsletter Subscription"
+>
+  <div class="max-w-4xl mx-auto text-center space-y-3 sm:space-y-4">
+    <h2 class="font-display text-3xl sm:text-4xl tracking-tight font-normal text-on-primary">
+      Join the Culinary Inner Circle
+    </h2>
+
+    <p class="text-on-primary-container text-sm sm:text-base max-w-md mx-auto leading-relaxed">
+      Subscribe to receive first access to new openings and seasonal tasting menus.
+    </p>
+
+    <form
+      (submit)="onSubscribe($event)"
+      class="pt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3 max-w-md mx-auto w-full"
+    >
+      <div class="relative flex-1 w-full sm:w-80">
+        <input
+          type="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="Email Address"
+          required
+          class="peer w-full h-12 bg-surface-container-low text-on-surface placeholder:text-on-primary-container px-4 text-sm border border-transparent transition-soft focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="w-full sm:w-auto h-12 bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary peer-focus:bg-secondary peer-focus:text-on-secondary active:scale-[0.98] px-8 text-xs tracking-widest font-semibold uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center border border-transparent"
+      >
+        Subscribe
+      </button>
+    </form>
+  </div>
+</section>

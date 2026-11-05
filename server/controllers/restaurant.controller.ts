@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import jwt from "jsonwebtoken"; 
 import { Restaurant } from "../models/restaurant.model.js";
 import { User } from "../models/user.model.js";
+import { Booking } from "../models/booking.model.js";
 
 // Get all restaurants with search and filters
 // GET /api/restaurants
@@ -115,6 +116,56 @@ export const getRestaurantBySlug = async (
             }
         }
         res.json(restaurant);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};
+
+// Get dynamic seat availability for slots
+// GET /api/restaurants/:id/availability
+export const getRestaurantAvailability = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const { date } = req.query;
+        if (!date) {
+            res.status(400).json({ message: "Please provide a date" });
+            return;
+        }
+
+        const restaurant = await Restaurant.findById(req.params.id);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const bookingDate = new Date(date as string);
+        // Get all active bookings on this date for the restaurant
+        const bookings = await Booking.find({
+            restaurant: restaurant._id,
+            date: bookingDate,
+            status: "confirmed",
+        });
+
+        // Map slots to available capacities
+        const availability = restaurant.availableSlots.map((slot) => {
+            const bookedSeats = bookings
+                .filter((booking) => booking.time === slot)
+                .reduce((total, booking) => total + booking.guests, 0);
+
+            const totalSeats = restaurant.totalSeats || 0;
+            const availableSeats = Math.max(0, totalSeats - bookedSeats);
+
+            return {
+                time: slot,
+                availableSeats,
+                isAvailable: availableSeats > 0,
+            };
+        });
+
+        res.json(availability);
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

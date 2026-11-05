@@ -10,6 +10,7 @@ import {
   X,
   ChevronDown
 } from 'lucide-angular';
+import { RouterLink } from '@angular/router';
 
 export interface TimeSlot {
   time: string;
@@ -31,7 +32,7 @@ export interface Restaurant {
 @Component({
   selector: 'app-restaurant-listing',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, RouterLink],
   templateUrl: './restaurants.html',
   styleUrl: './restaurants.css'
 })

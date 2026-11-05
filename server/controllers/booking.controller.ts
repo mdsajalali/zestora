@@ -81,3 +81,21 @@ export const createBooking = async (
         res.status(400).json({ message: error.message });
     }
 };
+
+// Get logged in user bookings
+// GET /api/bookings/my
+// @access Private
+export const getMyBookings = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const bookings = await Booking.find({ user: req.user?._id })
+            .populate("restaurant", "name location image address slug")
+            .sort({ date: -1, time: -1 });
+        res.json(bookings);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};

@@ -60,3 +60,19 @@ export const adminOnly = async (
         res.status(403).json({ message: "Access denied, admin role required" });
     }
 }
+
+// owner only middleware
+export const ownerOnly = async (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction,
+) => {
+    if (req.user && (req.user.role === "owner" || req.user.role === "admin")) {
+        next();
+    } else {
+        res.status(403).json({
+            message: "Access denied, restaurant owner role required",
+            role: req.user?.role || null,
+        });
+    }
+}

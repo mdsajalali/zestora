@@ -48,3 +48,21 @@ export const getRestaurants = async (
         res.status(400).json({ message: error.message });
     }
 };
+
+// Get featured and exclusive restaurants
+// GET /api/restaurants/featured
+export const getFeaturedRestaurants = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const featured = await Restaurant.find({
+            status: "approved",
+            $or: [{ featured: true }, { exclusive: true }],
+        }).limit(6);
+        res.json(featured);
+    } catch (error) {
+        console.error("Get Featured Restaurants Error", error);
+        res.status(500).json({ message: "Server error" });
+    }
+};

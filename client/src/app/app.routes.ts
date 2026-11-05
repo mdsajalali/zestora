@@ -11,6 +11,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/restaurants/pages/restaurants/restaurants').then(m => m.Restaurants)
     },
     {
+        path: 'restaurants/:id',
+        loadComponent: () => import('./features/restaurant-details/pages/restaurant-details/restaurant-details').then(m => m.RestaurantDetails)
+    },
+    {
         path: '**',
         redirectTo: ''
     }

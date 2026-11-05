@@ -1,1 +1,203 @@
-<p>auth-modal works!</p>
+@if (isOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div 
+      class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+      (click)="closeModal()"
+    ></div>
+
+    <div class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg shadow-2xl z-10 overflow-hidden animate-scaleIn">
+      
+      <div class="relative grid grid-cols-2 border-b border-outline-variant/20 text-xs font-semibold tracking-widest uppercase">
+        <button 
+          type="button"
+          (click)="switchTab('signin')"
+          [class.text-primary]="activeTab() === 'signin'"
+          [class.text-on-primary-container]="activeTab() !== 'signin'"
+          class="py-4 text-center transition-soft cursor-pointer relative"
+        >
+          Sign In
+          @if (activeTab() === 'signin') {
+            <span class="absolute bottom-0 left-0 w-full h-0.5 bg-primary"></span>
+          }
+        </button>
+
+        <button 
+          type="button"
+          (click)="switchTab('signup')"
+          [class.text-primary]="activeTab() === 'signup'"
+          [class.text-on-primary-container]="activeTab() !== 'signup'"
+          class="py-4 text-center transition-soft cursor-pointer relative"
+        >
+          Sign Up
+          @if (activeTab() === 'signup') {
+            <span class="absolute bottom-0 left-0 w-full h-0.5 bg-primary"></span>
+          }
+        </button>
+
+        <button 
+          type="button" 
+          (click)="closeModal()"
+          class="absolute right-4 top-3.5 text-on-primary-container hover:text-primary p-1.5 rounded-full hover:bg-surface-container-low transition-soft cursor-pointer z-20"
+        >
+          <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+        </button>
+      </div>
+
+      <div class="p-6 sm:p-10 space-y-6 max-h-[80vh] overflow-y-auto">
+        
+        <div class="text-center space-y-1.5">
+          <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+            Welcome to QuickDine
+          </h2>
+          <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+            Access your exclusive reservations and curated dining profile.
+          </p>
+        </div>
+
+        @if (activeTab() === 'signin') {
+          <form [formGroup]="signInForm" (ngSubmit)="onSignInSubmit()" class="space-y-4">
+            
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                Email Address
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="email" 
+                  formControlName="email"
+                  placeholder="you@example.com"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                Password
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Lock" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="password" 
+                  formControlName="password"
+                  placeholder="••••••••"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+              </div>
+            </div>
+
+            <button 
+              type="submit"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
+            >
+              LOGIN
+            </button>
+          </form>
+        }
+
+        <!-- SIGN UP FORM -->
+        @if (activeTab() === 'signup') {
+          <form [formGroup]="signUpForm" (ngSubmit)="onSignUpSubmit()" class="space-y-4">
+            
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                Full Name
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="User" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="text" 
+                  formControlName="fullName"
+                  placeholder="Sarah Jenkins"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                Email Address
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="email" 
+                  formControlName="email"
+                  placeholder="you@example.com"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                Phone Number (Optional)
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Phone" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="text" 
+                  formControlName="phone"
+                  placeholder="+1 (555) 000-0000"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                Password
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Lock" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="password" 
+                  formControlName="password"
+                  placeholder="••••••••"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input 
+                type="checkbox" 
+                formControlName="isRestaurantOwner"
+                id="restaurantOwner"
+                class="rounded border-outline-variant/40 text-secondary focus:ring-secondary w-4 h-4 cursor-pointer"
+              />
+              <label for="restaurantOwner" class="text-xs text-on-primary-container cursor-pointer">
+                I am a Restaurant Owner / Manager
+              </label>
+            </div>
+
+            <button 
+              type="submit"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
+            >
+              CREATE ACCOUNT
+            </button>
+          </form>
+        }
+
+        <p class="text-[11px] text-center text-on-primary-container pt-2">
+          By signing in, you agree to our <a href="/terms" class="underline hover:text-primary">Terms of Service</a>.
+        </p>
+
+      </div>
+    </div>
+  </div>
+}

@@ -221,3 +221,40 @@ export const getOwnerBookings = async (
     }
 };
 
+// Update status of a booking
+// PUT /api/owner/bookings/:id/status
+export const updateBookingStatus = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const { status } = req.body;
+        if (!status || !["confirmed", "cancelled", "completed"].includes(status)) {
+            res.status(400).json({ message: "Please enter a valid booking status" });
+            return;
+        }
+        const booking = await Booking.findById(req.params.id);
+        if (!booking) {
+            res.status(404).json({ message: "Booking not found" });
+            return;
+        }
+
+        const restaurant = await Restaurant.findById(booking.restaurant);
+        if (
+            !restaurant ||
+            restaurant.owner.toString() !== req.user?._id.toString()
+        ) {
+            res
+                .status(401)
+                .json({ message: "Not authorized to manage this booking" });
+            return;
+        }
+
+        booking.status = status;
+        await booking.save();
+        res.json(booking);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};

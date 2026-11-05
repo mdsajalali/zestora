@@ -1,6 +1,7 @@
 import { Response } from "express"; 
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
+import { saveRestaurantImage } from "../config/imageStorage.js";
 
 // Get owner's restaurant
 // GET /api/owner/restaurant
@@ -15,6 +16,116 @@ export const getOwnerRestaurant = async (
             return;
         }
         res.json(restaurant);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};
+
+// Create owner's restaurant (submitted to pending)
+// POST /api/owner/restaurant
+export const createOwnerRestaurant = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const existing = await Restaurant.findOne({ owner: req.user?._id });
+        if (existing) {
+            res
+                .status(400)
+                .json({ message: "You already have a restaurant registered" });
+            return;
+        }
+        const {
+            name,
+            description,
+            cuisine,
+            priceRange,
+            location,
+            address,
+            chef,
+            tags,
+            availableSlots,
+            totalSeats,
+        } = req.body;
+
+        console.log("Received restaurant data:", req.body);
+
+        if (
+            !name ||
+            !description ||
+            !cuisine ||
+            !priceRange ||
+            !location ||
+            !address ||
+            !chef
+        ) {
+            res.status(400).json({ message: "Please provide all required fields" });
+            return;
+        }
+
+        // Generate slug form name
+        const slug = name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)+/g, "");
+
+        const slugExists = await Restaurant.findOne({ slug });
+        if (slugExists) {
+            res
+                .status(400)
+                .json({ message: "A Restaurant with this name already exists" });
+            return;
+        }
+
+        // Handle image
+        let imageUrl = "";
+        if (req.file) {
+            imageUrl = await saveRestaurantImage(
+                req.file,
+                req.get("host") || "localhost:5000",
+                req.protocol,
+            );
+        }
+
+        // Setup parsed tags and slots
+        const parsedTags =
+            typeof tags === "string"
+                ? tags.split(",").map((tag: string) => tag.trim())
+                : tags || [];
+        const parsedSlots =
+            typeof availableSlots === "string"
+                ? availableSlots.split(",").map((slot: string) => slot.trim())
+                : availableSlots || ["17:00", "18:00", "19:00", "20:00", "21:00"];
+
+        const restaurant = await Restaurant.create({
+            name,
+            description,
+            cuisine,
+            priceRange,
+            location,
+            address,
+            chef,
+            image: imageUrl,
+            tags: parsedTags,
+            availableSlots: parsedSlots,
+            totalSeats: totalSeats ? Number(totalSeats) : 20,
+            slug,
+            owner: req.user?._id,
+            status: "pending",
+        });
+
+        console.log("Restaurant created:", restaurant);
+
+        // Completing an application grants owner access to the pending
+        // restaurant management area without allowing users to bypass admin
+        // approval for publication.
+        if (req.user && req.user.role === "user") {
+            req.user.role = "owner";
+            await req.user.save();
+        }
+
+        res.status(201).json(restaurant);
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

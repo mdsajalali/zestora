@@ -1,6 +1,8 @@
 import { Response } from "express"; 
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
+import { User } from "../models/user.model.js";
+import { Booking } from "../models/booking.model.js";
 
 // Get all restaurants form admin management
 // GET /api/admin/restaurants
@@ -44,6 +46,44 @@ export const approveRestaurant = async (
         await restaurant.save();
 
         res.json(restaurant);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};
+
+// Get system statistics
+// GET /api/admin/stats
+export const getAdminStats = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const totalUsers = await User.countDocuments({ role: "user" });
+        const totalOwners = await User.countDocuments({ role: "owner" });
+        const totalBookings = await Booking.countDocuments();
+        const totalRestaurants = await Restaurant.countDocuments();
+
+        // Get latest 10 bookings
+        const latestBookings = await Booking.find({})
+            .populate("user", "name email")
+            .populate("restaurant", "name")
+            .sort({ createdAt: -1 })
+            .limit(10);
+        res.json({
+            users: {
+                totalUsers,
+                totalOwners,
+                total: totalUsers + totalOwners,
+            },
+            restaurants: {
+                total: totalRestaurants,
+            },
+            bookings: {
+                total: totalBookings,
+            },
+            latestBookings,
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

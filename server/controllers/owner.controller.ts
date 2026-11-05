@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
+import { Booking } from "../models/booking.model.js";
 
 // Get owner's restaurant
 // GET /api/owner/restaurant
@@ -197,3 +198,26 @@ export const updateOwnerRestaurant = async (
         res.status(400).json({ message: error.message });
     }
 };
+
+// Get bookings for owner's restaurant
+// GET /api/owner/bookings
+export const getOwnerBookings = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found" });
+            return;
+        }
+        const bookings = await Booking.find({ restaurant: restaurant._id })
+            .populate("user", "name email phone")
+            .sort({ date: -1, time: -1 });
+        res.json(bookings);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};
+

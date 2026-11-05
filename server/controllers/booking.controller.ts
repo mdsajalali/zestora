@@ -99,3 +99,37 @@ export const getMyBookings = async (
         res.status(400).json({ message: error.message });
     }
 };
+
+// Cancel a booking
+// PUT /api/bookings/:id/cancel
+// @access Private
+export const cancelBooking = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const booking = await Booking.findById(req.params.id);
+        if (!booking) {
+            res.status(404).json({ message: "Booking not found" });
+            return;
+        }
+
+        if (booking.user.toString() !== req.user?._id.toString()) {
+            res
+                .status(401)
+                .json({ message: "Not authorized to cancel this booking" });
+            return;
+        }
+
+        booking.status = "cancelled";
+        await booking.save();
+        const populatedBooking = await booking.populate(
+            "restaurant",
+            "name location image address",
+        );
+        res.json(populatedBooking);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};

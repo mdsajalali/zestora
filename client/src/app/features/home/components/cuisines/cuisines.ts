@@ -1,9 +1,49 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import {
+  LucideAngularModule,
+  UtensilsCrossed,
+  Fish,
+  Croissant,
+  Building2,
+  Beef,
+  Leaf,
+  ArrowRight
+} from 'lucide-angular';
+
+export interface CuisineCategory {
+  id: string;
+  name: string;
+  icon: string;
+  link: string;
+}
 
 @Component({
   selector: 'app-cuisines',
-  imports: [],
+  imports: [CommonModule, RouterLink, LucideAngularModule],
   templateUrl: './cuisines.html',
   styleUrl: './cuisines.css',
 })
-export class Cuisines {}
+export class Cuisines { 
+  readonly ArrowRight = ArrowRight;
+  readonly UtensilsCrossed = UtensilsCrossed;
+  readonly Fish = Fish;
+  readonly Croissant = Croissant;
+  readonly Building2 = Building2;
+  readonly Beef = Beef;
+  readonly Leaf = Leaf;
+ 
+  readonly cuisines = signal<CuisineCategory[]>([
+    { id: '1', name: 'ITALIAN', icon: 'UtensilsCrossed', link: '/cuisine/italian' },
+    { id: '2', name: 'SUSHI', icon: 'Fish', link: '/cuisine/sushi' },
+    { id: '3', name: 'FRENCH', icon: 'Croissant', link: '/cuisine/french' },
+    { id: '4', name: 'ROOFTOP', icon: 'Building2', link: '/cuisine/rooftop' },
+    { id: '5', name: 'STEAKHOUSE', icon: 'Beef', link: '/cuisine/steakhouse' },
+    { id: '6', name: 'VEGETARIAN', icon: 'Leaf', link: '/cuisine/vegetarian' }
+  ]);
+
+  onCuisineClick(cuisine: CuisineCategory): void {
+    console.log(`Clicked cuisine: ${cuisine.name}`);
+  }
+}

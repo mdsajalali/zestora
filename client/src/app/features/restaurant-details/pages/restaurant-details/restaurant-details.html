@@ -1,1 +1,302 @@
-<p>restaurant-details works!</p>
+<div class="min-h-screen bg-surface text-on-surface">
+  
+  <div class="relative w-full h-87.5 sm:h-112.5 lg:h-125 overflow-hidden bg-primary-container">
+    <img 
+      [src]="restaurant().heroImage" 
+      [alt]="restaurant().title" 
+      class="w-full h-full object-cover object-center brightness-90"
+    />
+    <div class="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent"></div>
+    
+    <div class="absolute bottom-8 left-6 sm:left-12 lg:left-24 max-w-7xl text-on-primary space-y-2">
+      <span class="bg-secondary text-on-secondary text-[10px] font-bold tracking-widest uppercase px-2.5 py-1 rounded-sm shadow">
+        {{ restaurant().cuisine }}
+      </span>
+      <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight">
+        {{ restaurant().title }}
+      </h1>
+      <div class="flex items-center gap-3 text-xs sm:text-sm text-on-primary/90 pt-1 font-medium">
+        <div class="flex items-center gap-1 text-secondary">
+          <lucide-icon [img]="Star" class="w-4 h-4 fill-secondary"></lucide-icon>
+          <span class="text-on-primary font-semibold">{{ restaurant().rating.toFixed(1) }}</span>
+        </div>
+        <span>•</span>
+        <span>{{ restaurant().reviewsCount }} Reviews</span>
+        <span>•</span>
+        <span>Price: {{ restaurant().priceRange }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 lg:py-16">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+      
+      <div class="lg:col-span-7 space-y-12">
+        
+        <div class="grid grid-cols-3 gap-4 py-6 border-y border-outline-variant/20 text-center">
+          <div class="space-y-1 flex flex-col items-center">
+            <lucide-icon [img]="ChefHat" class="w-5 h-5 text-secondary stroke-[1.75]"></lucide-icon>
+            <span class="text-[10px] uppercase tracking-wider text-on-primary-container font-body font-semibold">CHEF</span>
+            <span class="text-xs sm:text-sm font-medium text-primary">{{ restaurant().chef }}</span>
+          </div>
+          <div class="space-y-1 flex flex-col items-center border-x border-outline-variant/20">
+            <lucide-icon [img]="Utensils" class="w-5 h-5 text-secondary stroke-[1.75]"></lucide-icon>
+            <span class="text-[10px] uppercase tracking-wider text-on-primary-container font-body font-semibold">CUISINE</span>
+            <span class="text-xs sm:text-sm font-medium text-primary">{{ restaurant().cuisine }}</span>
+          </div>
+          <div class="space-y-1 flex flex-col items-center">
+            <lucide-icon [img]="Clock" class="w-5 h-5 text-secondary stroke-[1.75]"></lucide-icon>
+            <span class="text-[10px] uppercase tracking-wider text-on-primary-container font-body font-semibold">OPENING</span>
+            <span class="text-xs sm:text-sm font-medium text-primary">{{ restaurant().openingHours }}</span>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <h2 class="font-display text-2xl font-normal text-primary">About the Dining Room</h2>
+          <p class="text-sm sm:text-base text-on-primary-container leading-relaxed">
+            {{ restaurant().about }}
+          </p>
+          <div class="flex items-center gap-2 text-xs text-on-primary-container pt-2">
+            <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0"></lucide-icon>
+            <span>{{ restaurant().address }}</span>
+          </div>
+        </div>
+
+        <div class="w-full h-px bg-outline-variant/20"></div>
+
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display text-2xl font-normal text-primary">Guest Experiences</h2>
+              <span class="text-xs font-semibold uppercase tracking-wider text-secondary">{{ restaurant().reviews.length }} Reviews Loaded</span>
+            </div>
+
+            <button 
+              type="button" 
+              (click)="toggleReviewModal()"
+              class="inline-flex items-center gap-1.5 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-sm w-fit"
+            >
+              <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
+              <span>Add Review</span>
+            </button>
+          </div>
+
+          <div class="space-y-6 pt-2">
+            @for (review of restaurant().reviews; track review.id) {
+              <div class="p-5 rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm space-y-3 relative group">
+                <div class="flex items-start justify-between">
+                  <div class="space-y-0.5">
+                    <h3 class="font-display text-base font-medium text-primary">{{ review.author }}</h3>
+                    <span class="text-xs text-on-primary-container">{{ review.date }}</span>
+                  </div>
+                  
+                  <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1 text-secondary">
+                      @for (star of [1,2,3,4,5]; track star) {
+                        <lucide-icon 
+                          [img]="Star" 
+                          class="w-3.5 h-3.5"
+                          [class.fill-secondary]="star <= review.rating"
+                          [class.text-outline-variant]="star > review.rating"
+                        ></lucide-icon>
+                      }
+                    </div>
+
+                    <button 
+                      (click)="removeReview(review.id)" 
+                      class="text-error hover:bg-error-container p-1.5 rounded-md transition-soft cursor-pointer"
+                      title="Remove review"
+                    >
+                      <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+
+                <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+                  "{{ review.comment }}"
+                </p>
+              </div>
+            } @empty {
+              <p class="text-xs text-on-primary-container italic py-4">No reviews available yet. Be the first to add one!</p>
+            }
+          </div>
+        </div>
+
+      </div>
+
+      <div class="lg:col-span-5 lg:sticky lg:top-25">
+        <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+          <h3 class="font-display text-xl font-normal text-primary border-b border-outline-variant/20 pb-4">
+            Book a Table
+          </h3>
+
+          <form (submit)="onLoginToReserve($event)" class="space-y-5">
+            
+            <div class="space-y-2">
+              <label class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                PARTY SIZE
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Users" class="w-4 h-4"></lucide-icon>
+                </div>
+                <select 
+                  [ngModel]="partySize()" 
+                  (ngModelChange)="partySize.set($event)"
+                  name="partySize"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                >
+                  <option value="1 Guest">1 Guest</option>
+                  <option value="2 Guests">2 Guests</option>
+                  <option value="3 Guests">3 Guests</option>
+                  <option value="4+ Guests">4+ Guests</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                DATE
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                  <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input 
+                  type="date" 
+                  [ngModel]="reservationDate()" 
+                  (ngModelChange)="reservationDate.set($event)"
+                  name="reservationDate"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+                AVAILABLE TIMES
+              </label>
+              <div class="grid grid-cols-3 gap-2">
+                @for (time of restaurant().availableTimes; track time) {
+                  <button 
+                    type="button"
+                    (click)="selectTime(time)"
+                    [class.bg-primary]="selectedTime() === time"
+                    [class.text-on-primary]="selectedTime() === time"
+                    [class.bg-surface-container-low]="selectedTime() !== time"
+                    [class.text-primary]="selectedTime() !== time"
+                    class="py-2.5 text-xs font-medium rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
+                  >
+                    {{ time }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <button 
+              type="submit"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
+            >
+              LOGIN TO RESERVE
+            </button>
+
+          </form>
+
+          <p class="text-[11px] text-center text-on-primary-container">
+            No reservation fee. Cancel for free up to 24 hours prior.
+          </p>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!--   Modal Popup for Adding Review -->
+  @if (isReviewModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div 
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        (click)="toggleReviewModal()"
+      ></div>
+
+      <div class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-2xl z-10 space-y-6 animate-scaleIn">
+        
+        <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
+          <h3 class="font-display text-xl font-normal text-primary">Leave a Review</h3>
+          <button 
+            type="button" 
+            (click)="toggleReviewModal()"
+            class="text-on-primary-container hover:text-primary p-2 rounded-full hover:bg-surface-container-low transition-soft cursor-pointer"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body">Your Name</label>
+            <input 
+              type="text" 
+              [ngModel]="newReviewAuthor()" 
+              (ngModelChange)="newReviewAuthor.set($event)"
+              placeholder="e.g. John Doe" 
+              class="w-full bg-surface-container-low border border-outline-variant/30 text-xs p-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary text-on-surface"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body">Rating</label>
+            <div class="flex items-center gap-1.5 pt-1">
+              @for (star of [1,2,3,4,5]; track star) {
+                <button 
+                  type="button"
+                  (click)="setRating(star)"
+                  class="focus:outline-none cursor-pointer transition-transform hover:scale-110"
+                >
+                  <lucide-icon 
+                    [img]="Star" 
+                    class="w-6 h-6"
+                    [class.fill-secondary]="star <= newReviewRating()"
+                    [class.text-secondary]="star <= newReviewRating()"
+                    [class.text-outline-variant]="star > newReviewRating()"
+                  ></lucide-icon>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body">Review Comment</label>
+            <textarea 
+              [ngModel]="newReviewComment()" 
+              (ngModelChange)="newReviewComment.set($event)"
+              placeholder="Share your culinary experience..." 
+              rows="3"
+              class="w-full bg-surface-container-low border border-outline-variant/30 text-xs p-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary resize-none text-on-surface"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-outline-variant/20 flex items-center justify-end gap-3">
+          <button 
+            type="button" 
+            (click)="toggleReviewModal()"
+            class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-surface-container-low text-primary hover:bg-outline-variant/20 transition-soft cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button 
+            type="button" 
+            (click)="addReview()"
+            class="px-6 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer shadow-md"
+          >
+            Submit Review
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

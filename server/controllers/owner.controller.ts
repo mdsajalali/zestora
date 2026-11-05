@@ -131,3 +131,69 @@ export const createOwnerRestaurant = async (
         res.status(400).json({ message: error.message });
     }
 };
+
+// Update Owner's restaurant
+// PUT /api/owner/restaurant
+export const updateOwnerRestaurant = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found" });
+            return;
+        }
+
+        const {
+            name,
+            description,
+            cuisine,
+            priceRange,
+            location,
+            address,
+            chef,
+            tags,
+            availableSlots,
+            totalSeats,
+        } = req.body;
+
+        if (name) restaurant.name = name;
+        if (description) restaurant.description = description;
+        if (cuisine) restaurant.cuisine = cuisine;
+        if (priceRange) restaurant.priceRange = priceRange;
+        if (location) restaurant.location = location;
+        if (address) restaurant.address = address;
+        if (chef) restaurant.chef = chef;
+        if (totalSeats) restaurant.totalSeats = Number(totalSeats);
+
+        if (tags) {
+            restaurant.tags =
+                typeof tags === "string"
+                    ? tags.split(",").map((tag: string) => tag.trim())
+                    : tags;
+        }
+
+        if (availableSlots) {
+            restaurant.availableSlots =
+                typeof availableSlots === "string"
+                    ? availableSlots.split(",").map((slot: string) => slot.trim())
+                    : availableSlots;
+        }
+
+        // Handle new image upload if any
+        if (req.file) {
+            restaurant.image = await saveRestaurantImage(
+                req.file,
+                req.get("host") || "localhost:5000",
+                req.protocol,
+            );
+        }
+
+        const updated = await restaurant.save();
+        res.json(updated);
+    } catch (error: any) {
+        console.error(error);
+        res.status(400).json({ message: error.message });
+    }
+};

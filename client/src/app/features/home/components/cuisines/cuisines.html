@@ -1,0 +1,67 @@
+<section
+  class="bg-surface text-on-surface py-20 lg:py-28 px-6 sm:px-8 lg:px-12 w-full"
+  aria-label="Browse by Cuisine"
+>
+  <div class="max-w-7xl mx-auto space-y-10">
+    
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-6">
+      <div class="space-y-1">
+        <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase font-body">
+          CURATED SELECTION
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl lg:text-4xl tracking-tight font-normal text-primary">
+          Browse by Cuisine
+        </h2>
+      </div>
+
+      <a
+        routerLink="/cuisines"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary hover:text-secondary transition-soft group w-fit"
+      >
+        <span>EXPLORE ALL</span>
+        <lucide-icon
+          [img]="ArrowRight"
+          class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
+        ></lucide-icon>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+      @for (cuisine of cuisines(); track cuisine.id) {
+        <a
+          [routerLink]="cuisine.link"
+          (click)="onCuisineClick(cuisine)"
+          class="group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
+        >
+          <div class="w-12 h-12 flex items-center justify-center text-primary group-hover:text-secondary transition-soft">
+            @switch (cuisine.icon) {
+              @case ('UtensilsCrossed') {
+                <lucide-icon [img]="UtensilsCrossed" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+              }
+              @case ('Fish') {
+                <lucide-icon [img]="Fish" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+              }
+              @case ('Croissant') {
+                <lucide-icon [img]="Croissant" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+              }
+              @case ('Building2') {
+                <lucide-icon [img]="Building2" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+              }
+              @case ('Beef') {
+                <lucide-icon [img]="Beef" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+              }
+              @case ('Leaf') {
+                <lucide-icon [img]="Leaf" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+              }
+            }
+          </div>
+
+          <span class="text-xs font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft">
+            {{ cuisine.name }}
+          </span>
+        </a>
+      }
+    </div>
+
+  </div>
+</section>

@@ -1,0 +1,275 @@
+<div class="min-h-screen bg-surface text-on-surface py-10 px-6 sm:px-8 lg:px-12">
+  <div class="max-w-7xl mx-auto space-y-10">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-6">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-xl bg-surface-container-low text-primary border border-outline-variant/30 mt-1 sm:mt-0">
+          <lucide-icon [img]="ShieldCheck" class="w-6 h-6 stroke-[1.75]"></lucide-icon>
+        </div>
+        <div class="space-y-1">
+          <h1 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+            Admin Console
+          </h1>
+          <p class="text-xs sm:text-sm text-on-primary-container">
+            Approve new restaurant partners, audit active slots listings, and review platform booking metrics.
+          </p>
+        </div>
+      </div>
+
+      <button 
+        type="button"
+        (click)="onSignOut()"
+        class="bg-error-container/60 text-error hover:bg-error hover:text-on-error px-5 py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap w-fit shadow-sm"
+      >
+        SIGN OUT
+      </button>
+    </div>
+
+    <div class="flex flex-col lg:flex-row items-start gap-6">
+      
+      <div class="w-full lg:w-72 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-2 shadow-sm space-y-1.5 shrink-0">
+        
+        <button 
+          type="button"
+          (click)="switchTab('approvals')"
+          [class.bg-primary]="activeTab() === 'approvals'"
+          [class.text-on-primary]="activeTab() === 'approvals'"
+          [class.hover:bg-surface-container-low]="activeTab() !== 'approvals'"
+          [class.text-primary]="activeTab() !== 'approvals'"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+        >
+          <lucide-icon [img]="Check" class="w-4 h-4"></lucide-icon>
+          <span>Approvals ({{ pendingCount() }} Pending)</span>
+        </button>
+
+        <button 
+          type="button"
+          (click)="switchTab('analytics')"
+          [class.bg-primary]="activeTab() === 'analytics'"
+          [class.text-on-primary]="activeTab() === 'analytics'"
+          [class.hover:bg-surface-container-low]="activeTab() !== 'analytics'"
+          [class.text-primary]="activeTab() !== 'analytics'"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+        >
+          <lucide-icon [img]="BarChart3" class="w-4 h-4"></lucide-icon>
+          <span>Analytics & Stats</span>
+        </button>
+
+      </div>
+
+      @if (activeTab() === 'analytics') {
+        <div class="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fadeIn">
+          
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
+            <span class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5">
+              <lucide-icon [img]="Users" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+              ACTIVE DINERS
+            </span>
+            <p class="font-display text-3xl font-normal text-primary">2</p>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
+            <span class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5">
+              <lucide-icon [img]="ShieldCheck" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+              PARTNERS
+            </span>
+            <p class="font-display text-3xl font-normal text-primary">5</p>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
+            <span class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5">
+              <lucide-icon [img]="Utensils" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+              TOTAL VENUES
+            </span>
+            <p class="font-display text-3xl font-normal text-primary">{{ establishments().length }}</p>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
+            <span class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5">
+              <lucide-icon [img]="BarChart3" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+              BOOKINGS
+            </span>
+            <p class="font-display text-3xl font-normal text-primary">6</p>
+          </div>
+
+        </div>
+      }
+    </div>
+
+    <!-- TAB 1: APPROVALS & ESTABLISHMENTS VIEW -->
+    @if (activeTab() === 'approvals') {
+      <div class="space-y-12 animate-fadeIn">
+        
+        <section class="space-y-4">
+          <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+            Pending Registration Requests ({{ pendingCount() }})
+          </h2>
+
+          @if (pendingCount() > 0) {
+            <div class="space-y-4">
+              @for (req of pendingRequests(); track req.id) {
+                <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  
+                  <div class="space-y-2">
+                    <div class="space-y-1">
+                      <h3 class="font-display text-xl font-medium text-primary">{{ req.name }}</h3>
+                      <p class="text-xs text-on-primary-container">{{ req.description }}</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-on-primary-container pt-1">
+                      <div class="flex items-center gap-1">
+                        <lucide-icon [img]="Utensils" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+                        <span>{{ req.cuisine }}</span>
+                      </div>
+                      <span>•</span>
+                      <div class="flex items-center gap-1">
+                        <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+                        <span>{{ req.city }}</span>
+                      </div>
+                      <span>•</span>
+                      <div class="flex items-center gap-1">
+                        <lucide-icon [img]="Users" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+                        <span>Capacity: {{ req.capacity }}</span>
+                      </div>
+                    </div>
+
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-secondary pt-2">
+                      OWNER: {{ req.ownerName }} ({{ req.ownerEmail }})
+                    </p>
+                  </div>
+
+                  <div class="flex items-center gap-3 shrink-0">
+                    <button 
+                      type="button"
+                      (click)="approveRequest(req.id)"
+                      class="bg-success text-on-success hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-widest transition-soft cursor-pointer shadow-sm"
+                    >
+                      APPROVE
+                    </button>
+                    <button 
+                      type="button"
+                      (click)="rejectRequest(req.id)"
+                      class="bg-error text-on-error hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-sm"
+                    >
+                      REJECT
+                    </button>
+                  </div>
+
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-16 text-center space-y-4 shadow-sm">
+              <div class="w-12 h-12 rounded-full bg-success-container/40 text-success flex items-center justify-center mx-auto">
+                <lucide-icon [img]="CheckCircle2" class="w-6 h-6 stroke-2"></lucide-icon>
+              </div>
+              <p class="text-xs sm:text-sm text-on-primary-container italic">
+                All restaurant registrations have been processed.
+              </p>
+            </div>
+          }
+        </section>
+
+        <section class="space-y-4 pt-4">
+          <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+            Registered Establishments ({{ establishments().length }})
+          </h2>
+
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-outline-variant/20 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container font-body">
+                    <th class="py-4 px-6">ESTABLISHMENT</th>
+                    <th class="py-4 px-6">CUISINE & CITY</th>
+                    <th class="py-4 px-6">OWNER ACCOUNT</th>
+                    <th class="py-4 px-6 text-right">STATUS / ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
+                  @for (est of establishments(); track est.id) {
+                    <tr class="hover:bg-surface-container-low/50 transition-soft">
+                      <td class="py-4 px-6 font-medium text-primary">{{ est.establishment }}</td>
+                      <td class="py-4 px-6 text-on-primary-container">{{ est.cuisineCity }}</td>
+                      <td class="py-4 px-6 text-on-primary-container">{{ est.ownerAccount }}</td>
+                      <td class="py-4 px-6 text-right space-x-3 whitespace-nowrap">
+                        <span 
+                          [class.bg-success-container]="est.status === 'APPROVED'"
+                          [class.text-success]="est.status === 'APPROVED'"
+                          [class.bg-error-container]="est.status === 'SUSPENDED'"
+                          [class.text-error]="est.status === 'SUSPENDED'"
+                          class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm shadow-sm inline-block"
+                        >
+                          {{ est.status }}
+                        </span>
+                        
+                        <button 
+                          type="button"
+                          (click)="toggleEstablishmentStatus(est.id)"
+                          class="text-[11px] font-semibold uppercase tracking-wider text-error hover:underline cursor-pointer"
+                        >
+                          {{ est.status === 'APPROVED' ? 'SUSPEND' : 'RESTORE' }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    }
+
+    <!-- TAB 2: ANALYTICS & RECENT BOOKINGS ACTIVITY VIEW -->
+    @if (activeTab() === 'analytics') {
+      <section class="space-y-4 animate-fadeIn">
+        <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+          Recent Bookings Activity
+        </h2>
+
+        <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant/20 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container font-body">
+                  <th class="py-4 px-6">REF CODE</th>
+                  <th class="py-4 px-6">DINER</th>
+                  <th class="py-4 px-6">RESTAURANT</th>
+                  <th class="py-4 px-6">DETAILS</th>
+                  <th class="py-4 px-6 text-right">STATUS</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
+                @for (booking of recentBookings(); track booking.refCode) {
+                  <tr class="hover:bg-surface-container-low/50 transition-soft">
+                    <td class="py-4 px-6 font-medium text-primary">{{ booking.refCode }}</td>
+                    <td class="py-4 px-6">
+                      <div class="font-medium text-primary">{{ booking.dinerName }}</div>
+                      <div class="text-[11px] text-on-primary-container">{{ booking.dinerEmail }}</div>
+                    </td>
+                    <td class="py-4 px-6 text-primary font-medium">{{ booking.restaurant }}</td>
+                    <td class="py-4 px-6 text-on-primary-container">{{ booking.details }}</td>
+                    <td class="py-4 px-6 text-right">
+                      <span 
+                        [class.bg-success-container]="booking.status === 'CONFIRMED'"
+                        [class.text-success]="booking.status === 'CONFIRMED'"
+                        [class.bg-error-container]="booking.status === 'CANCELLED'"
+                        [class.text-error]="booking.status === 'CANCELLED'"
+                        class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm shadow-sm inline-block"
+                      >
+                        {{ booking.status }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    }
+
+  </div>
+</div>

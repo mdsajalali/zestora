@@ -1,1 +1,343 @@
-<p>restaurants works!</p>
+<div class="min-h-screen bg-surface text-on-surface">
+  <div
+    class="max-w-7xl mx-auto  sticky top-15 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/20 py-4 px-6 sm:px-8 lg:px-12 w-full"
+  >
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+      <form
+        (submit)="onUpdateSearch($event)"
+        class="w-full flex flex-col sm:flex-row items-center gap-3"
+      >
+        <div
+          class="relative w-full sm:flex-1 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-4 py-2.5 flex items-center gap-2.5 shadow-sm"
+        >
+          <lucide-icon
+            [img]="Search"
+            class="w-4 h-4 text-on-primary-container shrink-0"
+          ></lucide-icon>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            name="searchQuery"
+            placeholder="Search cuisine or name..."
+            class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none"
+          />
+        </div>
+
+        <div
+          class="relative w-full sm:w-72 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-4 py-2.5 flex items-center gap-2.5 shadow-sm"
+        >
+          <lucide-icon
+            [img]="MapPin"
+            class="w-4 h-4 text-on-primary-container shrink-0"
+          ></lucide-icon>
+          <input
+            type="text"
+            [ngModel]="locationQuery()"
+            (ngModelChange)="locationQuery.set($event)"
+            name="locationQuery"
+            placeholder="Location..."
+            class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full sm:w-auto bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-6 py-3 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap shadow-sm"
+        >
+          UPDATE
+        </button>
+      </form>
+
+      <div class="w-full flex justify-end lg:hidden">
+        <button
+          (click)="toggleFilterDrawer()"
+          class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider shadow-sm hover:border-secondary transition-soft cursor-pointer"
+        >
+          <lucide-icon [img]="SlidersHorizontal" class="w-4 h-4"></lucide-icon>
+          <span>Filters</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <aside
+        class="lg:col-span-3 lg:sticky lg:top-35 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6 hidden lg:block"
+      >
+        <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
+          <h3 class="font-display text-lg font-semibold text-primary">Filters</h3>
+          <button
+            (click)="clearAllFilters()"
+            class="text-xs font-medium text-secondary hover:underline cursor-pointer"
+          >
+            Clear All
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <h4
+            class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
+          >
+            Cuisine
+          </h4>
+          <div class="space-y-2.5">
+            @for (
+              cuisine of ['Italian', 'French', 'Japanese', 'Steakhouse', 'Vegetarian'];
+              track cuisine
+            ) {
+              <label
+                class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
+              >
+                <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
+                <input
+                  type="checkbox"
+                  [checked]="selectedCuisines().includes(cuisine)"
+                  (change)="toggleCuisineFilter(cuisine)"
+                  class="rounded border-outline-variant/40 text-secondary focus:ring-secondary w-4 h-4 cursor-pointer"
+                />
+              </label>
+            }
+          </div>
+        </div>
+
+        <div class="w-full h-px bg-outline-variant/20"></div>
+
+        <div class="space-y-3">
+          <h4
+            class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
+          >
+            Price Range
+          </h4>
+          <div class="grid grid-cols-4 gap-2">
+            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
+              <button
+                type="button"
+                (click)="togglePriceFilter(price)"
+                [class.bg-primary]="selectedPriceRanges().includes(price)"
+                [class.text-on-primary]="selectedPriceRanges().includes(price)"
+                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
+                [class.text-primary]="!selectedPriceRanges().includes(price)"
+                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
+              >
+                {{ price }}
+              </button>
+            }
+          </div>
+        </div>
+      </aside>
+
+      <main class="lg:col-span-9 space-y-8">
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
+        >
+          <p class="text-sm font-medium text-on-primary-container">
+            <span class="text-primary font-semibold">{{ restaurants().length }} Restaurants</span>
+            Available
+          </p>
+
+          <div class="flex items-center gap-3">
+            <span
+              class="text-xs font-semibold uppercase tracking-wider text-on-primary-container font-body"
+              >SORT BY:</span
+            >
+            <div class="relative">
+              <select
+                [ngModel]="selectedSort()"
+                (ngModelChange)="selectedSort.set($event)"
+                name="selectedSort"
+                class="bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer pr-8"
+              >
+                <option value="Default (Newest)">Default (Newest)</option>
+                <option value="Rating (High to Low)">Rating (High to Low)</option>
+                <option value="Price (Low to High)">Price (Low to High)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          @for (item of restaurants(); track item.id) {
+            <div
+              class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
+            >
+              <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
+                <img
+                 [routerLink]="['/restaurants', item.id]"
+                  [src]="item.image"
+                  [alt]="item.title"
+                  class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
+                />
+
+                <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
+                  @for (badge of item.badges; track badge) {
+                    <span
+                      class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
+                    >
+                      {{ badge }}
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <div class="p-6 flex flex-col grow space-y-5">
+                <div class="flex items-center justify-between text-xs">
+                  <span
+                    class="font-semibold uppercase tracking-wider text-on-primary-container font-body"
+                  >
+                    {{ item.cuisine }}
+                  </span>
+                  <div class="flex items-center gap-2 text-on-primary-container">
+                    <span class="font-medium">{{ item.priceRange }}</span>
+                    <span>•</span>
+                    <div class="flex items-center gap-1 text-primary font-medium">
+                      <lucide-icon
+                        [img]="Star"
+                        class="w-3.5 h-3.5 fill-primary text-primary"
+                      ></lucide-icon>
+                      <span>{{ item.rating.toFixed(1) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <a [routerLink]="['/restaurants', item.id]"
+                    class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
+                  >
+                    {{ item.title }}
+                  </a>
+                  <div class="flex items-center gap-1.5 text-xs text-on-primary-container mt-2">
+                    <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
+                    <span>{{ item.location }}</span>
+                  </div>
+                </div>
+
+                <div class="w-full h-px bg-outline-variant/20"></div>
+
+                <div class="space-y-2.5 mt-auto">
+                  <span
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
+                  >
+                    QUICK RESERVATION
+                  </span>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    @for (slot of item.slots; track slot.time) {
+                      <button
+                        (click)="onSlotClick(item.id, slot.time)"
+                        [class.flex-grow]="slot.isAllSlots"
+                        class="bg-surface-container-low hover:bg-primary hover:text-on-primary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                      >
+                        {{ slot.time }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!--   Mobile Filter Drawer Container -->
+  <div
+    class="fixed inset-0 z-50 lg:hidden overflow-hidden transition-all duration-300"
+    [class.pointer-events-none]="!isFilterOpen()"
+    [class.pointer-events-auto]="isFilterOpen()"
+  >
+    <div
+      class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ease-in-out"
+      [class.opacity-0]="!isFilterOpen()"
+      [class.opacity-100]="isFilterOpen()"
+      (click)="toggleFilterDrawer()"
+    ></div>
+
+    <div
+      class="absolute inset-y-0 right-0 max-w-xs w-full bg-surface-container-lowest h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto transform transition-transform duration-300 ease-in-out"
+      [class.translate-x-full]="!isFilterOpen()"
+      [class.translate-x-0]="isFilterOpen()"
+    >
+      <div class="space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b border-outline-variant/25">
+          <h3 class="font-display text-lg font-semibold text-primary">Filters</h3>
+          <button
+            (click)="toggleFilterDrawer()"
+            class="p-2 text-on-primary-container hover:text-primary transition-soft rounded-full hover:bg-surface-container-low"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <h4
+            class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
+          >
+            Cuisine
+          </h4>
+          <div class="space-y-2.5">
+            @for (
+              cuisine of ['Italian', 'French', 'Japanese', 'Steakhouse', 'Vegetarian'];
+              track cuisine
+            ) {
+              <label
+                class="flex items-center justify-between text-xs text-on-surface cursor-pointer"
+              >
+                <span>{{ cuisine }}</span>
+                <input
+                  type="checkbox"
+                  [checked]="selectedCuisines().includes(cuisine)"
+                  (change)="toggleCuisineFilter(cuisine)"
+                  class="rounded border-outline-variant/40 text-secondary focus:ring-secondary w-4 h-4 cursor-pointer"
+                />
+              </label>
+            }
+          </div>
+        </div>
+
+        <div class="w-full h-px bg-outline-variant/20"></div>
+
+        <div class="space-y-3">
+          <h4
+            class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
+          >
+            Price Range
+          </h4>
+          <div class="grid grid-cols-4 gap-2">
+            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
+              <button
+                type="button"
+                (click)="togglePriceFilter(price)"
+                [class.bg-primary]="selectedPriceRanges().includes(price)"
+                [class.text-on-primary]="selectedPriceRanges().includes(price)"
+                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
+                [class.text-primary]="!selectedPriceRanges().includes(price)"
+                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
+              >
+                {{ price }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 border-t border-outline-variant/20 flex gap-3">
+        <button
+          type="button"
+          (click)="clearAllFilters()"
+          class="w-1/2 bg-surface-container-low text-primary py-3 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-outline-variant/20 transition-soft cursor-pointer"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          (click)="toggleFilterDrawer()"
+          class="w-1/2 bg-primary text-on-primary py-3 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+        >
+          Apply
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

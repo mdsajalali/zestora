@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   LucideAngularModule,
   Search,
@@ -18,6 +19,8 @@ import {
   styleUrl: './hero.css',
 })
 export class Hero {
+  private router = inject(Router);
+
   readonly Search = Search;
   readonly MapPin = MapPin;
   readonly Calendar = Calendar;
@@ -27,15 +30,18 @@ export class Hero {
   searchQuery = signal<string>('');
   locationQuery = signal<string>('');
   selectedDate = signal<string>('');
-  selectedGuests = signal<string>('2 Guests');
+  selectedGuests = signal<string>('2');
 
   onFindTable(event: Event): void {
     event.preventDefault();
-    console.log('Finding table with:', {
-      cuisine: this.searchQuery(),
-      location: this.locationQuery(),
-      date: this.selectedDate(),
-      guests: this.selectedGuests()
+
+    this.router.navigate(['/restaurants'], {
+      queryParams: {
+        search: this.searchQuery().trim(),
+        location: this.locationQuery().trim(),
+        date: this.selectedDate(),
+        guests: this.selectedGuests()
+      }
     });
   }
 }

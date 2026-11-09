@@ -224,9 +224,10 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     @for (slot of item.slots; track slot.time) {
                       <button
+                        routerLink="/restaurants/{{ item.id }}"
                         (click)="onSlotClick(item.id, slot.time)"
                         [class.flex-grow]="slot.isAllSlots"
-                        class="bg-surface-container-low hover:bg-primary hover:text-on-primary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
                       >
                         {{ slot.time }}
                       </button>

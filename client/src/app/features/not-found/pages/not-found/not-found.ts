@@ -1,9 +1,12 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LucideAngularModule, UtensilsCrossed } from 'lucide-angular';
 
 @Component({
   selector: 'app-not-found',
-  imports: [],
+  imports: [RouterLink, LucideAngularModule],
   templateUrl: './not-found.html',
-  styleUrl: './not-found.css',
 })
-export class NotFound {}
+export class NotFound {
+  readonly UtensilsCrossed = UtensilsCrossed;
+}

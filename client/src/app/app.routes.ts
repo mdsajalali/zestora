@@ -34,6 +34,7 @@ export const routes: Routes = [
     },
     {
         path: '**',
-        redirectTo: ''
+        loadComponent: () => import('./features/not-found/pages/not-found/not-found').then(m => m.NotFound),
+        title: 'Zestora | Page Not Found'
     }
 ];

@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, HostListener, DestroyRef } from '@angular/core';
+import { Component, signal, computed, inject, HostListener, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,8 +13,9 @@ import { AuthModal } from '../auth-modal/auth-modal';
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
-export class Header {
+export class Header implements OnInit {
   private readonly router = inject(Router);
+  isProfile = signal<boolean>(false);
 
   readonly Menu = Menu;
   readonly X = X;
@@ -23,12 +24,11 @@ export class Header {
   readonly isAuthModalOpen = signal<boolean>(false);
   readonly authModalInitialMode = signal<'signin' | 'signup'>('signin');
 
-  // New state
+  readonly isProfileMenuOpen = signal<boolean>(false);
+
   readonly isHomePage = signal<boolean>(this.checkIsHome(this.router.url));
   readonly isScrolled = signal<boolean>(false);
 
-  // Background is shown: always on other routes, only after scrolling on home
-  // (also keep it when the mobile menu is open so the dropdown looks connected)
   readonly hasBackground = computed(
     () => !this.isHomePage() || this.isScrolled() || this.isMobileMenuOpen(),
   );
@@ -41,10 +41,15 @@ export class Header {
       )
       .subscribe((e) => {
         this.isHomePage.set(this.checkIsHome(e.urlAfterRedirects));
-        this.onWindowScroll(); // re-sync scroll state after navigation
+        this.onWindowScroll();
+        this.closeProfileMenu();
       });
 
-    this.onWindowScroll(); // initial check
+    this.onWindowScroll();
+  }
+
+  ngOnInit(): void {
+    this.isProfile.set(localStorage.getItem('isProfile') === 'true');
   }
 
   @HostListener('window:scroll')
@@ -52,6 +57,12 @@ export class Header {
   onWindowScroll(): void {
     const threshold = window.innerWidth >= 768 ? 220 : 50;
     this.isScrolled.set(window.scrollY > threshold);
+  }
+
+  // NEW: click anywhere outside closes the profile dropdown
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.closeProfileMenu();
   }
 
   private checkIsHome(url: string): boolean {
@@ -75,5 +86,23 @@ export class Header {
 
   closeAuthModal(): void {
     this.isAuthModalOpen.set(false);
+  }
+
+  toggleProfileMenu(event: Event): void {
+    event.stopPropagation();
+    this.isProfileMenuOpen.update((open) => !open);
+  }
+
+  closeProfileMenu(): void {
+    this.isProfileMenuOpen.set(false);
+  }
+
+  // logout
+  logout(): void {
+    localStorage.removeItem('isProfile');
+    this.isProfile.set(false);
+    this.closeProfileMenu();
+    this.closeMobileMenu();
+    this.router.navigate(['/']);
   }
 }

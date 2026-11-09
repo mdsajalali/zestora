@@ -1,6 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   LucideAngularModule,
   UtensilsCrossed,
@@ -25,7 +25,7 @@ export interface CuisineCategory {
   templateUrl: './cuisines.html',
   styleUrl: './cuisines.css',
 })
-export class Cuisines { 
+export class Cuisines {
   readonly ArrowRight = ArrowRight;
   readonly UtensilsCrossed = UtensilsCrossed;
   readonly Fish = Fish;
@@ -33,7 +33,7 @@ export class Cuisines {
   readonly Building2 = Building2;
   readonly Beef = Beef;
   readonly Leaf = Leaf;
- 
+
   readonly cuisines = signal<CuisineCategory[]>([
     { id: '1', name: 'ITALIAN', icon: 'UtensilsCrossed', link: '/cuisine/italian' },
     { id: '2', name: 'SUSHI', icon: 'Fish', link: '/cuisine/sushi' },
@@ -43,7 +43,13 @@ export class Cuisines {
     { id: '6', name: 'VEGETARIAN', icon: 'Leaf', link: '/cuisine/vegetarian' }
   ]);
 
+  private router = inject(Router);
+
   onCuisineClick(cuisine: CuisineCategory): void {
-    console.log(`Clicked cuisine: ${cuisine.name}`);
+    this.router.navigate(['/restaurants'], {
+      queryParams: { cuisine: cuisine.name.toLowerCase() },
+    });
   }
+
+
 }

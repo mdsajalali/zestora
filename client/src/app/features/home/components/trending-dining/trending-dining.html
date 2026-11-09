@@ -33,9 +33,10 @@
         >
           <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
             <img
+              routerLink="/restaurants/{{ item.id }}"
               [src]="item.image"
               [alt]="item.title"
-              class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
             />
 
             <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
@@ -69,9 +70,9 @@
             </div>
 
             <div class="space-y-1.5">
-              <h3 class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft">
+              <a routerLink="/restaurants/{{ item.id }}" class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft">
                 {{ item.title }}
-              </h3>
+              </a>
               <div class="flex items-center gap-1.5 text-xs text-on-primary-container">
                 <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
                 <span>{{ item.location }}</span>
@@ -87,9 +88,10 @@
               <div class="flex items-center gap-2 flex-wrap">
                 @for (slot of item.slots; track slot.time) {
                   <button
+                    routerLink="/restaurants/{{ item.id }}"
                     (click)="onSlotClick(item.id, slot.time)"
                     [class.flex-grow]="slot.isAllSlots"
-                    class="bg-surface-container-low hover:bg-primary hover:text-on-primary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                    class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
                   >
                     {{ slot.time }}
                   </button>

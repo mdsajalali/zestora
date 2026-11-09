@@ -24,8 +24,12 @@
   --font-body: "Outfit", sans-serif;
 }
 
+html{
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: var(--font-body) !important;
+  font-family: var(--font-body) !important; 
 }
 
 /* Custom Design Utilities */

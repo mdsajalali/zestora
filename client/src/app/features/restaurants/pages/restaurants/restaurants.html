@@ -83,22 +83,20 @@
             Cuisine
           </h4>
           <div class="space-y-2.5">
-            @for (
-              cuisine of ['Italian', 'French', 'Japanese', 'Steakhouse', 'Vegetarian'];
-              track cuisine
-            ) {
-              <label
-                class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
-              >
-                <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
-                <input
-                  type="checkbox"
-                  [checked]="selectedCuisines().includes(cuisine)"
-                  (change)="toggleCuisineFilter(cuisine)"
-                  class="rounded border-outline-variant/40 text-secondary focus:ring-secondary w-4 h-4 cursor-pointer"
-                />
-              </label>
-            }
+           @for (
+  cuisine of ['Italian', 'French', 'Japanese', 'Steakhouse', 'Vegetarian'];
+  track cuisine
+) {
+  <label class="flex items-center justify-between text-xs text-on-surface cursor-pointer group">
+    <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
+    <input
+      type="checkbox"
+      [checked]="selectedCuisines().includes(cuisine)"
+      (change)="toggleCuisineFilter(cuisine)"
+      class="w-4 h-4 cursor-pointer accent-secondary"
+    />
+  </label>
+}
           </div>
         </div>
 
@@ -115,11 +113,11 @@
               <button
                 type="button"
                 (click)="togglePriceFilter(price)"
-                [class.bg-primary]="selectedPriceRanges().includes(price)"
+                [class.bg-secondary]="selectedPriceRanges().includes(price)"
                 [class.text-on-primary]="selectedPriceRanges().includes(price)"
                 [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
                 [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
+                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center hover:bg-secondary hover:text-on-secondary"
               >
                 {{ price }}
               </button>

@@ -1,5 +1,10 @@
 <header
-  class="sticky top-0 z-50 w-full h-15 bg-primary-container/95 backdrop-blur-md border-b border-outline-variant/10 text-on-primary transition-soft"
+  class="fixed top-0 z-50 w-full h-15 text-on-primary transition-all duration-300 border-b"
+  [class.bg-primary-container/95]="hasBackground()"
+  [class.backdrop-blur-md]="hasBackground()"
+  [class.border-outline-variant/10]="hasBackground()"
+  [class.bg-transparent]="!hasBackground()"
+  [class.border-transparent]="!hasBackground()"
 >
   <div class="max-w-7xl mx-auto h-full px-6 sm:px-8 lg:px-12 flex items-center justify-between">
     <div class="flex items-center gap-10">

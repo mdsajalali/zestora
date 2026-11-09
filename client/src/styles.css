@@ -64,3 +64,14 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #c5a059;
 }
+
+
+::selection {
+  background-color: var(--color-secondary);
+  color: var(--color-on-secondary);
+}
+ 
+::-moz-selection {
+  background-color: var(--color-secondary);
+  color: var(--color-on-secondary);
+}

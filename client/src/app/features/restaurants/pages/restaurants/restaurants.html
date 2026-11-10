@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-surface text-on-surface">
   <div
-    class="max-w-7xl mx-auto  sticky top-15 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/20 py-4 px-6 sm:px-8 lg:px-12 w-full"
+    class="max-w-7xl mx-auto  sticky top-15 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/20 py-4 2xl:px-0 px-4 w-full"
   >
     <div class="flex flex-col md:flex-row items-center justify-between gap-4">
       <form
@@ -45,7 +45,7 @@
           type="submit"
           class="w-full sm:w-auto bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-6 py-3 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap shadow-sm"
         >
-          UPDATE
+          Search
         </button>
       </form>
 
@@ -61,7 +61,7 @@
     </div>
   </div>
 
-  <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-10">
+  <div class="max-w-7xl mx-auto 2xl:px-0 px-4 py-10">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <aside
         class="lg:col-span-3 lg:sticky lg:top-35 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6 hidden lg:block"
@@ -83,19 +83,14 @@
             Cuisine
           </h4>
           <div class="space-y-2.5">
-            @for (
-              cuisine of ['Italian', 'French', 'Japanese', 'Steakhouse', 'Vegetarian'];
-              track cuisine
-            ) {
-              <label
-                class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
-              >
+            @for (cuisine of cuisineOptions; track cuisine) {
+              <label class="flex items-center justify-between text-xs text-on-surface cursor-pointer group">
                 <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
                 <input
                   type="checkbox"
-                  [checked]="selectedCuisines().includes(cuisine)"
+                  [checked]="selectedCuisine() === cuisine"
                   (change)="toggleCuisineFilter(cuisine)"
-                  class="rounded border-outline-variant/40 text-secondary focus:ring-secondary w-4 h-4 cursor-pointer"
+                  class="w-4 h-4 cursor-pointer accent-secondary"
                 />
               </label>
             }
@@ -115,11 +110,11 @@
               <button
                 type="button"
                 (click)="togglePriceFilter(price)"
-                [class.bg-primary]="selectedPriceRanges().includes(price)"
+                [class.bg-secondary]="selectedPriceRanges().includes(price)"
                 [class.text-on-primary]="selectedPriceRanges().includes(price)"
                 [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
                 [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
+                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center hover:bg-secondary hover:text-on-secondary"
               >
                 {{ price }}
               </button>
@@ -133,7 +128,7 @@
           class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
         >
           <p class="text-sm font-medium text-on-primary-container">
-            <span class="text-primary font-semibold">{{ restaurants().length }} Restaurants</span>
+            <span class="text-primary font-semibold">{{ filteredRestaurants().length }} Restaurants</span>
             Available
           </p>
 
@@ -158,7 +153,7 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          @for (item of restaurants(); track item.id) {
+          @for (item of filteredRestaurants(); track item.id) {
             <div
               class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
             >
@@ -224,9 +219,10 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     @for (slot of item.slots; track slot.time) {
                       <button
+                        routerLink="/restaurants/{{ item.id }}"
                         (click)="onSlotClick(item.id, slot.time)"
                         [class.flex-grow]="slot.isAllSlots"
-                        class="bg-surface-container-low hover:bg-primary hover:text-on-primary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
                       >
                         {{ slot.time }}
                       </button>
@@ -237,6 +233,12 @@
             </div>
           }
         </div>
+
+        @if (filteredRestaurants().length === 0) {
+          <p class="text-sm text-on-primary-container text-center py-16">
+            No restaurants match your filters.
+          </p>
+        }
       </main>
     </div>
   </div>
@@ -277,17 +279,14 @@
             Cuisine
           </h4>
           <div class="space-y-2.5">
-            @for (
-              cuisine of ['Italian', 'French', 'Japanese', 'Steakhouse', 'Vegetarian'];
-              track cuisine
-            ) {
+            @for (cuisine of cuisineOptions; track cuisine) {
               <label
                 class="flex items-center justify-between text-xs text-on-surface cursor-pointer"
               >
                 <span>{{ cuisine }}</span>
                 <input
                   type="checkbox"
-                  [checked]="selectedCuisines().includes(cuisine)"
+                  [checked]="selectedCuisine() === cuisine"
                   (change)="toggleCuisineFilter(cuisine)"
                   class="rounded border-outline-variant/40 text-secondary focus:ring-secondary w-4 h-4 cursor-pointer"
                 />

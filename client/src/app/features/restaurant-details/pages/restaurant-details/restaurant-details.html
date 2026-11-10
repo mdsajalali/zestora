@@ -28,7 +28,7 @@
     </div>
   </div>
 
-  <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 lg:py-16">
+  <div class="max-w-7xl mx-auto 2xl:px-0 px-4 py-12 lg:py-16">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
       
       <div class="lg:col-span-7 space-y-12">
@@ -185,7 +185,7 @@
                     [class.text-on-primary]="selectedTime() === time"
                     [class.bg-surface-container-low]="selectedTime() !== time"
                     [class.text-primary]="selectedTime() !== time"
-                    class="py-2.5 text-xs font-medium rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
+                    class="py-2.5 text-xs font-medium rounded-lg border hover:bg-secondary hover:text-on-secondary border-outline-variant/30 transition-soft cursor-pointer text-center"
                   >
                     {{ time }}
                   </button>

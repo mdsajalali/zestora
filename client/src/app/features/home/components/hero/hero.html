@@ -1,87 +1,70 @@
-<section 
-  class="relative w-full bg-primary-container flex items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8"
-  [style.height]="'calc(100vh - 60px)'"
-  aria-label="Hero Section"
->
+<section
+  class="relative w-full bg-primary-container flex items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8 min-h-screen"
+  aria-label="Hero Section">
   <div class="absolute inset-0 z-0">
     <!-- w-full h-full object-cover object-center scale-105 animate-pulse duration-1000 -->
-    <img 
+    <!-- <img 
       src="/hero_bg_img.png" 
       alt="Exquisite Dining Experience" 
       class="w-full h-full object-cover object-center"
-    />
+    /> -->
+    <video [muted]="true" autoplay loop playsinline preload="auto"
+      class="w-full h-full object-cover object-center pointer-events-none">
+      <source src="/hero_bg_video.mp4" type="video/mp4" />
+    </video>
     <div class="absolute inset-0 bg-black/40 backdrop-brightness-75"></div>
   </div>
 
   <div class="relative z-10 max-w-5xl mx-auto text-center space-y-8 w-full flex flex-col items-center justify-center">
-    
+
     <div class="space-y-3">
-      <span class="text-xs sm:text-sm font-semibold tracking-widest text-secondary uppercase font-body block">
+      <span class="text-xs sm:text-sm font-semibold tracking-widest text-on-primary uppercase font-body block">
         EXQUISITE DINING EXPERIENCES
       </span>
-      <h1 class="font-display text-3xl sm:text-5xl lg:text-6xl tracking-tight font-normal text-on-primary leading-tight max-w-3xl mx-auto">
+      <h1
+        class="font-display text-3xl sm:text-5xl lg:text-6xl tracking-tight font-normal text-on-primary leading-tight max-w-3xl mx-auto">
         Curation for the Discerning Palette
       </h1>
     </div>
 
-    <form 
-      (submit)="onFindTable($event)"
-      class="w-full max-w-5xl bg-surface text-on-surface rounded-xl shadow-2xl p-2 sm:p-2.5 flex flex-col lg:flex-row items-center gap-2 border border-outline-variant/30"
-    >
-      <div class="flex items-center gap-2.5 px-4 py-3 w-full lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
+    <form (submit)="onFindTable($event)"
+      class="w-full max-w-5xl bg-surface text-on-surface rounded-xl shadow-2xl p-2 sm:p-2.5 flex flex-col lg:flex-row items-center gap-2 border border-outline-variant/30">
+      <div
+        class="flex items-center gap-2.5 px-4 py-3 w-full lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
         <lucide-icon [img]="Search" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <input 
-          type="text" 
-          [ngModel]="searchQuery()" 
-          (ngModelChange)="searchQuery.set($event)"
-          name="searchQuery"
-          placeholder="Search cuisines, restaurant..." 
-          class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none"
-        />
+        <input type="text" required [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" name="searchQuery"
+          placeholder="Search cuisines, restaurant..."
+          class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none" />
       </div>
 
-      <div class="flex items-center gap-2.5 px-4 py-3 w-full lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
+      <div
+        class="flex items-center gap-2.5 px-4 py-3 w-full lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
         <lucide-icon [img]="MapPin" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <input 
-          type="text" 
-          [ngModel]="locationQuery()" 
-          (ngModelChange)="locationQuery.set($event)"
-          name="locationQuery"
-          placeholder="Location (e.g. Manhattan)" 
-          class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none"
-        />
+        <input type="text" required [ngModel]="locationQuery()" (ngModelChange)="locationQuery.set($event)" name="locationQuery"
+          placeholder="Location (e.g. Manhattan)"
+          class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none" />
       </div>
 
-      <div class="flex items-center gap-2.5 px-4 py-3 w-full sm:w-auto lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
+      <div
+        class="flex items-center gap-2.5 px-4 py-3 w-full sm:w-auto lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
         <lucide-icon [img]="Calendar" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <input 
-          type="date" 
-          [ngModel]="selectedDate()" 
-          (ngModelChange)="selectedDate.set($event)"
-          name="selectedDate"
-          class="w-full bg-transparent text-sm text-on-surface focus:outline-none cursor-pointer"
-        />
+        <input type="date" required [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" name="selectedDate"
+          class="w-full bg-transparent text-sm text-on-surface focus:outline-none cursor-pointer" />
       </div>
 
       <div class="flex items-center gap-2.5 px-4 py-3 w-full sm:w-auto lg:w-44">
         <lucide-icon [img]="Users" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <select 
-          [ngModel]="selectedGuests()" 
-          (ngModelChange)="selectedGuests.set($event)"
-          name="selectedGuests"
-          class="w-full bg-transparent text-sm text-on-surface focus:outline-none cursor-pointer"
-        >
-          <option value="1 Guest">1 Guest</option>
-          <option value="2 Guests">2 Guests</option>
-          <option value="3 Guests">3 Guests</option>
-          <option value="4+ Guests">4+ Guests</option>
+        <select required [ngModel]="selectedGuests()" (ngModelChange)="selectedGuests.set($event)" name="selectedGuests"
+          class="w-full bg-transparent text-sm text-on-surface focus:outline-none cursor-pointer">
+          <option value="1">1 Guest</option>
+          <option value="2">2 Guests</option>
+          <option value="3">3 Guests</option>
+          <option value="4">4+ Guests</option>
         </select>
       </div>
 
-      <button 
-        type="submit"
-        class="w-full lg:w-auto bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-8 py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center"
-      >
+      <button type="submit"
+        class="w-full lg:w-auto bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-8 py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center">
         FIND A TABLE
       </button>
     </form>

@@ -1,5 +1,5 @@
 <section
-  class="bg-surface text-on-surface py-20 lg:py-28 px-6 sm:px-8 lg:px-12 w-full"
+  class="bg-surface text-on-surface py-20 lg:py-28 2xl:px-0 px-4 w-full"
   aria-label="Browse by Cuisine"
 >
   <div class="max-w-7xl mx-auto space-y-10">
@@ -15,7 +15,7 @@
       </div>
 
       <a
-        routerLink="/cuisines"
+        routerLink="/restaurants"
         class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary hover:text-secondary transition-soft group w-fit"
       >
         <span>EXPLORE ALL</span>
@@ -29,7 +29,8 @@
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
       @for (cuisine of cuisines(); track cuisine.id) {
         <a
-          [routerLink]="cuisine.link"
+           routerLink="/restaurants"
+  [queryParams]="{ cuisine: cuisine.name.toLowerCase() }"
           (click)="onCuisineClick(cuisine)"
           class="group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
         >

@@ -4,30 +4,37 @@ import { Home } from './features/home/pages/home/home';
 export const routes: Routes = [
     {
         path: '',
-        component: Home
+        component: Home,
+        title: "Zestora | Premium Restaurant Booking & Fine Dining Club"
     },
     {
         path: 'restaurants',
-        loadComponent: () => import('./features/restaurants/pages/restaurants/restaurants').then(m => m.Restaurants)
+        loadComponent: () => import('./features/restaurants/pages/restaurants/restaurants').then(m => m.Restaurants),
+        title: 'Zestora | Restaurants'
     },
     {
         path: 'restaurants/:id',
-        loadComponent: () => import('./features/restaurant-details/pages/restaurant-details/restaurant-details').then(m => m.RestaurantDetails)
+        loadComponent: () => import('./features/restaurant-details/pages/restaurant-details/restaurant-details').then(m => m.RestaurantDetails),
+        title: 'Zestora | Restaurant Details'
     },
     {
         path: 'bookings',
-        loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings)
+        loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings),
+        title: 'Zestora | Bookings'
     },
     {
         path: 'owner',
-        loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner)
+        loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner),
+        title: 'Zestora | Owner Dashboard'
     },
     {
         path: 'admin',
-        loadComponent: () => import('./features/admin/pages/admin/admin').then(m => m.Admin)
+        loadComponent: () => import('./features/admin/pages/admin/admin').then(m => m.Admin),
+        title: 'Zestora | Admin Dashboard'
     },
     {
         path: '**',
-        redirectTo: ''
+        loadComponent: () => import('./features/not-found/pages/not-found/not-found').then(m => m.NotFound),
+        title: 'Zestora | Page Not Found'
     }
 ];

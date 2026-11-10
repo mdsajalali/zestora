@@ -13,6 +13,7 @@ export class AuthModal {
   readonly isOpen = input<boolean>(false);
   readonly initialMode = input<'signin' | 'signup'>('signin');
   readonly close = output<void>();
+  isProfile = signal<boolean>(false);
 
   readonly X = X;
   readonly Mail = Mail;
@@ -59,6 +60,8 @@ export class AuthModal {
     if (this.signInForm.valid) {
       console.log('--- Sign In Form Value ---');
       console.log(this.signInForm.value);
+      this.isProfile.set(true);
+      localStorage.setItem('isProfile', 'true');
       this.closeModal();
     } else {
       this.signInForm.markAllAsTouched();
@@ -69,6 +72,8 @@ export class AuthModal {
     if (this.signUpForm.valid) {
       console.log('--- Sign Up Form Value ---');
       console.log(this.signUpForm.value);
+      this.isProfile.set(true);
+      localStorage.setItem('isProfile', 'true');
       this.closeModal();
     } else {
       this.signUpForm.markAllAsTouched();

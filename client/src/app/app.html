@@ -1,3 +1,5 @@
 <app-header />
-<router-outlet />
+<div [class.pt-15]="!isHomePage()">
+  <router-outlet />
+</div>
 <app-footer />

@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-surface text-on-surface py-10 px-6 sm:px-8 lg:px-12">
+<div class="min-h-screen bg-surface text-on-surface py-10 2xl:px-0 px-4">
   <div class="max-w-7xl mx-auto space-y-10">
     <div
       class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-6"
@@ -366,7 +366,7 @@
                       [class.text-on-primary]="selectedSlots().includes(slot)"
                       [class.bg-surface-container-low]="!selectedSlots().includes(slot)"
                       [class.text-primary]="!selectedSlots().includes(slot)"
-                      class="py-2.5 text-xs font-semibold rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
+                      class="py-2.5 text-xs font-semibold hover:bg-secondary hover:text-white rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
                     >
                       {{ slot }}
                     </button>

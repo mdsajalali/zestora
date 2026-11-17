@@ -1,19 +1,49 @@
-import { Component, input, output, signal } from '@angular/core';
+
+import {
+  Component,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { LucideAngularModule, X, Mail, Lock, User, Phone } from 'lucide-angular';
+
+import {
+  ReactiveFormsModule,
+  FormBuilder,
+  FormGroup,
+  Validators,
+} from '@angular/forms';
+
+import {
+  LucideAngularModule,
+  X,
+  Mail,
+  Lock,
+  User,
+  Phone,
+} from 'lucide-angular';
+
+import { ApiService } from '../../services/api-service';
 
 @Component({
   selector: 'app-auth-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    LucideAngularModule,
+  ],
   templateUrl: './auth-modal.html',
 })
 export class AuthModal {
   readonly isOpen = input<boolean>(false);
   readonly initialMode = input<'signin' | 'signup'>('signin');
   readonly close = output<void>();
+
   isProfile = signal<boolean>(false);
+
+  private apiService = inject(ApiService);
 
   readonly X = X;
   readonly Mail = Mail;
@@ -29,7 +59,7 @@ export class AuthModal {
   constructor(private fb: FormBuilder) {
     this.signInForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]]
+      password: ['', [Validators.required, Validators.minLength(6)]],
     });
 
     this.signUpForm = this.fb.group({
@@ -37,7 +67,7 @@ export class AuthModal {
       email: ['', [Validators.required, Validators.email]],
       phone: [''],
       password: ['', [Validators.required, Validators.minLength(6)]],
-      isRestaurantOwner: [false]
+      isRestaurantOwner: [false],
     });
   }
 
@@ -48,35 +78,82 @@ export class AuthModal {
     }
   }
 
+  // Switch between Sign In and Sign Up
   switchTab(tab: 'signin' | 'signup'): void {
     this.activeTab.set(tab);
   }
 
+  // Close modal
   closeModal(): void {
     this.close.emit();
   }
 
+  // Sign In API
   onSignInSubmit(): void {
-    if (this.signInForm.valid) {
-      console.log('--- Sign In Form Value ---');
-      console.log(this.signInForm.value);
-      this.isProfile.set(true);
-      localStorage.setItem('isProfile', 'true');
-      this.closeModal();
-    } else {
+    if (this.signInForm.invalid) {
       this.signInForm.markAllAsTouched();
+      return;
     }
+
+    const payload = this.signInForm.getRawValue();
+
+    this.apiService.POST('/auth/login', payload)
+      .then((response: any) => {
+        console.log('--- Login Success ---');
+        console.log(response.data);
+
+        // Save authentication token
+        const token = response.data.token;
+
+        if (token) {
+          localStorage.setItem('accessToken', token);
+        }
+
+        this.isProfile.set(true);
+        localStorage.setItem('isProfile', 'true');
+
+        this.closeModal();
+      })
+      .catch((error) => {
+        console.error('--- Login Error ---');
+        console.error(error.response?.data || error.message);
+      });
   }
 
+  // Sign Up API
   onSignUpSubmit(): void {
-    if (this.signUpForm.valid) {
-      console.log('--- Sign Up Form Value ---');
-      console.log(this.signUpForm.value);
-      this.isProfile.set(true);
-      localStorage.setItem('isProfile', 'true');
-      this.closeModal();
-    } else {
+    if (this.signUpForm.invalid) {
       this.signUpForm.markAllAsTouched();
+      return;
     }
+
+    const formValue = this.signUpForm.getRawValue();
+
+    const payload = {
+      email: formValue.email,
+      password: formValue.password,
+      name: formValue.fullName,
+      phone: formValue.phone,
+      role: formValue.isRestaurantOwner ? 'owner' : 'user',
+    };
+
+    this.apiService.POST('/auth/register', payload)
+      .then((response) => {
+        console.log('--- Signup Success ---');
+        console.log(response.data);
+
+        // Automatically populate Login form
+        this.signInForm.patchValue({
+          email: formValue.email,
+          password: formValue.password,
+        });
+
+        // Switch to Login tab
+        this.activeTab.set('signin');
+      })
+      .catch((error) => {
+        console.error('--- Signup Error ---');
+        console.error(error.response?.data || error.message);
+      });
   }
 }

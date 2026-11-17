@@ -41,8 +41,6 @@ export class AuthModal {
   readonly initialMode = input<'signin' | 'signup'>('signin');
   readonly close = output<void>();
 
-  isProfile = signal<boolean>(false);
-
   private apiService = inject(ApiService);
 
   readonly X = X;
@@ -108,10 +106,6 @@ export class AuthModal {
         if (token) {
           localStorage.setItem('accessToken', token);
         }
-
-        this.isProfile.set(true);
-        localStorage.setItem('isProfile', 'true');
-
         this.closeModal();
       })
       .catch((error) => {

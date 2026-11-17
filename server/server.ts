@@ -19,7 +19,7 @@ app.use(cors());
 app.use(express.json());
 app.use("/uploads", express.static(uploadsDirectory));
 
-const port = process.env.PORT || 5001;
+const port = process.env.PORT || 5000;
 
 app.get("/", (req: Request, res: Response) => {
   res.send("Server is Live!");

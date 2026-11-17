@@ -1,21 +1,11 @@
-import { Component, signal, computed, inject, HostListener } from '@angular/core';
+import { Component, signal, computed, inject, HostListener, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { LucideAngularModule, Menu, X } from 'lucide-angular';
 import { AuthModal } from '../auth-modal/auth-modal';
-import { ApiService } from '../../services/api-service';
-
-export interface User {
-  _id: string;
-  name: string;
-  email: string;
-  phone: string;
-  role: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import { User } from '../../models/user';
 
 @Component({
   selector: 'app-header',
@@ -26,11 +16,10 @@ export interface User {
 })
 export class Header {
   private readonly router = inject(Router);
-  private apiService = inject(ApiService);
 
-  userData = signal<User | null>(null);
-
-  readonly isProfile = computed(() => this.userData() !== null);
+  readonly userData = input<User | null>(null);
+  readonly authenticated = output<void>();
+  readonly loggedOut = output<void>();
 
   readonly Menu = Menu;
   readonly X = X;
@@ -39,6 +28,7 @@ export class Header {
   readonly isAuthModalOpen = signal<boolean>(false);
   readonly authModalInitialMode = signal<'signin' | 'signup'>('signin');
   readonly isProfileMenuOpen = signal<boolean>(false);
+  readonly isProfile = computed(() => this.userData() !== null);
 
   readonly isHomePage = signal<boolean>(this.checkIsHome(this.router.url));
   readonly isScrolled = signal<boolean>(false);
@@ -60,22 +50,10 @@ export class Header {
       });
 
     this.onWindowScroll();
-    this.fetchUserProfile();
+
   }
 
-  fetchUserProfile(): void {
-    this.apiService.GET('/auth/me')
-      .then((response: any) => {
-        const user = response?.data || response;
-        if (user && user._id) {
-          this.userData.set(user);
-        }
-      })
-      .catch((error) => {
-        console.error('Failed to fetch user profile:', error);
-        this.userData.set(null);
-      });
-  }
+
 
   @HostListener('window:scroll')
   @HostListener('window:resize')
@@ -112,6 +90,11 @@ export class Header {
     this.isAuthModalOpen.set(false);
   }
 
+  onAuthenticated(): void {
+    this.authenticated.emit();
+    this.closeAuthModal();
+  }
+
   toggleProfileMenu(event: Event): void {
     event.stopPropagation();
     this.isProfileMenuOpen.update((open) => !open);
@@ -122,7 +105,7 @@ export class Header {
   }
 
   logout(): void {
-    this.userData.set(null);
+    this.loggedOut.emit();
     this.closeProfileMenu();
     this.closeMobileMenu();
     this.router.navigate(['/']);

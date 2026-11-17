@@ -289,5 +289,6 @@
 <app-auth-modal
   [isOpen]="isAuthModalOpen()"
   [initialMode]="authModalInitialMode()"
+  (authenticated)="onAuthenticated()"
   (close)="closeAuthModal()"
 ></app-auth-modal>

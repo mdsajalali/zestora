@@ -40,6 +40,7 @@ export class AuthModal {
   readonly isOpen = input<boolean>(false);
   readonly initialMode = input<'signin' | 'signup'>('signin');
   readonly close = output<void>();
+  readonly authenticated = output<void>();
 
   private apiService = inject(ApiService);
 
@@ -106,7 +107,7 @@ export class AuthModal {
         if (token) {
           localStorage.setItem('accessToken', token);
         }
-        this.closeModal();
+        this.authenticated.emit();
       })
       .catch((error) => {
         console.error('--- Login Error ---');

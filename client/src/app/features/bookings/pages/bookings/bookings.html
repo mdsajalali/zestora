@@ -150,14 +150,14 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        @for (item of recommendedRestaurants(); track item.id) {
+        @for (item of recommendedRestaurants().slice(0, 3); track item._id) {
           <div
             class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
           >
             <!-- Image Container -->
             <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
               <img
-                routerLink="/restaurants/{{ item.id }}"
+                routerLink="/restaurants/{{ item._id }}"
                 [src]="item.image"
                 [alt]="item.title"
                 class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
@@ -194,7 +194,8 @@
               </div>
 
               <div class="space-y-1.5">
-                <a routerLink="/restaurants/{{ item.id }}"
+                <a
+                  routerLink="/restaurants/{{ item._id }}"
                   class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
                 >
                   {{ item.title }}
@@ -214,13 +215,32 @@
                   QUICK RESERVATION
                 </span>
                 <div class="flex items-center gap-2 flex-wrap">
-                  @for (slot of item.slots; track slot.time) {
+                  @if (item.availableSlots.length <= 4) {
+                    @for (slot of item.availableSlots; track slot) {
+                      <button
+                        [routerLink]="['/restaurants', item._id]"
+                        (click)="onSlotClick(item._id, slot)"
+                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                      >
+                        {{ slot }}
+                      </button>
+                    }
+                  } @else {
+                    @for (slot of item.availableSlots.slice(0, 3); track slot) {
+                      <button
+                        [routerLink]="['/restaurants', item._id]"
+                        (click)="onSlotClick(item._id, slot)"
+                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                      >
+                        {{ slot }}
+                      </button>
+                    }
+
                     <button
-                      (click)="onSlotClick(item.id, slot.time)"
-                      [class.flex-grow]="slot.isAllSlots"
-                      class="bg-surface-container-low hover:bg-secondary hover:text-on-primary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center w-full"
+                      [routerLink]="['/restaurants', item._id]"
+                      class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2.5 rounded-lg transition-soft border border-secondary/30 cursor-pointer text-center"
                     >
-                      {{ slot.time }}
+                      All Slots ({{ item.availableSlots.length }})
                     </button>
                   }
                 </div>

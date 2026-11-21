@@ -28,6 +28,7 @@ export interface Review {
 
 export interface IRestaurantDetails {
   id: string;
+  slug: string;
   title: string;
   cuisine: string;
   rating: number;
@@ -109,7 +110,7 @@ export class RestaurantDetails {
     this.errorMessage.set('');
 
     this.apiService.GET<any>(`/restaurants/${slug}`)
-      .then(response => this.applyRestaurant(response.data))
+      .then(response => this.applyRestaurant(response.data, slug))
       .catch(async () => {
         // Support existing listing links that may still pass a MongoDB ID.
         try {
@@ -118,7 +119,7 @@ export class RestaurantDetails {
             item._id === slug || item.slug === slug
           );
           if (!match) throw new Error('Restaurant not found');
-          this.applyRestaurant(match);
+          this.applyRestaurant(match, slug);
         } catch (error: any) {
           console.error('Error fetching restaurant:', error);
           this.errorMessage.set(error?.response?.data?.message || 'Restaurant not found');
@@ -128,9 +129,10 @@ export class RestaurantDetails {
       });
   }
 
-  private applyRestaurant(source: any): void {
+  private applyRestaurant(source: any, routeSlug: string): void {
     const mapped: IRestaurantDetails = {
       id: source._id ?? source.id,
+      slug: source.slug ?? routeSlug,
       title: source.name ?? source.title ?? 'Restaurant',
       cuisine: source.cuisine ?? 'Dining',
       rating: Number(source.rating ?? 0),
@@ -249,21 +251,11 @@ export class RestaurantDetails {
     }
 
     const guests = Number.parseInt(this.partySize(), 10) || 2;
-    this.reservationMessage.set('');
-    this.reservationError.set('');
+    const slot = encodeURIComponent(this.selectedTime());
+    const date = encodeURIComponent(this.reservationDate());
 
-    this.apiService.POST<any>('/bookings', {
-      restaurantId: current.id,
-      date: this.reservationDate(),
-      time: this.selectedTime(),
-      guests,
-    }).then(() => {
-      this.reservationMessage.set('Reservation confirmed.');
-      this.fetchAvailability();
-      window.setTimeout(() => this.router.navigate(['/bookings']), 500);
-    }).catch(error => {
-      console.error('Error creating reservation:', error);
-      this.reservationError.set(error?.response?.data?.message || 'Unable to create reservation.');
-    });
+    this.router.navigateByUrl(
+      `/booking/${encodeURIComponent(current.slug)}?slot=${slot}&date=${date}&guests=${guests}`
+    );
   }
 }

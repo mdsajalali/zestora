@@ -23,6 +23,11 @@ export const routes: Routes = [
         title: 'Zestora | Bookings'
     },
     {
+        path: 'booking/:slug',
+        loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings),
+        title: 'Zestora | Confirm Booking'
+    },
+    {
         path: 'owner',
         loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner),
         title: 'Zestora | Owner Dashboard'

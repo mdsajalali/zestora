@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-surface text-on-surface py-10 2xl:px-0 px-4">
+<div class="bg-surface text-on-surface py-10 2xl:px-0 px-4">
   <div class="max-w-7xl mx-auto space-y-10">
     <div
       class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-6"
@@ -21,369 +21,449 @@
       </button>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <aside
-        class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6"
-      >
-        <div class="flex items-center gap-4 pb-6 border-b border-outline-variant/20">
+    @if (loading()) {
+      <div class="min-h-[40vh] flex items-center justify-center">
+        <p class="text-sm text-on-primary-container">Loading Owner Dashboard...</p>
+      </div>
+    } @else if (ownerRestaurant()?.status === 'pending') {
+      <div class="min-h-[70vh] flex items-center justify-center px-4">
+        <div
+          class="w-full max-w-150 bg-white rounded-md border border-neutral-200/70 shadow-[0_2px_18px_rgba(0,0,0,0.03)] px-6 py-10 sm:px-12 sm:py-12 text-center"
+        >
           <div
-            class="w-12 h-12 rounded-full bg-surface-container-low text-primary font-display text-lg font-bold flex items-center justify-center shrink-0 border border-outline-variant/30"
+            class="mx-auto w-11 h-11 rounded-full border-[2.5px] border-[#9e895f] flex items-center justify-center text-[#9e895f]"
           >
-            {{ restaurantInfo().name.charAt(0) }}
+            <span class="text-lg font-bold leading-none select-none">i</span>
           </div>
-          <div class="space-y-1">
-            <h2 class="font-display text-lg font-medium text-primary">
-              {{ restaurantInfo().name }}
-            </h2>
-            <span
-              class="bg-secondary-container/60 text-secondary text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-sm inline-block"
-            >
-              {{ restaurantInfo().status }}
-            </span>
+          <h1
+            class="mt-6 text-2xl sm:text-[28px] font-serif text-neutral-900 tracking-tight leading-tight"
+          >
+            Registration Pending Approval
+          </h1>
+          <p class="mt-4 text-xs sm:text-[13px] text-neutral-500 leading-relaxed max-w-md mx-auto">
+            Thank you for registering
+            <span class="font-medium text-neutral-900">{{ restaurantInfo().name }}</span
+            >. Your profile details and slots listing are currently under review by our Master
+            Admin.
+          </p>
+          <div class="mt-7 bg-[#fbfbfb] border border-neutral-200/60 rounded p-5 sm:p-6 text-left">
+            <div class="space-y-3 text-xs sm:text-[13px] text-neutral-600">
+              <div>
+                <span class="font-semibold text-neutral-700">Cuisine: </span
+                ><span>{{ restaurantInfo().cuisine }}</span>
+              </div>
+              <div>
+                <span class="font-semibold text-neutral-700">Location: </span
+                ><span>{{ restaurantInfo().city }}</span>
+              </div>
+              <div>
+                <span class="font-semibold text-neutral-700">Capacity: </span
+                ><span>{{ restaurantInfo().capacity }} seats</span>
+              </div>
+              <div class="flex items-center">
+                <span class="font-semibold text-neutral-700 mr-2">Status:</span>
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded bg-[#f5ebd6] text-[#8a6a2c] text-[10px] font-bold uppercase tracking-[0.08em]"
+                  >PENDING</span
+                >
+              </div>
+            </div>
           </div>
+          <p class="mt-7 text-[11px] italic text-neutral-500 leading-relaxed">
+            You will receive full booking access as soon as your restaurant status is marked as
+            APPROVED.
+          </p>
         </div>
-
-        <nav class="space-y-2">
-          <button
-            type="button"
-            (click)="switchTab('bookings')"
-            [class.bg-primary]="activeTab() === 'bookings'"
-            [class.text-on-primary]="activeTab() === 'bookings'"
-            [class.hover:bg-surface-container-low]="activeTab() !== 'bookings'"
-            [class.text-primary]="activeTab() !== 'bookings'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        @if (ownerRestaurant()?.status === 'approved') {
+          <aside
+            class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6"
           >
-            <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
-            <span>Bookings ({{ bookingsCount() }})</span>
-          </button>
-
-          <button
-            type="button"
-            (click)="switchTab('profile')"
-            [class.bg-primary]="activeTab() === 'profile'"
-            [class.text-on-primary]="activeTab() === 'profile'"
-            [class.hover:bg-surface-container-low]="activeTab() !== 'profile'"
-            [class.text-primary]="activeTab() !== 'profile'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
-          >
-            <lucide-icon [img]="Settings" class="w-4 h-4"></lucide-icon>
-            <span>Profile Details</span>
-          </button>
-        </nav>
-      </aside>
-
-      <main class="lg:col-span-9 space-y-6">
-        <!-- TAB 1: ACTIVE RESERVATIONS -->
-        @if (activeTab() === 'bookings') {
-          <div class="space-y-6 animate-fadeIn">
-            <div class="flex items-center justify-between pb-2">
-              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                Active Reservations
-              </h2>
-              <span class="text-xs font-semibold text-on-primary-container">
-                Total capacity:
-                <strong class="text-primary">{{ restaurantInfo().capacity }} seats</strong>
-              </span>
+            <div class="flex items-center gap-4 pb-6 border-b border-outline-variant/20">
+              <div
+                class="w-12 h-12 rounded-full bg-surface-container-low text-primary font-display text-lg font-bold flex items-center justify-center shrink-0 border border-outline-variant/30"
+              >
+                {{ restaurantInfo().name.charAt(0) }}
+              </div>
+              <div class="space-y-1">
+                <h2 class="font-display text-lg font-medium text-primary">
+                  {{ restaurantInfo().name }}
+                </h2>
+                <span
+                  class="bg-secondary-container/60 text-secondary text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-sm inline-block"
+                >
+                  {{ restaurantInfo().status }}
+                </span>
+              </div>
             </div>
 
-            @if (reservations().length > 0) {
-              <div class="space-y-4">
-                @for (res of reservations(); track res.id) {
-                  <div
-                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6"
-                  >
-                    <div class="space-y-3">
-                      <span
-                        class="bg-surface-container-low text-on-primary-container text-[11px] font-mono font-semibold px-2.5 py-1 rounded border border-outline-variant/20 inline-block"
-                      >
-                        {{ res.refCode }}
-                      </span>
-
-                      <div
-                        class="flex flex-wrap items-center gap-4 text-xs text-on-primary-container"
-                      >
-                        <div class="flex items-center gap-1.5 text-primary font-medium">
-                          <lucide-icon
-                            [img]="Users"
-                            class="w-3.5 h-3.5 text-secondary"
-                          ></lucide-icon>
-                          <span>{{ res.partySize }}</span>
-                        </div>
-                        <span>•</span>
-                        <div class="flex items-center gap-1.5 text-primary font-medium">
-                          <lucide-icon
-                            [img]="Clock"
-                            class="w-3.5 h-3.5 text-secondary"
-                          ></lucide-icon>
-                          <span>{{ res.time }}</span>
-                        </div>
-                        <span>•</span>
-                        <div class="flex items-center gap-1.5 text-primary font-medium">
-                          <lucide-icon
-                            [img]="Calendar"
-                            class="w-3.5 h-3.5 text-secondary"
-                          ></lucide-icon>
-                          <span>{{ res.date }}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="flex items-center gap-3 shrink-0">
-                      @if (res.status === 'CONFIRMED') {
-                        <span
-                          class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 bg-secondary-container text-secondary rounded shadow-sm"
-                        >
-                          CONFIRMED
-                        </span>
-                        <button
-                          type="button"
-                          (click)="updateReservationStatus(res.id, 'COMPLETED')"
-                          class="bg-success text-on-success hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-sm"
-                        >
-                          COMPLETE
-                        </button>
-                        <button
-                          type="button"
-                          (click)="updateReservationStatus(res.id, 'CANCELLED')"
-                          class="bg-error text-on-error hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider transition-soft cursor-pointer shadow-sm"
-                        >
-                          CANCEL
-                        </button>
-                      } @else {
-                        <span
-                          [class.bg-success-container]="res.status === 'COMPLETED'"
-                          [class.text-success]="res.status === 'COMPLETED'"
-                          [class.bg-error-container]="res.status === 'CANCELLED'"
-                          [class.text-error]="res.status === 'CANCELLED'"
-                          class="text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded shadow-sm"
-                        >
-                          {{ res.status }}
-                        </span>
-                      }
-                    </div>
-                  </div>
-                }
-              </div>
-            } @else {
-              <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+            <nav class="space-y-2">
+              <button
+                type="button"
+                (click)="switchTab('bookings')"
+                [class.bg-primary]="activeTab() === 'bookings'"
+                [class.text-on-primary]="activeTab() === 'bookings'"
+                [class.hover:bg-surface-container-low]="activeTab() !== 'bookings'"
+                [class.text-primary]="activeTab() !== 'bookings'"
+                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
               >
-                No active reservations found.
-              </div>
-            }
-          </div>
-        }
-
-        <!-- TAB 2: UPDATE PROFILE & CAPACITY FORM -->
-        @if (activeTab() === 'profile') {
-          <div
-            class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-8 animate-fadeIn"
-          >
-            <h2
-              class="font-display text-xl sm:text-2xl font-normal text-primary border-b border-outline-variant/20 pb-4"
-            >
-              Update Profile & Capacity
-            </h2>
-
-            <form (submit)="onSaveProfile($event)" class="space-y-6">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    RESTAURANT NAME
-                  </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="restaurantInfo().name"
-                    name="name"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    CUISINE TYPE
-                  </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="restaurantInfo().cuisine"
-                    name="cuisine"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
-                </div>
-              </div>
-
-              <div class="space-y-2">
-                <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                >
-                  DESCRIPTION
-                </label>
-                <textarea
-                  [(ngModel)]="restaurantInfo().description"
-                  name="description"
-                  rows="3"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary resize-none"
-                ></textarea>
-              </div>
-
-              <div class="space-y-2">
-                <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                >
-                  RESTAURANT COVER IMAGE
-                </label>
-                <div
-                  class="border border-outline-variant/30 rounded-xl p-6 bg-surface-container-low flex flex-col sm:flex-row items-center gap-6"
-                >
-                  <img
-                    [src]="restaurantInfo().coverImage"
-                    alt="Cover Preview"
-                    class="w-36 h-20 rounded-lg object-cover border border-outline-variant/20 shadow-sm"
-                  />
-                  <div class="space-y-3 w-full sm:w-auto text-center sm:text-left">
-                    <p class="text-xs text-on-primary-container">
-                      Upload a high-resolution banner photo for your restaurant page. Supports JPG,
-                      PNG.
-                    </p>
-                    <button
-                      type="button"
-                      class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
-                    >
-                      <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
-                      <span>UPLOAD IMAGE</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    PRICE RANGE
-                  </label>
-                  <select
-                    [(ngModel)]="restaurantInfo().priceRange"
-                    name="priceRange"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                  >
-                    <option value="$$ (Moderate)">$$ (Moderate)</option>
-                    <option value="$$$ (Upscale)">$$$ (Upscale)</option>
-                    <option value="$$$$ (Fine Dining)">$$$$ (Fine Dining)</option>
-                  </select>
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    LOCATION (CITY)
-                  </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="restaurantInfo().city"
-                    name="city"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    TOTAL CAPACITY (SEATS)
-                  </label>
-                  <input
-                    type="number"
-                    [(ngModel)]="restaurantInfo().capacity"
-                    name="capacity"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    ADDRESS
-                  </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="restaurantInfo().address"
-                    name="address"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    EXECUTIVE CHEF
-                  </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="restaurantInfo().chef"
-                    name="chef"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
-                </div>
-              </div>
-
-              <div class="space-y-2">
-                <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                >
-                  TAGS (COMMA SEPARATED)
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="restaurantInfo().tags"
-                  name="tags"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                />
-              </div>
-
-              <div class="space-y-2">
-                <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                >
-                  AVAILABLE SLOTS
-                </label>
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  @for (slot of timeSlots(); track slot) {
-                    <button
-                      type="button"
-                      (click)="toggleSlot(slot)"
-                      [class.bg-primary]="selectedSlots().includes(slot)"
-                      [class.text-on-primary]="selectedSlots().includes(slot)"
-                      [class.bg-surface-container-low]="!selectedSlots().includes(slot)"
-                      [class.text-primary]="!selectedSlots().includes(slot)"
-                      class="py-2.5 text-xs font-semibold hover:bg-secondary hover:text-white rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
-                    >
-                      {{ slot }}
-                    </button>
-                  }
-                </div>
-              </div>
+                <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
+                <span>Bookings ({{ bookingsCount() }})</span>
+              </button>
 
               <button
-                type="submit"
-                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-4"
+                type="button"
+                (click)="switchTab('profile')"
+                [class.bg-primary]="activeTab() === 'profile'"
+                [class.text-on-primary]="activeTab() === 'profile'"
+                [class.hover:bg-surface-container-low]="activeTab() !== 'profile'"
+                [class.text-primary]="activeTab() !== 'profile'"
+                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
               >
-                SAVE PROFILE DETAILS
+                <lucide-icon [img]="Settings" class="w-4 h-4"></lucide-icon>
+                <span>Profile Details</span>
               </button>
-            </form>
-          </div>
+            </nav>
+          </aside>
         }
-      </main>
-    </div>
+
+        <main
+          [class.lg:col-span-9]="ownerRestaurant()?.status === 'approved'"
+          [class.lg:col-span-12]="!ownerRestaurant()"
+          class="space-y-6"
+        >
+          <!-- TAB 1: ACTIVE RESERVATIONS -->
+          @if (activeTab() === 'bookings') {
+            <div class="space-y-6 animate-fadeIn">
+              <div class="flex items-center justify-between pb-2">
+                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                  Active Reservations
+                </h2>
+                <span class="text-xs font-semibold text-on-primary-container">
+                  Total capacity:
+                  <strong class="text-primary">{{ restaurantInfo().capacity }} seats</strong>
+                </span>
+              </div>
+
+              @if (reservations().length > 0) {
+                <div class="space-y-4">
+                  @for (res of reservations(); track res.id) {
+                    <div
+                      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6"
+                    >
+                      <div class="space-y-3">
+                        <span
+                          class="bg-surface-container-low text-on-primary-container text-[11px] font-mono font-semibold px-2.5 py-1 rounded border border-outline-variant/20 inline-block"
+                        >
+                          {{ res.refCode }}
+                        </span>
+
+                        <div
+                          class="flex flex-wrap items-center gap-4 text-xs text-on-primary-container"
+                        >
+                          <div class="flex items-center gap-1.5 text-primary font-medium">
+                            <lucide-icon
+                              [img]="Users"
+                              class="w-3.5 h-3.5 text-secondary"
+                            ></lucide-icon>
+                            <span>{{ res.partySize }}</span>
+                          </div>
+                          <span>•</span>
+                          <div class="flex items-center gap-1.5 text-primary font-medium">
+                            <lucide-icon
+                              [img]="Clock"
+                              class="w-3.5 h-3.5 text-secondary"
+                            ></lucide-icon>
+                            <span>{{ res.time }}</span>
+                          </div>
+                          <span>•</span>
+                          <div class="flex items-center gap-1.5 text-primary font-medium">
+                            <lucide-icon
+                              [img]="Calendar"
+                              class="w-3.5 h-3.5 text-secondary"
+                            ></lucide-icon>
+                            <span>{{ res.date }}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-3 shrink-0">
+                        @if (res.status === 'CONFIRMED') {
+                          <span
+                            class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 bg-secondary-container text-secondary rounded shadow-sm"
+                          >
+                            CONFIRMED
+                          </span>
+                          <button
+                            type="button"
+                            (click)="updateReservationStatus(res.id, 'COMPLETED')"
+                            class="bg-success text-on-success hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-sm"
+                          >
+                            COMPLETE
+                          </button>
+                          <button
+                            type="button"
+                            (click)="updateReservationStatus(res.id, 'CANCELLED')"
+                            class="bg-error text-on-error hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider transition-soft cursor-pointer shadow-sm"
+                          >
+                            CANCEL
+                          </button>
+                        } @else {
+                          <span
+                            [class.bg-success-container]="res.status === 'COMPLETED'"
+                            [class.text-success]="res.status === 'COMPLETED'"
+                            [class.bg-error-container]="res.status === 'CANCELLED'"
+                            [class.text-error]="res.status === 'CANCELLED'"
+                            class="text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded shadow-sm"
+                          >
+                            {{ res.status }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+                >
+                  No active reservations found.
+                </div>
+              }
+            </div>
+          }
+
+          <!-- TAB 2: UPDATE PROFILE & CAPACITY FORM -->
+          @if (activeTab() === 'profile') {
+            <div
+              class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-8 animate-fadeIn"
+            >
+              <h2
+                class="font-display text-xl sm:text-2xl font-normal text-primary border-b border-outline-variant/20 pb-4"
+              >
+                Update Profile & Capacity
+              </h2>
+
+              <form (submit)="onSaveProfile($event)" class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      RESTAURANT NAME
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="restaurantInfo().name"
+                      name="name"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      CUISINE TYPE
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="restaurantInfo().cuisine"
+                      name="cuisine"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  >
+                    DESCRIPTION
+                  </label>
+                  <textarea
+                    [(ngModel)]="restaurantInfo().description"
+                    name="description"
+                    rows="3"
+                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary resize-none"
+                  ></textarea>
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  >
+                    RESTAURANT COVER IMAGE
+                  </label>
+                  <div
+                    class="border border-outline-variant/30 rounded-xl p-6 bg-surface-container-low flex flex-col sm:flex-row items-center gap-6"
+                  >
+                    <img
+                      [src]="restaurantInfo().coverImage"
+                      alt="Cover Preview"
+                      class="w-36 h-20 rounded-lg object-cover border border-outline-variant/20 shadow-sm"
+                    />
+                    <div class="space-y-3 w-full sm:w-auto text-center sm:text-left">
+                      <p class="text-xs text-on-primary-container">
+                        Upload a high-resolution banner photo for your restaurant page. Supports
+                        JPG, PNG.
+                      </p>
+                      <label
+                        class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
+                      >
+                        <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
+                        <span>UPLOAD IMAGE</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png"
+                          class="hidden"
+                          (change)="onImageSelected($event)"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      PRICE RANGE
+                    </label>
+                    <select
+                      [(ngModel)]="restaurantInfo().priceRange"
+                      name="priceRange"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                    >
+                      <option value="$$">$$ (Moderate)</option>
+                      <option value="$$$">$$$ (Upscale)</option>
+                      <option value="$$$$">$$$$ (Fine Dining)</option>
+                    </select>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      LOCATION (CITY)
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="restaurantInfo().city"
+                      name="city"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      TOTAL CAPACITY (SEATS)
+                    </label>
+                    <input
+                      type="number"
+                      [(ngModel)]="restaurantInfo().capacity"
+                      name="capacity"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      ADDRESS
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="restaurantInfo().address"
+                      name="address"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      EXECUTIVE CHEF
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="restaurantInfo().chef"
+                      name="chef"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  >
+                    TAGS (COMMA SEPARATED)
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="restaurantInfo().tags"
+                    name="tags"
+                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  />
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  >
+                    AVAILABLE SLOTS
+                  </label>
+                  <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    @for (slot of timeSlots(); track slot) {
+                      <button
+                        type="button"
+                        (click)="toggleSlot(slot)"
+                        [class.bg-primary]="selectedSlots().includes(slot)"
+                        [class.text-on-primary]="selectedSlots().includes(slot)"
+                        [class.bg-surface-container-low]="!selectedSlots().includes(slot)"
+                        [class.text-primary]="!selectedSlots().includes(slot)"
+                        class="py-2.5 text-xs font-semibold hover:bg-secondary hover:text-white rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
+                      >
+                        {{ slot }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  [disabled]="saving()"
+                  class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-4"
+                >
+                  {{
+                    saving()
+                      ? 'SAVING...'
+                      : ownerRestaurant()
+                        ? 'UPDATE RESTAURANT'
+                        : 'REGISTER RESTAURANT'
+                  }}
+                </button>
+                @if (saveMessage()) {
+                  <p class="text-xs text-center text-secondary">{{ saveMessage() }}</p>
+                }
+                @if (saveError()) {
+                  <p class="text-xs text-center text-error">{{ saveError() }}</p>
+                }
+              </form>
+            </div>
+          }
+        </main>
+      </div>
+    }
   </div>
 </div>

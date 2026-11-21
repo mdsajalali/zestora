@@ -34,6 +34,16 @@ export class ApiService {
 
   // HTTP POST Method
   POST = <T>(endpoint: string, payload: unknown) => {
+    if (payload instanceof FormData) {
+      return this.axiosInstance.post<T>(endpoint, payload, {
+        headers: {
+          Authorization: localStorage.getItem('accessToken')
+            ? `Bearer ${localStorage.getItem('accessToken')}`
+            : '',
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+    }
     return this.axiosInstance.post<T>(
       endpoint,
       payload,
@@ -43,6 +53,16 @@ export class ApiService {
 
   // HTTP PUT Method
   PUT = <T>(endpoint: string, payload: unknown) => {
+    if (payload instanceof FormData) {
+      return this.axiosInstance.put<T>(endpoint, payload, {
+        headers: {
+          Authorization: localStorage.getItem('accessToken')
+            ? `Bearer ${localStorage.getItem('accessToken')}`
+            : '',
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+    }
     return this.axiosInstance.put<T>(
       endpoint,
       payload,

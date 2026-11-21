@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Home } from './features/home/pages/home/home';
+import { routeGuard } from './shared/guards/route-guard';
 
 export const routes: Routes = [
     {
@@ -20,6 +21,7 @@ export const routes: Routes = [
     {
         path: 'bookings',
         loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings),
+        canActivate: [routeGuard],
         title: 'Zestora | Bookings'
     },
     {
@@ -30,11 +32,13 @@ export const routes: Routes = [
     {
         path: 'owner',
         loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner),
+        canActivate: [routeGuard],
         title: 'Zestora | Owner Dashboard'
     },
     {
         path: 'admin',
         loadComponent: () => import('./features/admin/pages/admin/admin').then(m => m.Admin),
+        canActivate: [routeGuard],
         title: 'Zestora | Admin Dashboard'
     },
     {

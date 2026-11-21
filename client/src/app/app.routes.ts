@@ -13,7 +13,7 @@ export const routes: Routes = [
         title: 'Zestora | Restaurants'
     },
     {
-        path: 'restaurants/:id',
+        path: 'restaurant/:id',
         loadComponent: () => import('./features/restaurant-details/pages/restaurant-details/restaurant-details').then(m => m.RestaurantDetails),
         title: 'Zestora | Restaurant Details'
     },

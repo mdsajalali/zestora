@@ -54,7 +54,7 @@
             class="absolute bottom-0 left-0 w-full h-0.5 bg-on-primary scale-x-0 group-[.active]:scale-x-100 transition-transform duration-300 origin-left"
           ></span>
         </a>
-        @if (userData()?.role === 'owner') {
+        <!-- @if (userData()?.role === 'owner') {
           <a
             routerLink="/owner"
             routerLinkActive="font-semibold text-secondary"
@@ -77,7 +77,7 @@
               class="absolute bottom-0 left-0 w-full h-0.5 bg-on-primary scale-x-0 group-[.active]:scale-x-100 transition-transform duration-300 origin-left"
             ></span>
           </a>
-        }
+        } -->
       </nav>
     </div>
 
@@ -173,7 +173,29 @@
                       <rect x="14" y="12" width="7" height="9" rx="1" />
                       <rect x="3" y="16" width="7" height="5" rx="1" />
                     </svg>
-                    <span>Dashboard</span>
+                    <span>Owner Dashboard</span>
+                  </a>
+                } @else if (userData()?.role === 'admin') {
+                  <a
+                    routerLink="/admin"
+                    (click)="closeProfileMenu()"
+                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#4a2a10] transition hover:translate-x-0.5 hover:bg-[#ffe9c7] hover:text-[#b4540a]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      class="h-4.5 w-4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="3" y="3" width="7" height="9" rx="1" />
+                      <rect x="14" y="3" width="7" height="5" rx="1" />
+                      <rect x="14" y="12" width="7" height="9" rx="1" />
+                      <rect x="3" y="16" width="7" height="5" rx="1" />
+                    </svg>
+                    <span>Admin Dashboard</span>
                   </a>
                 }
               </div>
@@ -266,12 +288,20 @@
           My Bookings
         </a>
         @if (userData()?.role === 'owner') {
-          <a routerLink="/owner" (click)="closeMobileMenu()" class="text-base text-on-primary/90 hover:text-secondary py-1">
+          <a
+            routerLink="/owner"
+            (click)="closeMobileMenu()"
+            class="text-base text-on-primary/90 hover:text-secondary py-1"
+          >
             Owner
           </a>
         }
         @if (userData()?.role === 'admin') {
-          <a routerLink="/admin" (click)="closeMobileMenu()" class="text-base text-on-primary/90 hover:text-secondary py-1">
+          <a
+            routerLink="/admin"
+            (click)="closeMobileMenu()"
+            class="text-base text-on-primary/90 hover:text-secondary py-1"
+          >
             Admin
           </a>
         }

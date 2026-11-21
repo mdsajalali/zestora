@@ -1,6 +1,6 @@
 import { Component, signal, computed, inject, HostListener, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { LucideAngularModule, Menu, X } from 'lucide-angular';
@@ -16,6 +16,7 @@ import { User } from '../../models/user';
 })
 export class Header {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly userData = input<User | null>(null);
   readonly authenticated = output<void>();
@@ -38,6 +39,14 @@ export class Header {
   );
 
   constructor() {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe(params => {
+        if (params.get('auth') === 'signin') {
+          this.openAuthModal('signin');
+        }
+      });
+
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -93,6 +102,11 @@ export class Header {
   onAuthenticated(): void {
     this.authenticated.emit();
     this.closeAuthModal();
+    const returnUrl = sessionStorage.getItem('returnUrl');
+    if (returnUrl) {
+      sessionStorage.removeItem('returnUrl');
+      this.router.navigateByUrl(returnUrl);
+    }
   }
 
   toggleProfileMenu(event: Event): void {

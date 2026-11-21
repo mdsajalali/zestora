@@ -46,18 +46,22 @@ export class App implements OnInit {
         const user = 'data' in response.data ? response.data.data : response.data;
         if (user && '_id' in user) {
           this.userData.set(user);
+          localStorage.setItem('userRole', user.role);
         } else {
           this.userData.set(null);
+          localStorage.removeItem('userRole');
         }
       })
       .catch((error) => {
         console.error('Failed to fetch user profile:', error);
         this.userData.set(null);
+        localStorage.removeItem('userRole');
       });
   }
 
   logout(): void {
     localStorage.removeItem('accessToken');
+    localStorage.removeItem('userRole');
     this.userData.set(null);
   }
 }

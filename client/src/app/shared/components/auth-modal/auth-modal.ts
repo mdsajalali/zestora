@@ -107,6 +107,9 @@ export class AuthModal {
         if (token) {
           localStorage.setItem('accessToken', token);
         }
+        if (response.data.role) {
+          localStorage.setItem('userRole', response.data.role);
+        }
         this.authenticated.emit();
       })
       .catch((error) => {
@@ -133,9 +136,16 @@ export class AuthModal {
     };
 
     this.apiService.POST('/auth/register', payload)
-      .then((response) => {
+      .then((response: any) => {
         console.log('--- Signup Success ---');
         console.log(response.data);
+
+        if (response.data.token) {
+          localStorage.setItem('accessToken', response.data.token);
+        }
+        if (response.data.role) {
+          localStorage.setItem('userRole', response.data.role);
+        }
 
         // Automatically populate Login form
         this.signInForm.patchValue({

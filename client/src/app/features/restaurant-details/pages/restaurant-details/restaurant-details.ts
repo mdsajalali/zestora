@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../../../shared/services/api-service';
+import { AuthModal } from '../../../../shared/components/auth-modal/auth-modal';
 import {
   LucideAngularModule,
   Star,
@@ -52,7 +53,7 @@ interface AvailabilitySlot {
 @Component({
   selector: 'app-restaurant-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, AuthModal],
   templateUrl: './restaurant-details.html',
   styleUrl: './restaurant-details.css',
 })
@@ -83,6 +84,7 @@ export class RestaurantDetails {
   reservationError = signal<string>('');
 
   isReviewModalOpen = signal<boolean>(false);
+  isAuthModalOpen = signal<boolean>(false);
 
   restaurant = signal<IRestaurantDetails | null>(null);
 
@@ -185,6 +187,10 @@ export class RestaurantDetails {
     this.fetchAvailability();
   }
 
+  onAuthenticated(): void {
+    this.isAuthModalOpen.set(false);
+  }
+
   isSlotAvailable(time: string): boolean {
     const slot = this.slotsAvailability().find(item => item.time === time);
     return !slot || slot.isAvailable;
@@ -246,7 +252,7 @@ export class RestaurantDetails {
 
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      this.reservationError.set('Please sign in before reserving a table.');
+      this.isAuthModalOpen.set(true);
       return;
     }
 

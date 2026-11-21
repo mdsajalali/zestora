@@ -1,4 +1,10 @@
 <div class="min-h-screen bg-surface text-on-surface">
+  <app-auth-modal
+    [isOpen]="isAuthModalOpen()"
+    initialMode="signin"
+    (close)="isAuthModalOpen.set(false)"
+    (authenticated)="onAuthenticated()"
+  ></app-auth-modal>
   @if (loading()) {
     <div class="min-h-[60vh] flex items-center justify-center">
       <p class="text-sm text-on-primary-container">Loading restaurant details...</p>

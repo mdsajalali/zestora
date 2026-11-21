@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from "express"; 
+import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { IUser, User } from "../models/user.model.js";
 
@@ -67,7 +67,8 @@ export const ownerOnly = async (
     res: Response,
     next: NextFunction,
 ) => {
-    if (req.user && (req.user.role === "owner" || req.user.role === "admin")) {
+    // if (req.user && (req.user.role === "owner" || req.user.role === "admin")) { if you want to allow admin to access owner routes, uncomment this line and comment the next line
+    if (req.user && req.user.role === "owner") {
         next();
     } else {
         res.status(403).json({

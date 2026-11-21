@@ -1,4 +1,4 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -11,6 +11,8 @@ import {
   Check,
   X
 } from 'lucide-angular';
+import { Router } from '@angular/router';
+import { ApiService } from '../../../../shared/services/api-service';
 
 export interface Reservation {
   id: string;
@@ -28,7 +30,10 @@ export interface Reservation {
   templateUrl: './owner.html',
   styleUrl: './owner.css',
 })
-export class Owner {
+export class Owner implements OnInit {
+  private readonly apiService = inject(ApiService);
+  private readonly router = inject(Router);
+
   readonly Calendar = Calendar;
   readonly Settings = Settings;
   readonly Users = Users;
@@ -38,19 +43,25 @@ export class Owner {
   readonly X = X;
 
   activeTab = signal<'bookings' | 'profile'>('bookings');
+  loading = signal<boolean>(true);
+  ownerRestaurant = signal<any>(null);
+  selectedImage: File | null = null;
+  saving = signal<boolean>(false);
+  saveMessage = signal<string>('');
+  saveError = signal<string>('');
 
   restaurantInfo = signal({
-    name: "L'Essence",
-    status: 'APPROVED',
-    cuisine: 'French',
-    description: "An intimate, Parisian-inspired fine dining chamber wrapped in dark velvet and soft golden candle glow. L'Essence specializes in meticulous plating of haute gastronomy, creating a rich sensory dialogue between modern culinary innovation and classic romance.",
-    priceRange: '$$$$ (Fine Dining)',
-    city: 'Manhattan, NY',
-    capacity: 45,
-    address: '115 Greenwich St, New York, NY 10006',
-    chef: 'Jean-Luc Picard',
-    tags: 'Romantic, Velvet Booths, Candlelit, Haute Cuisine',
-    coverImage: '/restaurant_1.png',
+    name: '',
+    status: 'PENDING',
+    cuisine: '',
+    description: '',
+    priceRange: '$$',
+    city: '',
+    capacity: 20,
+    address: '',
+    chef: '',
+    tags: '',
+    coverImage: '',
   });
 
   timeSlots = signal<string[]>([
@@ -59,9 +70,7 @@ export class Owner {
     '20:30', '21:00', '21:30'
   ]);
 
-  selectedSlots = signal<string[]>([
-    '18:00', '19:00', '20:00', '21:00'
-  ]);
+  selectedSlots = signal<string[]>([]);
 
   reservations = signal<Reservation[]>([
     { id: '1', refCode: 'GR-71B448A7', partySize: '2 Guests', time: '22:00 PM', date: '6/25/2026', status: 'CONFIRMED' },
@@ -70,6 +79,73 @@ export class Owner {
   ]);
 
   bookingsCount = computed(() => this.reservations().filter(r => r.status === 'CONFIRMED').length);
+
+  ngOnInit(): void {
+    this.fetchOwnerData();
+  }
+
+  private fetchOwnerData(): void {
+    this.loading.set(true);
+    this.apiService.GET<any>('/owner/restaurant')
+      .then(response => {
+        const restaurant = response.data;
+        this.ownerRestaurant.set(restaurant);
+        if (!restaurant) {
+          this.activeTab.set('profile');
+          return;
+        }
+        if (restaurant.status !== 'approved') {
+          this.activeTab.set('profile');
+        }
+
+        this.restaurantInfo.set({
+          name: restaurant.name ?? '',
+          status: (restaurant.status ?? 'pending').toUpperCase(),
+          cuisine: restaurant.cuisine ?? '',
+          description: restaurant.description ?? '',
+          priceRange: restaurant.priceRange ?? '$$',
+          city: restaurant.location ?? '',
+          capacity: restaurant.totalSeats ?? 20,
+          address: restaurant.address ?? '',
+          chef: restaurant.chef ?? '',
+          tags: (restaurant.tags ?? []).join(', '),
+          coverImage: restaurant.image || '/restaurant_1.png',
+        });
+        this.selectedSlots.set(restaurant.availableSlots ?? []);
+
+        if (restaurant.status === 'approved') this.fetchOwnerBookings();
+      })
+      .catch(error => {
+        console.error('Error fetching owner restaurant:', error);
+        this.saveError.set(error?.response?.data?.message || 'Failed to load owner data');
+      })
+      .finally(() => this.loading.set(false));
+  }
+
+  private fetchOwnerBookings(): void {
+    this.apiService.GET<any[]>('/owner/bookings')
+      .then(response => {
+        const list = Array.isArray(response.data) ? response.data : [];
+        this.reservations.set(list.map((booking: any) => ({
+          id: booking._id,
+          refCode: booking._id,
+          partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+          time: booking.time,
+          date: this.formatDate(booking.date),
+          status: booking.status === 'cancelled'
+            ? 'CANCELLED'
+            : booking.status === 'completed'
+              ? 'COMPLETED'
+              : 'CONFIRMED',
+        })));
+      })
+      .catch(error => console.error('Error fetching owner bookings:', error));
+  }
+
+  private formatDate(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  }
 
   switchTab(tab: 'bookings' | 'profile'): void {
     this.activeTab.set(tab);
@@ -85,18 +161,80 @@ export class Owner {
   }
 
   updateReservationStatus(id: string, status: 'COMPLETED' | 'CANCELLED'): void {
-    this.reservations.update(list =>
-      list.map(res => res.id === id ? { ...res, status } : res)
-    );
+    const apiStatus = status.toLowerCase();
+    this.apiService.PUT<any>(`/owner/bookings/${id}/status`, { status: apiStatus })
+      .then(() => {
+        this.reservations.update(list =>
+          list.map(res => res.id === id ? { ...res, status } : res)
+        );
+      })
+      .catch(error => {
+        console.error('Error updating booking status:', error);
+        this.saveError.set(error?.response?.data?.message || 'Failed to update booking');
+      });
   }
 
   onSaveProfile(event: Event): void {
     event.preventDefault();
-    console.log('Saved restaurant profile details:', this.restaurantInfo());
-    console.log('Active slots:', this.selectedSlots());
+    const info = this.restaurantInfo();
+    const priceRange = info.priceRange.includes('$') && !info.priceRange.includes(' ')
+      ? info.priceRange
+      : info.priceRange.startsWith('$$$$')
+        ? '$$$$'
+        : info.priceRange.startsWith('$$$')
+          ? '$$$'
+          : '$$';
+
+    const formData = new FormData();
+    formData.append('name', info.name);
+    formData.append('description', info.description);
+    formData.append('cuisine', info.cuisine);
+    formData.append('priceRange', priceRange);
+    formData.append('location', info.city);
+    formData.append('address', info.address);
+    formData.append('chef', info.chef);
+    formData.append('tags', info.tags);
+    formData.append('availableSlots', this.selectedSlots().join(','));
+    formData.append('totalSeats', String(info.capacity));
+    if (this.selectedImage) formData.append('image', this.selectedImage);
+
+    this.saving.set(true);
+    this.saveMessage.set('');
+    this.saveError.set('');
+
+    const request = this.ownerRestaurant()
+      ? this.apiService.PUT<any>('/owner/restaurant', formData)
+      : this.apiService.POST<any>('/owner/restaurant', formData);
+
+    request.then(response => {
+      this.ownerRestaurant.set(response.data);
+      this.saveMessage.set(this.ownerRestaurant().status === 'pending'
+        ? 'Registration submitted for approval.'
+        : 'Restaurant profile updated.');
+      this.fetchOwnerData();
+    }).catch(error => {
+      console.error('Error saving owner restaurant:', error);
+      this.saveError.set(error?.response?.data?.message || 'Failed to save restaurant profile');
+    }).finally(() => this.saving.set(false));
   }
 
   onSignOut(): void {
-    console.log('Owner signed out');
+    localStorage.removeItem('accessToken');
+    this.router.navigate(['/']);
+  }
+
+  onImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.selectedImage = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.restaurantInfo.update(info => ({
+        ...info,
+        coverImage: String(reader.result),
+      }));
+    };
+    reader.readAsDataURL(file);
   }
 }

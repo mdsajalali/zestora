@@ -24,7 +24,7 @@ export const routes: Routes = [
     },
     {
         path: 'booking/:slug',
-        loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings),
+        loadComponent: () => import('./features/bookings/pages/booking-confirmation/booking-confirmation').then(m => m.BookingConfirmation),
         title: 'Zestora | Confirm Booking'
     },
     {

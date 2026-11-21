@@ -21,6 +21,7 @@ export interface TimeSlot {
 
 export interface Restaurant {
   _id: string;
+  slug: string;
   title: string;
   cuisine: string;
   location: string;

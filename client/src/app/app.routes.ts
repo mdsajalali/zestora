@@ -47,6 +47,13 @@ export const routes: Routes = [
         title: 'Zestora | Admin Dashboard'
     },
     {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/pages/profile/profile').then(m => m.Profile),
+        canActivate: [routeGuard],
+        data: { roles: ['user', 'owner', 'admin'] },
+        title: 'Zestora | Profile'
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/pages/not-found/not-found').then(m => m.NotFound),
         title: 'Zestora | Page Not Found'

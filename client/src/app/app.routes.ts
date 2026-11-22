@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Home } from './features/home/pages/home/home';
+import { routeGuard } from './shared/guards/route-guard';
 
 export const routes: Routes = [
     {
@@ -13,24 +14,44 @@ export const routes: Routes = [
         title: 'Zestora | Restaurants'
     },
     {
-        path: 'restaurants/:id',
+        path: 'restaurant/:slug',
         loadComponent: () => import('./features/restaurant-details/pages/restaurant-details/restaurant-details').then(m => m.RestaurantDetails),
         title: 'Zestora | Restaurant Details'
     },
     {
         path: 'bookings',
         loadComponent: () => import('./features/bookings/pages/bookings/bookings').then(m => m.Bookings),
+        canActivate: [routeGuard],
+        data: { roles: ['user', 'owner', 'admin'] },
         title: 'Zestora | Bookings'
+    },
+    {
+        path: 'booking/:slug',
+        loadComponent: () => import('./features/bookings/pages/booking-confirmation/booking-confirmation').then(m => m.BookingConfirmation),
+        canActivate: [routeGuard],
+        data: { roles: ['user', 'owner', 'admin'] },
+        title: 'Zestora | Confirm Booking'
     },
     {
         path: 'owner',
         loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner),
+        canActivate: [routeGuard],
+        data: { roles: ['owner'] },
         title: 'Zestora | Owner Dashboard'
     },
     {
         path: 'admin',
         loadComponent: () => import('./features/admin/pages/admin/admin').then(m => m.Admin),
+        canActivate: [routeGuard],
+        data: { roles: ['admin'] },
         title: 'Zestora | Admin Dashboard'
+    },
+    {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/pages/profile/profile').then(m => m.Profile),
+        canActivate: [routeGuard],
+        data: { roles: ['user', 'owner', 'admin'] },
+        title: 'Zestora | Profile'
     },
     {
         path: '**',

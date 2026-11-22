@@ -12,6 +12,7 @@ import {
   ChevronDown
 } from 'lucide-angular';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ApiService } from '../../../../shared/services/api-service';
 
 export interface TimeSlot {
   time: string;
@@ -19,7 +20,8 @@ export interface TimeSlot {
 }
 
 export interface Restaurant {
-  id: string;
+  _id: string;
+  slug: string;
   title: string;
   cuisine: string;
   location: string;
@@ -40,6 +42,7 @@ export interface Restaurant {
 export class Restaurants {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private apiService = inject(ApiService);
 
   readonly Search = Search;
   readonly MapPin = MapPin;
@@ -48,153 +51,39 @@ export class Restaurants {
   readonly X = X;
   readonly ChevronDown = ChevronDown;
 
-  // same six cuisines as the home page
   readonly cuisineOptions = ['Italian', 'Sushi', 'French', 'Rooftop', 'Steakhouse', 'Vegetarian'];
 
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
-    'Price (Low to High)': 'price'
+    'Price (Low to High)': 'price_low',
+    'Price (High to Low)': 'price_high'
   };
   private readonly paramToSort: Record<string, string> = {
     rating: 'Rating (High to Low)',
-    price: 'Price (Low to High)'
+    price_low: 'Price (Low to High)',
+    price_high: 'Price (High to Low)'
   };
 
-  // what the user is typing / choosing (not applied until UPDATE)
+  restaurants = signal<Restaurant[]>([]);
+
   searchQuery = signal<string>('');
   locationQuery = signal<string>('');
   selectedSort = signal<string>('Default (Newest)');
 
-  // what is actually used for filtering (comes from the URL)
   appliedSearch = signal<string>('');
   appliedLocation = signal<string>('');
   appliedSort = signal<string>('Default (Newest)');
 
   isFilterOpen = signal<boolean>(false);
 
-  // single cuisine only
   selectedCuisine = signal<string | null>(null);
   selectedPriceRanges = signal<string[]>([]);
 
-  restaurants = signal<Restaurant[]>([
-    {
-      id: '1',
-      title: "L'Essence",
-      cuisine: 'FRENCH',
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_1.png',
-      badges: ['RECOMMENDED'],
-      slots: [
-        { time: '20:00' },
-        { time: '21:00' },
-        { time: '22:00' },
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '2',
-      title: 'Terraza Cielo',
-      cuisine: 'ITALIAN',
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_2.jpg',
-      badges: ['RECOMMENDED'],
-      slots: [
-        { time: '20:00' },
-        { time: '21:00' },
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '3',
-      title: 'Kuro Omakase',
-      cuisine: 'SUSHI', // changed from JAPANESE so it matches the home page card
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_3.jpg',
-      badges: ['EXCLUSIVE', 'RECOMMENDED'],
-      slots: [
-        { time: '20:30' },
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '4',
-      title: 'Flora Garden',
-      cuisine: 'VEGETARIAN',
-      location: 'Manhattan, NY',
-      priceRange: '$$',
-      rating: 4.9,
-      image: '/restaurant_4.png',
-      badges: ['RECOMMENDED'],
-      slots: [
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '5',
-      title: 'Terraza Cielo',
-      cuisine: 'ITALIAN',
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_5.png',
-      badges: ['RECOMMENDED'],
-      slots: [
-        { time: '20:00' },
-        { time: '21:00' },
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '6',
-      title: 'Kuro Omakase',
-      cuisine: 'SUSHI', // changed from JAPANESE
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_6.png',
-      badges: ['EXCLUSIVE', 'RECOMMENDED'],
-      slots: [
-        { time: '20:30' },
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-  ]);
+  private requestId = 0;
 
-  filteredRestaurants = computed(() => {
-    const search = this.appliedSearch().toLowerCase();
-    const location = this.appliedLocation().toLowerCase();
-    const cuisine = this.selectedCuisine()?.toLowerCase() ?? null;
-    const prices = this.selectedPriceRanges();
-    const sort = this.appliedSort();
-
-    let list = this.restaurants().filter(r => {
-      const matchSearch =
-        !search ||
-        r.title.toLowerCase().includes(search) ||
-        r.cuisine.toLowerCase().includes(search);
-      const matchLocation = !location || r.location.toLowerCase().includes(location);
-      const matchCuisine = !cuisine || r.cuisine.toLowerCase() === cuisine;
-      const matchPrice = !prices.length || prices.includes(r.priceRange);
-      return matchSearch && matchLocation && matchCuisine && matchPrice;
-    });
-
-    if (sort === 'Rating (High to Low)') {
-      list = [...list].sort((a, b) => b.rating - a.rating);
-    } else if (sort === 'Price (Low to High)') {
-      list = [...list].sort((a, b) => a.priceRange.length - b.priceRange.length);
-    }
-
-    return list;
-  });
+  filteredRestaurants = computed(() => this.restaurants());
 
   constructor() {
-    // URL -> signals (load, refresh, back/forward, every URL change)
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const search = params.get('search') ?? '';
       const location = params.get('location') ?? '';
@@ -208,20 +97,63 @@ export class Restaurants {
       this.appliedLocation.set(location);
       this.appliedSort.set(sort);
 
-      const cuisineParam = params.get('cuisine'); // first value only
-      this.selectedCuisine.set(
-        this.cuisineOptions.find(o => o.toLowerCase() === cuisineParam?.toLowerCase()) ?? null
-      );
+      const cuisineParam = params.get('cuisine');
+      const cuisine =
+        this.cuisineOptions.find(o => o.toLowerCase() === cuisineParam?.toLowerCase()) ?? null;
+      this.selectedCuisine.set(cuisine);
 
-      this.selectedPriceRanges.set(params.getAll('price'));
+      const priceRanges = params.getAll('priceRange');
+      this.selectedPriceRanges.set(priceRanges);
+
+      this.fetchRestaurants({
+        search,
+        location,
+        cuisine,
+        priceRanges,
+        sort: params.get('sort') ?? ''
+      });
     });
+  }
+
+
+  private fetchRestaurants(f: {
+    search: string;
+    location: string;
+    cuisine: string | null;
+    priceRanges: string[];
+    sort: string;
+  }): void {
+    const qs = new URLSearchParams();
+
+    if (f.cuisine) qs.append('cuisine', f.cuisine);
+    if (f.search) qs.append('search', f.search);
+    if (f.location) qs.append('location', f.location);
+    if (f.sort && this.paramToSort[f.sort]) qs.append('sort', f.sort);
+    f.priceRanges.forEach(p => qs.append('priceRange', p)); // $ becomes %24 automatically
+
+    const query = qs.toString();
+    const url = query ? `/restaurants?${query}` : '/restaurants';
+
+    const currentRequest = ++this.requestId;
+
+    this.apiService
+      .GET<Restaurant[]>(url)
+      .then(response => {
+        if (currentRequest !== this.requestId) return;
+        this.restaurants.set(response.data ?? []);
+      })
+      .catch(error => {
+        if (currentRequest !== this.requestId) return;
+        console.error('Error fetching restaurants:', error);
+        this.restaurants.set([]);
+      });
   }
 
   private updateUrl(queryParams: Record<string, string | string[] | null>): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams,
-      queryParamsHandling: 'merge' // keeps date and guests from the hero
+      queryParamsHandling: 'merge'
     });
   }
 
@@ -229,10 +161,9 @@ export class Restaurants {
     this.isFilterOpen.update(val => !val);
   }
 
-  // single select: click selects it, click again clears it
   toggleCuisineFilter(cuisine: string): void {
     const next = this.selectedCuisine() === cuisine ? null : cuisine;
-    this.updateUrl({ cuisine: next ? next.toLowerCase() : null });
+    this.updateUrl({ cuisine: next });
   }
 
   togglePriceFilter(price: string): void {
@@ -241,7 +172,7 @@ export class Restaurants {
       ? current.filter(p => p !== price)
       : [...current, price];
 
-    this.updateUrl({ price: next.length ? next : null });
+    this.updateUrl({ priceRange: next.length ? next : null });
   }
 
   clearAllFilters(): void {
@@ -249,12 +180,11 @@ export class Restaurants {
       search: null,
       location: null,
       cuisine: null,
-      price: null,
+      priceRange: null,
       sort: null
     });
   }
 
-  // UPDATE button: search + location + sort go to the URL together
   onUpdateSearch(event: Event): void {
     event.preventDefault();
     this.updateUrl({
@@ -262,6 +192,11 @@ export class Restaurants {
       location: this.locationQuery().trim() || null,
       sort: this.sortToParam[this.selectedSort()] ?? null
     });
+  }
+
+  onSortChange(label: string): void {
+    this.selectedSort.set(label);
+    this.updateUrl({ sort: this.sortToParam[label] ?? null });
   }
 
   onSlotClick(restaurantId: string, slotTime: string): void {

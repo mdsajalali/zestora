@@ -1,10 +1,11 @@
-import { Component, signal, computed, inject, HostListener, DestroyRef, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, HostListener, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { LucideAngularModule, Menu, X } from 'lucide-angular';
 import { AuthModal } from '../auth-modal/auth-modal';
+import { User } from '../../models/user';
 
 @Component({
   selector: 'app-header',
@@ -13,9 +14,13 @@ import { AuthModal } from '../auth-modal/auth-modal';
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
-export class Header implements OnInit {
+export class Header {
   private readonly router = inject(Router);
-  isProfile = signal<boolean>(false);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly userData = input<User | null>(null);
+  readonly authenticated = output<void>();
+  readonly loggedOut = output<void>();
 
   readonly Menu = Menu;
   readonly X = X;
@@ -23,8 +28,8 @@ export class Header implements OnInit {
   readonly isMobileMenuOpen = signal<boolean>(false);
   readonly isAuthModalOpen = signal<boolean>(false);
   readonly authModalInitialMode = signal<'signin' | 'signup'>('signin');
-
   readonly isProfileMenuOpen = signal<boolean>(false);
+  readonly isProfile = computed(() => this.userData() !== null);
 
   readonly isHomePage = signal<boolean>(this.checkIsHome(this.router.url));
   readonly isScrolled = signal<boolean>(false);
@@ -34,6 +39,14 @@ export class Header implements OnInit {
   );
 
   constructor() {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe(params => {
+        if (params.get('auth') === 'signin') {
+          this.openAuthModal('signin');
+        }
+      });
+
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -46,11 +59,10 @@ export class Header implements OnInit {
       });
 
     this.onWindowScroll();
+
   }
 
-  ngOnInit(): void {
-    this.isProfile.set(localStorage.getItem('isProfile') === 'true');
-  }
+
 
   @HostListener('window:scroll')
   @HostListener('window:resize')
@@ -59,7 +71,6 @@ export class Header implements OnInit {
     this.isScrolled.set(window.scrollY > threshold);
   }
 
-  // NEW: click anywhere outside closes the profile dropdown
   @HostListener('document:click')
   onDocumentClick(): void {
     this.closeProfileMenu();
@@ -88,6 +99,16 @@ export class Header implements OnInit {
     this.isAuthModalOpen.set(false);
   }
 
+  onAuthenticated(): void {
+    this.authenticated.emit();
+    this.closeAuthModal();
+    const returnUrl = sessionStorage.getItem('returnUrl');
+    if (returnUrl) {
+      sessionStorage.removeItem('returnUrl');
+      this.router.navigateByUrl(returnUrl);
+    }
+  }
+
   toggleProfileMenu(event: Event): void {
     event.stopPropagation();
     this.isProfileMenuOpen.update((open) => !open);
@@ -97,10 +118,8 @@ export class Header implements OnInit {
     this.isProfileMenuOpen.set(false);
   }
 
-  // logout
   logout(): void {
-    localStorage.removeItem('isProfile');
-    this.isProfile.set(false);
+    this.loggedOut.emit();
     this.closeProfileMenu();
     this.closeMobileMenu();
     this.router.navigate(['/']);

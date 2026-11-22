@@ -1,4 +1,8 @@
-<app-header />
+<app-header
+  [userData]="userData()"
+  (authenticated)="loadUserProfile()"
+  (loggedOut)="logout()"
+/>
 <div [class.pt-15]="!isHomePage()">
   <router-outlet />
 </div>

@@ -1,0 +1,127 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ApiService } from '../../../../shared/services/api-service';
+import { User } from '../../../../shared/models/user';
+
+@Component({
+  selector: 'app-booking-confirmation',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './booking-confirmation.html',
+  styleUrl: './booking-confirmation.css',
+})
+export class BookingConfirmation implements OnInit {
+  private fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
+  private apiService = inject(ApiService);
+
+  restaurant = signal<any>(null);
+  confirmedBooking = signal<any>(null);
+  loading = signal<boolean>(true);
+  confirming = signal<boolean>(false);
+  errorMessage = signal<string>('');
+  slug = signal<string>('');
+  selectedSlot = signal<string>('');
+  selectedDate = signal<string>('');
+  guestCount = signal<number>(2);
+
+  occasions: string[] = [
+    'None',
+    'Birthday',
+    'Anniversary',
+    'Date Night',
+    'Business Dining',
+  ];
+
+  reservationForm = this.fb.nonNullable.group({
+    fullName: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    phone: ['', [Validators.required]],
+    occasion: ['None'],
+    specialRequests: [''],
+    subscribe: [false],
+  });
+
+  constructor() {
+    this.route.paramMap.subscribe(params => this.slug.set(params.get('slug') ?? ''));
+    this.route.queryParamMap.subscribe(params => {
+      this.selectedSlot.set(params.get('slot') ?? '');
+      this.selectedDate.set(params.get('date') ?? '');
+      this.guestCount.set(Number.parseInt(params.get('guests') ?? '2', 10) || 2);
+    });
+  }
+
+  ngOnInit(): void {
+    this.fetchUser();
+    if (this.slug()) this.fetchRestaurant();
+  }
+
+  private fetchUser(): void {
+    this.apiService.GET<User | { data: User }>('/auth/me')
+      .then(response => {
+        const source = response.data as User | { data: User };
+        const user = 'data' in source ? source.data : source;
+        if (!user) return;
+        this.reservationForm.patchValue({
+          fullName: user.name ?? '',
+          email: user.email ?? '',
+          phone: user.phone ?? '',
+        });
+      })
+      .catch(error => console.error('Error fetching user profile:', error));
+  }
+
+  private fetchRestaurant(): void {
+    this.loading.set(true);
+    this.errorMessage.set('');
+    this.apiService.GET<any>(`/restaurants/${this.slug()}`)
+      .then(response => this.restaurant.set(response.data))
+      .catch(error => {
+        console.error('Error fetching restaurant:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Restaurant not found');
+      })
+      .finally(() => this.loading.set(false));
+  }
+
+  formatDate(date: string): string {
+    if (!date) return '';
+    const parsed = new Date(`${date}T00:00:00`);
+    return Number.isNaN(parsed.getTime())
+      ? date
+      : parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  onSubmit(): void {
+    if (this.reservationForm.invalid) {
+      this.reservationForm.markAllAsTouched();
+      return;
+    }
+    if (!this.restaurant()?._id) {
+      this.errorMessage.set('Restaurant details are missing.');
+      return;
+    }
+    if (!this.selectedSlot() || !this.selectedDate()) {
+      this.errorMessage.set('Reservation details are missing. Return to restaurant details.');
+      return;
+    }
+
+    const payload = this.reservationForm.getRawValue();
+    this.confirming.set(true);
+    this.errorMessage.set('');
+
+    this.apiService.POST<any>('/bookings', {
+      restaurantId: this.restaurant()._id,
+      date: this.selectedDate(),
+      time: this.selectedSlot(),
+      guests: this.guestCount(),
+      occasion: payload.occasion === 'None' ? '' : payload.occasion,
+      specialRequests: payload.specialRequests,
+    }).then(response => {
+      this.confirmedBooking.set(response.data);
+    }).catch(error => {
+      console.error('Error creating booking:', error);
+      this.errorMessage.set(error?.response?.data?.message || 'Unable to create reservation.');
+    }).finally(() => this.confirming.set(false));
+  }
+}

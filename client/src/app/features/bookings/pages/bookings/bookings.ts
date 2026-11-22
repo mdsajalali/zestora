@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
@@ -11,6 +11,7 @@ import {
   ArrowRight,
   CalendarDays
 } from 'lucide-angular';
+import { ApiService } from '../../../../shared/services/api-service';
 
 export interface UpcomingBooking {
   id: string;
@@ -31,7 +32,7 @@ export interface HistoryBooking {
 }
 
 export interface RecommendedRestaurant {
-  id: string;
+  _id: string;
   title: string;
   cuisine: string;
   location: string;
@@ -39,7 +40,7 @@ export interface RecommendedRestaurant {
   rating: number;
   image: string;
   badges: string[];
-  slots: { time: string; isAllSlots?: boolean }[];
+  availableSlots: string[];
 }
 
 @Component({
@@ -49,7 +50,7 @@ export interface RecommendedRestaurant {
   templateUrl: './bookings.html',
   styleUrl: './bookings.css'
 })
-export class Bookings {
+export class Bookings implements OnInit {
   readonly Calendar = Calendar;
   readonly Clock = Clock;
   readonly Users = Users;
@@ -60,82 +61,145 @@ export class Bookings {
 
   userName = signal<string>('Sajal');
 
-  upcomingBookings = signal<UpcomingBooking[]>([
-    {
-      id: 'b1',
-      restaurantName: 'Flora Garden',
-      location: 'Manhattan, NY',
-      image: '/restaurant_1.png',
-      date: '11/5/2026',
-      time: '13:00 PM',
-      partySize: '2 Guests'
-    }
-  ]);
+  upcomingBookings = signal<UpcomingBooking[]>([]);
+  diningHistory = signal<HistoryBooking[]>([]);
+  recommendedRestaurants = signal<RecommendedRestaurant[]>([]);
 
-  diningHistory = signal<HistoryBooking[]>([
-    { id: 'h1', restaurant: "L'Essence", dateTime: '6/25/2026 at 22:00 PM', party: '2 Guests', status: 'CONFIRMED' },
-    { id: 'h2', restaurant: 'Terraza Cielo', dateTime: '6/9/2026 at 20:00 PM', party: '2 Guests', status: 'CONFIRMED' },
-    { id: 'h3', restaurant: 'L\'Artiste', dateTime: '6/9/2026 at 19:00 PM', party: '2 Guests', status: 'CONFIRMED' },
-    { id: 'h4', restaurant: 'Flora Garden', dateTime: '11/5/2026 at 13:00 PM', party: '2 Guests', status: 'CANCELLED' }
-  ]);
+  private apiService = inject(ApiService);
 
-  recommendedRestaurants = signal<RecommendedRestaurant[]>([
-    {
-      id: '1',
-      title: "L'Essence",
-      cuisine: 'FRENCH',
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_1.png',
-      badges: ['RECOMMENDED'],
-      slots: [
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '2',
-      title: 'Terraza Cielo',
-      cuisine: 'ITALIAN',
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_2.jpg',
-      badges: ['RECOMMENDED'],
-      slots: [
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    },
-    {
-      id: '3',
-      title: 'Kuro Omakase',
-      cuisine: 'JAPANESE',
-      location: 'Manhattan, NY',
-      priceRange: '$$$',
-      rating: 4.8,
-      image: '/restaurant_3.jpg',
-      badges: ['EXCLUSIVE', 'RECOMMENDED'],
-      slots: [
-        { time: 'ALL SLOTS', isAllSlots: true }
-      ]
-    }
-  ]);
+  ngOnInit(): void {
+    this.loadMyBookings();
+    this.loadFeaturedRestaurants();
+  }
 
+  // My bookings  (GET /bookings/my)
+  private loadMyBookings(): void {
+    this.apiService
+      .GET('/bookings/my')
+      .then((response: any) => {
+        const list: any[] = Array.isArray(response) ? response : response?.data ?? [];
+        const now = new Date();
+
+        const upcoming: { sortKey: number; item: UpcomingBooking }[] = [];
+        const history: { sortKey: number; item: HistoryBooking }[] = [];
+
+        for (const b of list) {
+          const when = this.getBookingDateTime(b.date, b.time);
+          const isCancelled = b.status === 'cancelled';
+          const isUpcoming = !isCancelled && when.getTime() >= now.getTime();
+
+          if (isUpcoming) {
+            upcoming.push({
+              sortKey: when.getTime(),
+              item: {
+                id: b._id,
+                restaurantName: b.restaurant?.name ?? '',
+                location: b.restaurant?.location ?? '',
+                image: b.restaurant?.image ?? '',
+                date: this.formatDate(b.date),
+                time: b.time,
+                partySize: this.formatGuests(b.guests)
+              }
+            });
+          } else {
+            history.push({
+              sortKey: when.getTime(),
+              item: {
+                id: b._id,
+                restaurant: b.restaurant?.name ?? '',
+                dateTime: `${this.formatDate(b.date)} at ${b.time}`,
+                party: this.formatGuests(b.guests),
+                status: isCancelled ? 'CANCELLED' : 'CONFIRMED'
+              }
+            });
+          }
+        }
+
+        upcoming.sort((a, b) => a.sortKey - b.sortKey);
+        history.sort((a, b) => b.sortKey - a.sortKey);
+
+        this.upcomingBookings.set(upcoming.map((u) => u.item));
+        this.diningHistory.set(history.map((h) => h.item));
+      })
+      .catch((error) => {
+        console.error('Error fetching my bookings:', error);
+      });
+  }
+
+  private getBookingDateTime(isoDate: string, time: string): Date {
+    const d = new Date(isoDate);
+    const [hours, minutes] = (time ?? '00:00').split(':').map(Number);
+    return new Date(
+      d.getUTCFullYear(),
+      d.getUTCMonth(),
+      d.getUTCDate(),
+      hours || 0,
+      minutes || 0
+    );
+  }
+
+  private formatDate(isoDate: string): string {
+    const d = new Date(isoDate);
+    return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
+  }
+
+  private formatGuests(guests: number): string {
+    return `${guests} ${guests === 1 ? 'Guest' : 'Guests'}`;
+  }
+
+  private loadFeaturedRestaurants(): void {
+    this.apiService
+      .GET('/restaurants/featured')
+      .then((response: any) => {
+        const list: any[] = response?.data ?? [];
+        this.recommendedRestaurants.set(list.map((r) => this.mapRestaurant(r)));
+      })
+      .catch((error) => {
+        console.error('Error fetching recommended restaurants:', error);
+      });
+  }
+
+  private mapRestaurant(r: any): RecommendedRestaurant {
+    const badges: string[] = [];
+    if (r.exclusive) badges.push('Exclusive');
+    badges.push(...(r.tags ?? []).slice(0, r.exclusive ? 1 : 2));
+
+    return {
+      _id: r._id,
+      title: r.name,
+      cuisine: r.cuisine,
+      location: r.location,
+      priceRange: r.priceRange,
+      rating: r.rating ?? 0,
+      image: r.image,
+      badges,
+      availableSlots: r.availableSlots ?? []
+    };
+  }
+
+  // Cancel booking
   cancelBooking(id: string): void {
-    const bookingToCancel = this.upcomingBookings().find(b => b.id === id);
-    if (bookingToCancel) {
-      this.upcomingBookings.update(list => list.filter(b => b.id !== id));
-      this.diningHistory.update(history => [
-        {
-          id: Date.now().toString(),
-          restaurant: bookingToCancel.restaurantName,
-          dateTime: `${bookingToCancel.date} at ${bookingToCancel.time}`,
-          party: bookingToCancel.partySize,
-          status: 'CANCELLED'
-        },
-        ...history
-      ]);
-    }
+    const bookingToCancel = this.upcomingBookings().find((b) => b.id === id);
+    if (!bookingToCancel) return;
+
+    this.apiService
+      .PUT(`/bookings/${id}/cancel`, {})
+      .then(() => {
+        this.upcomingBookings.update((list) => list.filter((b) => b.id !== id));
+        this.diningHistory.update((history) => [
+          {
+            id: bookingToCancel.id,
+            restaurant: bookingToCancel.restaurantName,
+            dateTime: `${bookingToCancel.date} at ${bookingToCancel.time}`,
+            party: bookingToCancel.partySize,
+            status: 'CANCELLED'
+          },
+          ...history
+        ]);
+      })
+      .catch((error) => {
+        console.error('Error cancelling booking:', error);
+      });
   }
 
   onSlotClick(restaurantId: string, slotTime: string): void {

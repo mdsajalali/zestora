@@ -1,4 +1,4 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule,
@@ -11,6 +11,8 @@ import {
   MapPin,
   Users
 } from 'lucide-angular';
+import { Router } from '@angular/router';
+import { ApiService } from '../../../../shared/services/api-service';
 
 export interface PendingRequest {
   id: string;
@@ -47,7 +49,10 @@ export interface BookingActivity {
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
-export class Admin {
+export class Admin implements OnInit {
+  private readonly apiService = inject(ApiService);
+  private readonly router = inject(Router);
+
   readonly ShieldCheck = ShieldCheck;
   readonly CheckCircle2 = CheckCircle2;
   readonly BarChart3 = BarChart3;
@@ -58,39 +63,19 @@ export class Admin {
   readonly Users = Users;
 
   activeTab = signal<'approvals' | 'analytics'>('approvals');
+  loading = signal<boolean>(true);
+  actionLoading = signal<string | null>(null);
+  errorMessage = signal<string>('');
 
-  pendingRequests = signal<PendingRequest[]>([
-    {
-      id: 'p1',
-      name: 'Sit sit mollitia a',
-      description: 'Ea voluptate veniam',
-      cuisine: 'Libero est ullamco v',
-      city: 'Harum dolores anim o',
-      capacity: '3 seats',
-      ownerName: 'OWNERONE',
-      ownerEmail: 'OWNERONE@GMAIL.COM'
-    }
-  ]);
-
-  establishments = signal<RegisteredEstablishment[]>([
-    { id: '1', establishment: 'My Restaurant World', cuisineCity: 'My Restaurant • Dhaka', ownerAccount: 'Restaurant', status: 'APPROVED' },
-    { id: '2', establishment: 'Aliquid numquam ad u', cuisineCity: 'Ipsam voluptas volup • Corporis dolor totam', ownerAccount: 'One', status: 'APPROVED' },
-    { id: '3', establishment: "L'Essence", cuisineCity: 'French • Manhattan, NY', ownerAccount: 'Marc Dubois', status: 'APPROVED' },
-    { id: '4', establishment: 'Kuro Omakase', cuisineCity: 'Japanese • Manhattan, NY', ownerAccount: 'Marc Dubois', status: 'APPROVED' },
-    { id: '5', establishment: 'Flora Garden', cuisineCity: 'Vegetarian • Manhattan, NY', ownerAccount: 'Marc Dubois', status: 'APPROVED' },
-    { id: '6', establishment: 'Ember Grille', cuisineCity: 'Steakhouse • Manhattan, NY', ownerAccount: 'Marc Dubois', status: 'APPROVED' },
-    { id: '7', establishment: "L'Artiste", cuisineCity: 'French • Manhattan, NY', ownerAccount: 'Marc Dubois', status: 'APPROVED' },
-    { id: '8', establishment: 'Terraza Cielo', cuisineCity: 'Italian • Manhattan, NY', ownerAccount: 'Marc Dubois', status: 'APPROVED' }
-  ]);
-
-  recentBookings = signal<BookingActivity[]>([
-    { refCode: 'GR-46383BCB', dinerName: 'Marc Dubois', dinerEmail: 'owner@example.com', restaurant: 'Flora Garden', details: '11/5/2026 at 13:00 PM • 2 Guests', status: 'CANCELLED' },
-    { refCode: 'GR-9C0E6176', dinerName: 'Marc Dubois', dinerEmail: 'owner@example.com', restaurant: 'Flora Garden', details: '11/5/2026 at 13:00 PM • 2 Guests', status: 'CONFIRMED' },
-    { refCode: 'GR-4D2054D1', dinerName: 'regular', dinerEmail: 'regular@gmail.com', restaurant: 'My Restaurant World', details: '11/2/2026 at 19:30 PM • 2 Guests', status: 'CANCELLED' },
-    { refCode: 'GR-93076E98', dinerName: 'Sajal', dinerEmail: 'sajal@gmail.com', restaurant: 'Kuro Omakase', details: '11/2/2026 at 20:30 PM • 8 Guests', status: 'CONFIRMED' },
-    { refCode: 'GR-65DC679C', dinerName: 'Sajal', dinerEmail: 'sajal@gmail.com', restaurant: 'Ember Grille', details: '11/12/2026 at 18:00 PM • 2 Guests', status: 'CANCELLED' },
-    { refCode: 'GR-7B4555DF', dinerName: 'Sajal', dinerEmail: 'sajal@gmail.com', restaurant: 'Ember Grille', details: '11/12/2026 at 18:00 PM • 2 Guests', status: 'CANCELLED' }
-  ]);
+  pendingRequests = signal<PendingRequest[]>([]);
+  establishments = signal<RegisteredEstablishment[]>([]);
+  recentBookings = signal<BookingActivity[]>([]);
+  stats = signal({
+    activeDiners: 0,
+    partners: 0,
+    venues: 0,
+    bookings: 0,
+  });
 
   pendingCount = computed(() => this.pendingRequests().length);
 
@@ -98,42 +83,105 @@ export class Admin {
     this.activeTab.set(tab);
   }
 
+  ngOnInit(): void {
+    this.fetchAdminData();
+  }
+
+  private fetchAdminData(): void {
+    this.loading.set(true);
+    this.errorMessage.set('');
+
+    Promise.all([
+      this.apiService.GET<any[]>('/admin/restaurants'),
+      this.apiService.GET<any>('/admin/stats'),
+    ]).then(([restaurantsResponse, statsResponse]) => {
+      const restaurants = Array.isArray(restaurantsResponse.data)
+        ? restaurantsResponse.data
+        : [];
+
+      this.pendingRequests.set(restaurants
+        .filter((restaurant: any) => restaurant.status === 'pending')
+        .map((restaurant: any) => ({
+          id: restaurant._id,
+          name: restaurant.name,
+          description: restaurant.description ?? '',
+          cuisine: restaurant.cuisine ?? '',
+          city: restaurant.location ?? '',
+          capacity: `${restaurant.totalSeats ?? 0} seats`,
+          ownerName: restaurant.owner?.name ?? 'Unknown owner',
+          ownerEmail: restaurant.owner?.email ?? '',
+        })));
+
+      this.establishments.set(restaurants
+        .filter((restaurant: any) => restaurant.status !== 'pending')
+        .map((restaurant: any) => ({
+          id: restaurant._id,
+          establishment: restaurant.name,
+          cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
+          ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
+          status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
+        })));
+
+      const statsData = statsResponse.data ?? {};
+      this.stats.set({
+        activeDiners: statsData.users?.totalUsers ?? 0,
+        partners: statsData.users?.totalOwners ?? 0,
+        venues: statsData.restaurants?.total ?? 0,
+        bookings: statsData.bookings?.total ?? 0,
+      });
+
+      this.recentBookings.set((statsData.latestBookings ?? []).map((booking: any) => ({
+        refCode: booking._id,
+        dinerName: booking.user?.name ?? 'Unknown diner',
+        dinerEmail: booking.user?.email ?? '',
+        restaurant: booking.restaurant?.name ?? '',
+        details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+        status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
+      })));
+    }).catch(error => {
+      console.error('Error fetching admin data:', error);
+      this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch admin data');
+    }).finally(() => this.loading.set(false));
+  }
+
+  private formatDate(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  }
+
   approveRequest(id: string): void {
-    const req = this.pendingRequests().find(r => r.id === id);
-    if (req) {
-      this.pendingRequests.update(list => list.filter(r => r.id !== id));
-      this.establishments.update(list => [
-        {
-          id: Date.now().toString(),
-          establishment: req.name,
-          cuisineCity: `${req.cuisine.substring(0, 15)} • ${req.city.substring(0, 15)}`,
-          ownerAccount: req.ownerName,
-          status: 'APPROVED'
-        },
-        ...list
-      ]);
-    }
+    this.updateRestaurantStatus(id, 'approved');
   }
 
   rejectRequest(id: string): void {
-    this.pendingRequests.update(list => list.filter(r => r.id !== id));
+    this.updateRestaurantStatus(id, 'rejected');
   }
 
   toggleEstablishmentStatus(id: string): void {
-    this.establishments.update(list =>
-      list.map(est => {
-        if (est.id === id) {
-          return {
-            ...est,
-            status: est.status === 'APPROVED' ? 'SUSPENDED' : 'APPROVED'
-          };
-        }
-        return est;
-      })
+    const establishment = this.establishments().find(item => item.id === id);
+    if (!establishment) return;
+    this.updateRestaurantStatus(
+      id,
+      establishment.status === 'APPROVED' ? 'rejected' : 'approved',
     );
   }
 
+  private updateRestaurantStatus(
+    id: string,
+    status: 'approved' | 'rejected',
+  ): void {
+    this.actionLoading.set(id);
+    this.apiService.PUT<any>(`/admin/restaurants/${id}/approve`, { status })
+      .then(() => this.fetchAdminData())
+      .catch(error => {
+        console.error('Error updating restaurant status:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to update restaurant status');
+      })
+      .finally(() => this.actionLoading.set(null));
+  }
+
   onSignOut(): void {
-    console.log('Admin signed out');
+    localStorage.removeItem('accessToken');
+    this.router.navigate(['/']);
   }
 }

@@ -65,7 +65,7 @@
               <lucide-icon [img]="Users" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
               ACTIVE DINERS
             </span>
-            <p class="font-display text-3xl font-normal text-primary">2</p>
+            <p class="font-display text-3xl font-normal text-primary">{{ stats().activeDiners }}</p>
           </div>
 
           <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
@@ -73,7 +73,7 @@
               <lucide-icon [img]="ShieldCheck" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
               PARTNERS
             </span>
-            <p class="font-display text-3xl font-normal text-primary">5</p>
+            <p class="font-display text-3xl font-normal text-primary">{{ stats().partners }}</p>
           </div>
 
           <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
@@ -81,7 +81,7 @@
               <lucide-icon [img]="Utensils" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
               TOTAL VENUES
             </span>
-            <p class="font-display text-3xl font-normal text-primary">{{ establishments().length }}</p>
+            <p class="font-display text-3xl font-normal text-primary">{{ stats().venues }}</p>
           </div>
 
           <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
@@ -89,9 +89,8 @@
               <lucide-icon [img]="BarChart3" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
               BOOKINGS
             </span>
-            <p class="font-display text-3xl font-normal text-primary">6</p>
+            <p class="font-display text-3xl font-normal text-primary">{{ stats().bookings }}</p>
           </div>
-
         </div>
       }
     </div>
@@ -142,13 +141,15 @@
                     <button 
                       type="button"
                       (click)="approveRequest(req.id)"
+                      [disabled]="actionLoading() === req.id"
                       class="bg-success text-on-success hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-widest transition-soft cursor-pointer shadow-sm"
                     >
-                      APPROVE
+                      {{ actionLoading() === req.id ? 'PROCESSING...' : 'APPROVE' }}
                     </button>
                     <button 
                       type="button"
                       (click)="rejectRequest(req.id)"
+                      [disabled]="actionLoading() === req.id"
                       class="bg-error text-on-error hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-sm"
                     >
                       REJECT
@@ -206,6 +207,7 @@
                         <button 
                           type="button"
                           (click)="toggleEstablishmentStatus(est.id)"
+                          [disabled]="actionLoading() === est.id"
                           class="text-[11px] font-semibold uppercase tracking-wider text-error hover:underline cursor-pointer"
                         >
                           {{ est.status === 'APPROVED' ? 'SUSPEND' : 'RESTORE' }}

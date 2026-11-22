@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-surface text-on-surface">
   <div
-    class="max-w-7xl mx-auto  sticky top-15 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/20 py-4 2xl:px-0 px-4 w-full"
+    class="max-w-7xl mx-auto sticky top-15 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/20 py-4 2xl:px-0 px-4 w-full"
   >
     <div class="flex flex-col md:flex-row items-center justify-between gap-4">
       <form
@@ -84,7 +84,9 @@
           </h4>
           <div class="space-y-2.5">
             @for (cuisine of cuisineOptions; track cuisine) {
-              <label class="flex items-center justify-between text-xs text-on-surface cursor-pointer group">
+              <label
+                class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
+              >
                 <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
                 <input
                   type="checkbox"
@@ -128,7 +130,9 @@
           class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
         >
           <p class="text-sm font-medium text-on-primary-container">
-            <span class="text-primary font-semibold">{{ filteredRestaurants().length }} Restaurants</span>
+            <span class="text-primary font-semibold"
+              >{{ filteredRestaurants().length }} Restaurants</span
+            >
             Available
           </p>
 
@@ -140,26 +144,27 @@
             <div class="relative">
               <select
                 [ngModel]="selectedSort()"
-                (ngModelChange)="selectedSort.set($event)"
+                (ngModelChange)="onSortChange($event)"
                 name="selectedSort"
                 class="bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer pr-8"
               >
                 <option value="Default (Newest)">Default (Newest)</option>
                 <option value="Rating (High to Low)">Rating (High to Low)</option>
                 <option value="Price (Low to High)">Price (Low to High)</option>
+                <option value="Price (High to Low)">Price (High to Low)</option>
               </select>
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          @for (item of filteredRestaurants(); track item.id) {
+          @for (item of filteredRestaurants(); track item._id) {
             <div
               class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
             >
               <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
                 <img
-                 [routerLink]="['/restaurants', item.id]"
+                  [routerLink]="['/restaurant', item.slug]"
                   [src]="item.image"
                   [alt]="item.title"
                   class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
@@ -197,7 +202,8 @@
                 </div>
 
                 <div class="space-y-1.5">
-                  <a [routerLink]="['/restaurants', item.id]"
+                  <a
+                    [routerLink]="['/restaurant', item._id]"
                     class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
                   >
                     {{ item.title }}
@@ -219,8 +225,8 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     @for (slot of item.slots; track slot.time) {
                       <button
-                        routerLink="/restaurants/{{ item.id }}"
-                        (click)="onSlotClick(item.id, slot.time)"
+                        routerLink="/restaurants/{{ item._id }}"
+                        (click)="onSlotClick(item._id, slot.time)"
                         [class.flex-grow]="slot.isAllSlots"
                         class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
                       >

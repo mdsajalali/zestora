@@ -33,6 +33,20 @@ export const routes: Routes = [
         title: 'Zestora | Confirm Booking'
     },
     {
+        path: 'payment-success',
+        loadComponent: () => import('./features/bookings/pages/payment-success/payment-success').then(m => m.PaymentSuccess),
+        canActivate: [routeGuard],
+        data: { roles: ['user', 'owner', 'admin'] },
+        title: 'Zestora | Payment Success'
+    },
+    {
+        path: 'payment-cancel',
+        loadComponent: () => import('./features/bookings/pages/payment-cancel/payment-cancel').then(m => m.PaymentCancel),
+        canActivate: [routeGuard],
+        data: { roles: ['user', 'owner', 'admin'] },
+        title: 'Zestora | Payment Cancelled'
+    },
+    {
         path: 'owner',
         loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner),
         canActivate: [routeGuard],

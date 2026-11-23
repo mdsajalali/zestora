@@ -137,6 +137,20 @@
           <!-- TAB 1: ACTIVE RESERVATIONS -->
           @if (activeTab() === 'bookings') {
             <div class="space-y-6 animate-fadeIn">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5">
+                  <p class="text-[10px] uppercase tracking-wider text-on-primary-container">Total Earnings</p>
+                  <p class="mt-2 text-2xl font-display text-primary">${{ (totalEarnings() / 100).toFixed(2) }}</p>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5">
+                  <p class="text-[10px] uppercase tracking-wider text-on-primary-container">Total Bookings</p>
+                  <p class="mt-2 text-2xl font-display text-primary">{{ totalBookings() }}</p>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5">
+                  <p class="text-[10px] uppercase tracking-wider text-on-primary-container">Today's Bookings</p>
+                  <p class="mt-2 text-2xl font-display text-primary">{{ todayBookings() }}</p>
+                </div>
+              </div>
               <div class="flex items-center justify-between pb-2">
                 <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
                   Active Reservations
@@ -196,13 +210,9 @@
                           >
                             CONFIRMED
                           </span>
-                          <button
-                            type="button"
-                            (click)="updateReservationStatus(res.id, 'COMPLETED')"
-                            class="bg-success text-on-success hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-sm"
-                          >
-                            COMPLETE
-                          </button>
+                          <span class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded shadow-sm">
+                            {{ res.paymentStatus }}
+                          </span>
                           <button
                             type="button"
                             (click)="updateReservationStatus(res.id, 'CANCELLED')"
@@ -212,10 +222,10 @@
                           </button>
                         } @else {
                           <span
-                            [class.bg-success-container]="res.status === 'COMPLETED'"
-                            [class.text-success]="res.status === 'COMPLETED'"
                             [class.bg-error-container]="res.status === 'CANCELLED'"
                             [class.text-error]="res.status === 'CANCELLED'"
+                            [class.bg-secondary-container]="res.status === 'PENDING'"
+                            [class.text-secondary]="res.status === 'PENDING'"
                             class="text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded shadow-sm"
                           >
                             {{ res.status }}

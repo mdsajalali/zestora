@@ -21,6 +21,7 @@ export interface UpcomingBooking {
   date: string;
   time: string;
   partySize: string;
+  status: 'PENDING' | 'CONFIRMED';
 }
 
 export interface HistoryBooking {
@@ -28,7 +29,7 @@ export interface HistoryBooking {
   restaurant: string;
   dateTime: string;
   party: string;
-  status: 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
 }
 
 export interface RecommendedRestaurant {
@@ -85,8 +86,9 @@ export class Bookings implements OnInit {
 
         for (const b of list) {
           const when = this.getBookingDateTime(b.date, b.time);
-          const isCancelled = b.status === 'cancelled';
-          const isUpcoming = !isCancelled && when.getTime() >= now.getTime();
+          const status = String(b.status ?? 'PENDING').toUpperCase() as HistoryBooking['status'];
+          const isCancelled = status === 'CANCELLED' || status === 'EXPIRED';
+          const isUpcoming = status === 'PENDING' || (status === 'CONFIRMED' && !isCancelled && when.getTime() >= now.getTime());
 
           if (isUpcoming) {
             upcoming.push({
@@ -98,7 +100,8 @@ export class Bookings implements OnInit {
                 image: b.restaurant?.image ?? '',
                 date: this.formatDate(b.date),
                 time: b.time,
-                partySize: this.formatGuests(b.guests)
+                partySize: this.formatGuests(b.guests),
+                status
               }
             });
           } else {
@@ -109,7 +112,7 @@ export class Bookings implements OnInit {
                 restaurant: b.restaurant?.name ?? '',
                 dateTime: `${this.formatDate(b.date)} at ${b.time}`,
                 party: this.formatGuests(b.guests),
-                status: isCancelled ? 'CANCELLED' : 'CONFIRMED'
+                status
               }
             });
           }

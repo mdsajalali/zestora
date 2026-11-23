@@ -8,6 +8,9 @@ import restaurantRouter from "./routes/restaurant.route.js";
 import bookingRouter from "./routes/booking.route.js";
 import ownerRouter from "./routes/owner.route.js";
 import adminRouter from "./routes/admin.route.js";
+import paymentRouter from "./routes/payment.route.js";
+import { stripeWebhook } from "./controllers/payment.controller.js";
+import { expireFinishedBookings } from "./controllers/booking.controller.js";
 
 const app = express();
 
@@ -16,6 +19,7 @@ await connectDB();
 
 // Middleware
 app.use(cors());
+app.post("/api/payments/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 app.use(express.json());
 app.use("/uploads", express.static(uploadsDirectory));
 
@@ -31,6 +35,12 @@ app.use("/api/restaurants", restaurantRouter);
 app.use("/api/bookings", bookingRouter);
 app.use("/api/owner", ownerRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/payments", paymentRouter);
+
+await expireFinishedBookings();
+setInterval(() => {
+    void expireFinishedBookings();
+}, 60 * 1000);
 
 // global error handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

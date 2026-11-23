@@ -91,6 +91,12 @@
             </span>
             <p class="font-display text-3xl font-normal text-primary">{{ stats().bookings }}</p>
           </div>
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2">
+            <span class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body">
+              TOTAL EARNINGS
+            </span>
+            <p class="font-display text-3xl font-normal text-primary">${{ (stats().totalEarnings / 100).toFixed(2) }}</p>
+          </div>
         </div>
       }
     </div>
@@ -184,6 +190,7 @@
                     <th class="py-4 px-6">ESTABLISHMENT</th>
                     <th class="py-4 px-6">CUISINE & CITY</th>
                     <th class="py-4 px-6">OWNER ACCOUNT</th>
+                    <th class="py-4 px-6">EARNINGS</th>
                     <th class="py-4 px-6 text-right">STATUS / ACTIONS</th>
                   </tr>
                 </thead>
@@ -193,6 +200,10 @@
                       <td class="py-4 px-6 font-medium text-primary">{{ est.establishment }}</td>
                       <td class="py-4 px-6 text-on-primary-container">{{ est.cuisineCity }}</td>
                       <td class="py-4 px-6 text-on-primary-container">{{ est.ownerAccount }}</td>
+                      <td class="py-4 px-6">
+                        <span class="font-medium text-primary">${{ (est.earnings / 100).toFixed(2) }}</span>
+                        <span class="block text-[11px] text-on-primary-container">{{ est.paidBookings }} paid bookings</span>
+                      </td>
                       <td class="py-4 px-6 text-right space-x-3 whitespace-nowrap">
                         <span 
                           [class.bg-success-container]="est.status === 'APPROVED'"
@@ -227,6 +238,15 @@
     <!-- TAB 2: ANALYTICS & RECENT BOOKINGS ACTIVITY VIEW -->
     @if (activeTab() === 'analytics') {
       <section class="space-y-4 animate-fadeIn">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @for (item of earningsPerRestaurant(); track item.restaurantId) {
+            <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5">
+              <p class="text-sm font-medium text-primary">{{ item.restaurantName }}</p>
+              <p class="mt-2 text-2xl font-display">${{ (item.earnings / 100).toFixed(2) }}</p>
+              <p class="text-xs text-on-primary-container">{{ item.bookings }} paid bookings</p>
+            </div>
+          }
+        </div>
         <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
           Recent Bookings Activity
         </h2>

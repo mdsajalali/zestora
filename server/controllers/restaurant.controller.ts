@@ -146,7 +146,7 @@ export const getRestaurantAvailability = async (
         const bookings = await Booking.find({
             restaurant: restaurant._id,
             date: bookingDate,
-            status: "confirmed",
+            status: { $in: ["PENDING", "CONFIRMED"] },
         });
 
         // Map slots to available capacities
@@ -157,11 +157,14 @@ export const getRestaurantAvailability = async (
 
             const totalSeats = restaurant.totalSeats || 0;
             const availableSeats = Math.max(0, totalSeats - bookedSeats);
+            const [hours, minutes] = slot.split(":").map(Number);
+            const slotEnd = new Date(bookingDate);
+            slotEnd.setHours((hours || 0) + 1, minutes || 0, 0, 0);
 
             return {
                 time: slot,
                 availableSeats,
-                isAvailable: availableSeats > 0,
+                isAvailable: availableSeats > 0 && slotEnd.getTime() > Date.now(),
             };
         });
 

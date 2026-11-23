@@ -20,7 +20,8 @@ export interface Reservation {
   partySize: string;
   time: string;
   date: string;
-  status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
+  paymentStatus: 'UNPAID' | 'PAID' | 'REFUNDED';
 }
 
 @Component({
@@ -49,6 +50,10 @@ export class Owner implements OnInit {
   saving = signal<boolean>(false);
   saveMessage = signal<string>('');
   saveError = signal<string>('');
+  totalEarnings = signal<number>(0);
+  totalBookings = signal<number>(0);
+  todayBookings = signal<number>(0);
+  monthlyRevenue = signal<any[]>([]);
 
   restaurantInfo = signal({
     name: '',
@@ -72,11 +77,7 @@ export class Owner implements OnInit {
 
   selectedSlots = signal<string[]>([]);
 
-  reservations = signal<Reservation[]>([
-    { id: '1', refCode: 'GR-71B448A7', partySize: '2 Guests', time: '22:00 PM', date: '6/25/2026', status: 'CONFIRMED' },
-    { id: '2', refCode: 'GR-17743C76', partySize: '2 Guests', time: '20:00 PM', date: '6/19/2026', status: 'CONFIRMED' },
-    { id: '3', refCode: 'GR-F82DDD63', partySize: '2 Guests', time: '19:00 PM', date: '6/19/2026', status: 'CONFIRMED' }
-  ]);
+  reservations = signal<Reservation[]>([]);
 
   bookingsCount = computed(() => this.reservations().filter(r => r.status === 'CONFIRMED').length);
 
@@ -113,7 +114,10 @@ export class Owner implements OnInit {
         });
         this.selectedSlots.set(restaurant.availableSlots ?? []);
 
-        if (restaurant.status === 'approved') this.fetchOwnerBookings();
+        if (restaurant.status === 'approved') {
+          this.fetchOwnerBookings();
+          this.fetchOwnerOverview();
+        }
       })
       .catch(error => {
         console.error('Error fetching owner restaurant:', error);
@@ -132,14 +136,23 @@ export class Owner implements OnInit {
           partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
           time: booking.time,
           date: this.formatDate(booking.date),
-          status: booking.status === 'cancelled'
-            ? 'CANCELLED'
-            : booking.status === 'completed'
-              ? 'COMPLETED'
-              : 'CONFIRMED',
+          status: String(booking.status ?? 'PENDING').toUpperCase() as Reservation['status'],
+          paymentStatus: String(booking.paymentStatus ?? 'UNPAID').toUpperCase() as Reservation['paymentStatus'],
         })));
       })
       .catch(error => console.error('Error fetching owner bookings:', error));
+  }
+
+  private fetchOwnerOverview(): void {
+    this.apiService.GET<any>('/owner/overview')
+      .then(response => {
+        const overview = response.data ?? {};
+        this.totalBookings.set(Number(overview.totalBookings ?? 0));
+        this.todayBookings.set(Number(overview.todayBookings ?? 0));
+        this.totalEarnings.set(Number(overview.totalEarnings ?? 0));
+        this.monthlyRevenue.set(Array.isArray(overview.monthlyRevenue) ? overview.monthlyRevenue : []);
+      })
+      .catch(error => console.error('Error fetching owner overview:', error));
   }
 
   private formatDate(value: string): string {
@@ -160,7 +173,7 @@ export class Owner implements OnInit {
     }
   }
 
-  updateReservationStatus(id: string, status: 'COMPLETED' | 'CANCELLED'): void {
+  updateReservationStatus(id: string, status: 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'): void {
     const apiStatus = status.toLowerCase();
     this.apiService.PUT<any>(`/owner/bookings/${id}/status`, { status: apiStatus })
       .then(() => {

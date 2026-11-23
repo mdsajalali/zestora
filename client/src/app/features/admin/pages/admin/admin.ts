@@ -31,6 +31,8 @@ export interface RegisteredEstablishment {
   cuisineCity: string;
   ownerAccount: string;
   status: 'APPROVED' | 'SUSPENDED';
+  earnings: number;
+  paidBookings: number;
 }
 
 export interface BookingActivity {
@@ -75,7 +77,9 @@ export class Admin implements OnInit {
     partners: 0,
     venues: 0,
     bookings: 0,
+    totalEarnings: 0,
   });
+  earningsPerRestaurant = signal<any[]>([]);
 
   pendingCount = computed(() => this.pendingRequests().length);
 
@@ -94,7 +98,8 @@ export class Admin implements OnInit {
     Promise.all([
       this.apiService.GET<any[]>('/admin/restaurants'),
       this.apiService.GET<any>('/admin/stats'),
-    ]).then(([restaurantsResponse, statsResponse]) => {
+      this.apiService.GET<any>('/admin/overview'),
+    ]).then(([restaurantsResponse, statsResponse, overviewResponse]) => {
       const restaurants = Array.isArray(restaurantsResponse.data)
         ? restaurantsResponse.data
         : [];
@@ -112,15 +117,27 @@ export class Admin implements OnInit {
           ownerEmail: restaurant.owner?.email ?? '',
         })));
 
+      const earningsByRestaurant = Array.isArray(overviewResponse.data?.earningsPerRestaurant)
+        ? overviewResponse.data.earningsPerRestaurant
+        : [];
+      this.earningsPerRestaurant.set(earningsByRestaurant);
+
       this.establishments.set(restaurants
         .filter((restaurant: any) => restaurant.status !== 'pending')
-        .map((restaurant: any) => ({
-          id: restaurant._id,
-          establishment: restaurant.name,
-          cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
-          ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
-          status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
-        })));
+        .map((restaurant: any) => {
+          const earnings = earningsByRestaurant.find(
+            (item: any) => item.restaurantId?.toString() === restaurant._id.toString(),
+          );
+          return {
+            id: restaurant._id,
+            establishment: restaurant.name,
+            cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
+            ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
+            status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
+            earnings: Number(earnings?.earnings ?? 0),
+            paidBookings: Number(earnings?.bookings ?? 0),
+          };
+        }));
 
       const statsData = statsResponse.data ?? {};
       this.stats.set({
@@ -128,6 +145,7 @@ export class Admin implements OnInit {
         partners: statsData.users?.totalOwners ?? 0,
         venues: statsData.restaurants?.total ?? 0,
         bookings: statsData.bookings?.total ?? 0,
+        totalEarnings: Number(overviewResponse.data?.totalEarnings ?? 0),
       });
 
       this.recentBookings.set((statsData.latestBookings ?? []).map((booking: any) => ({

@@ -118,7 +118,12 @@ export class BookingConfirmation implements OnInit {
       occasion: payload.occasion === 'None' ? '' : payload.occasion,
       specialRequests: payload.specialRequests,
     }).then(response => {
-      this.confirmedBooking.set(response.data);
+      const checkoutUrl = response.data?.url ?? response.data?.sessionUrl;
+      if (!checkoutUrl) {
+        this.errorMessage.set('Stripe Checkout session could not be created.');
+        return;
+      }
+      window.location.href = checkoutUrl;
     }).catch(error => {
       console.error('Error creating booking:', error);
       this.errorMessage.set(error?.response?.data?.message || 'Unable to create reservation.');

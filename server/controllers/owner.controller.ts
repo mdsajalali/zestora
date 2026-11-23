@@ -229,7 +229,8 @@ export const updateBookingStatus = async (
 ): Promise<void> => {
     try {
         const { status } = req.body;
-        if (!status || !["confirmed", "cancelled", "completed"].includes(status)) {
+        const normalizedStatus = String(status).toUpperCase();
+        if (!["CONFIRMED", "CANCELLED", "EXPIRED"].includes(normalizedStatus)) {
             res.status(400).json({ message: "Please enter a valid booking status" });
             return;
         }
@@ -250,7 +251,13 @@ export const updateBookingStatus = async (
             return;
         }
 
-        booking.status = status;
+        if (normalizedStatus === "CONFIRMED" && booking.paymentStatus !== "PAID") {
+            res.status(400).json({ message: "Unpaid bookings cannot be confirmed" });
+            return;
+        }
+
+
+        booking.status = normalizedStatus as "CONFIRMED" | "CANCELLED" | "EXPIRED";
         await booking.save();
         res.json(booking);
     } catch (error: any) {

@@ -26,10 +26,10 @@ app.use(
 app.use(express.json());
 app.use("/uploads", express.static(uploadsDirectory));
 
-const port = process.env.PORT || 5000;
+const port = process.env.PORT;
 
-app.get("/", (req: Request, res: Response) => {
-  res.send("Server is Live!");
+app.get("/api/v1", (req: Request, res: Response) => {
+  res.send(`Zestora API is running on port ${port}`);
 });
 
 // api handlers

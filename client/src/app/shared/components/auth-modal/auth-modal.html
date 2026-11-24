@@ -177,7 +177,8 @@
                 type="checkbox" 
                 formControlName="isRestaurantOwner"
                 id="restaurantOwner"
-                class="w-4 h-4 cursor-pointer accent-secondary"
+                [disabled]="forceOwner()"
+                class="w-4 h-4 cursor-pointer accent-secondary disabled:cursor-not-allowed disabled:opacity-70"
               />
               <label for="restaurantOwner" class="text-xs text-on-primary-container cursor-pointer">
                 I am a Restaurant Owner / Manager

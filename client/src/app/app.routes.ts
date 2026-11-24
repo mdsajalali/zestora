@@ -54,6 +54,36 @@ export const routes: Routes = [
         title: 'Zestora | Profile'
     },
     {
+        path: 'about',
+        loadComponent: () => import('./features/footer-pages/pages/footer-page/footer-page').then(m => m.FooterPage),
+        data: { page: 'about' },
+        title: 'Zestora | About Us'
+    },
+    {
+        path: 'partner',
+        loadComponent: () => import('./features/footer-pages/pages/footer-page/footer-page').then(m => m.FooterPage),
+        data: { page: 'partner' },
+        title: 'Zestora | Partner with Us'
+    },
+    {
+        path: 'terms',
+        loadComponent: () => import('./features/footer-pages/pages/footer-page/footer-page').then(m => m.FooterPage),
+        data: { page: 'terms' },
+        title: 'Zestora | Terms of Service'
+    },
+    {
+        path: 'privacy',
+        loadComponent: () => import('./features/footer-pages/pages/footer-page/footer-page').then(m => m.FooterPage),
+        data: { page: 'privacy' },
+        title: 'Zestora | Privacy Policy'
+    },
+    {
+        path: 'cookies',
+        loadComponent: () => import('./features/footer-pages/pages/footer-page/footer-page').then(m => m.FooterPage),
+        data: { page: 'cookies' },
+        title: 'Zestora | Cookies'
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/pages/not-found/not-found').then(m => m.NotFound),
         title: 'Zestora | Page Not Found'

@@ -51,7 +51,7 @@ export class Restaurants {
   readonly X = X;
   readonly ChevronDown = ChevronDown;
 
-  readonly cuisineOptions = ['Italian', 'Sushi', 'French', 'Rooftop', 'Steakhouse', 'Vegetarian'];
+  readonly cuisineOptions = signal<string[]>([]);
 
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
@@ -83,7 +83,40 @@ export class Restaurants {
 
   filteredRestaurants = computed(() => this.restaurants());
 
+  private fetchCuisineOptions(): void {
+    this.apiService.GET<{ cuisine: string; count: number }[]>('/restaurants/cuisines/counts')
+      .then(response => {
+        const options = (response.data ?? [])
+          .map(item => item.cuisine.trim())
+          .filter((cuisine, index, cuisines) =>
+            !!cuisine && cuisines.findIndex(item => item.toLowerCase() === cuisine.toLowerCase()) === index
+          );
+        this.cuisineOptions.set(options);
+
+        const selected = this.route.snapshot.queryParamMap.get('cuisine');
+        if (selected) {
+          const match = options.find(option => option.toLowerCase() === selected.toLowerCase());
+          this.selectedCuisine.set(match ?? null);
+          if (match) {
+            const params = this.route.snapshot.queryParamMap;
+            this.fetchRestaurants({
+              search: params.get('search') ?? '',
+              location: params.get('location') ?? '',
+              cuisine: match,
+              priceRanges: params.getAll('priceRange'),
+              sort: params.get('sort') ?? '',
+            });
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching cuisine options:', error);
+        this.cuisineOptions.set([]);
+      });
+  }
+
   constructor() {
+    this.fetchCuisineOptions();
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const search = params.get('search') ?? '';
       const location = params.get('location') ?? '';
@@ -99,7 +132,7 @@ export class Restaurants {
 
       const cuisineParam = params.get('cuisine');
       const cuisine =
-        this.cuisineOptions.find(o => o.toLowerCase() === cuisineParam?.toLowerCase()) ?? null;
+        this.cuisineOptions().find(o => o.toLowerCase() === cuisineParam?.toLowerCase()) ?? null;
       this.selectedCuisine.set(cuisine);
 
       const priceRanges = params.getAll('priceRange');

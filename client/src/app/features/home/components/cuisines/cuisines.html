@@ -14,26 +14,48 @@
         </h2>
       </div>
 
-      <a
-        routerLink="/restaurants"
-        class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary hover:text-secondary transition-soft group w-fit"
-      >
-        <span>EXPLORE ALL</span>
-        <lucide-icon
-          [img]="ArrowRight"
-          class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
-        ></lucide-icon>
-      </a>
+      <div class="flex items-center gap-3">
+        @if (showCuisineControls()) {
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="cuisinePrevious()"
+              class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+              aria-label="Previous cuisines"
+            >
+              <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
+            </button>
+            <button
+              type="button"
+              (click)="cuisineNext()"
+              class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+              aria-label="Next cuisines"
+            >
+              <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
+            </button>
+          </div>
+        }
+        <a
+          routerLink="/restaurants"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary hover:text-secondary transition-soft group w-fit"
+        >
+          <span>EXPLORE ALL</span>
+          <lucide-icon
+            [img]="ArrowRight"
+            class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
+          ></lucide-icon>
+        </a>
+      </div>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
-      @for (cuisine of cuisines(); track cuisine.id) {
-        <a
-           routerLink="/restaurants"
-  [queryParams]="{ cuisine: cuisine.name.toLowerCase() }"
+    <div class="relative">
+      <div class="keen-slider cuisine-slider overflow-hidden">
+        @for (cuisine of cuisines(); track cuisine.id) {
+          <button
+          type="button"
           (click)="onCuisineClick(cuisine)"
-          class="group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
-        >
+          class="keen-slider__slide group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
+          >
           <div class="w-12 h-12 flex items-center justify-center text-primary group-hover:text-secondary transition-soft">
             @switch (cuisine.icon) {
               @case ('UtensilsCrossed') {
@@ -57,10 +79,31 @@
             }
           </div>
 
-          <span class="text-xs font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft">
-            {{ cuisine.name }}
-          </span>
-        </a>
+          <div class="space-y-1">
+            <span class="block text-xs font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft">
+              {{ cuisine.name }}
+            </span>
+            <span class="block text-[10px] text-on-primary-container">
+              {{ cuisine.count }} {{ cuisine.count === 1 ? 'restaurant' : 'restaurants' }}
+            </span>
+          </div>
+          </button>
+        }
+      </div>
+
+      @if (cuisineDots().length > 1) {
+        <div class="flex justify-center gap-2 pt-5">
+          @for (dot of cuisineDots(); track dot) {
+            <button
+              type="button"
+              (click)="cuisineGoTo(dot)"
+              [class.bg-secondary]="cuisineCurrentSlide() === dot"
+              [class.bg-outline-variant]="cuisineCurrentSlide() !== dot"
+              class="w-2 h-2 rounded-full transition-soft cursor-pointer"
+              [attr.aria-label]="'Go to cuisine slide ' + (dot + 1)"
+            ></button>
+          }
+        </div>
       }
     </div>
 

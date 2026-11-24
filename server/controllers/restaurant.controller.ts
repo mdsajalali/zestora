@@ -140,7 +140,7 @@ export const getRestaurants = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { search, priceRange, rating, location, sort } = req.query;
+        const { search, priceRange, rating, location, cuisine, sort } = req.query;
 
         const queryObj: any = { status: "approved" };
 
@@ -160,6 +160,12 @@ export const getRestaurants = async (
         }
         if (location) {
             queryObj.location = { $regex: location as string, $options: "i" };
+        }
+        if (cuisine) {
+            const cuisines = Array.isArray(cuisine) ? cuisine : [cuisine];
+            queryObj.cuisine = {
+                $in: cuisines.map(value => new RegExp(`^${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")),
+            };
         }
 
         // sorting
@@ -194,6 +200,23 @@ export const getFeaturedRestaurants = async (
         res.json(featured);
     } catch (error) {
         console.error("Get Featured Restaurants Error", error);
+        res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const getCuisineCounts = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const cuisines = await Restaurant.aggregate([
+            { $match: { status: "approved", cuisine: { $nin: ["", null] } } },
+            { $group: { _id: "$cuisine", count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+            { $project: { _id: 0, cuisine: "$_id", count: 1 } },
+        ]);
+        res.json(cuisines);
+    } catch (error: any) {
         res.status(500).json({ message: "Server error" });
     }
 };

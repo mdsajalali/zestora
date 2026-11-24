@@ -89,11 +89,49 @@
             <p class="text-sm sm:text-base text-on-primary-container leading-relaxed">
               {{ item.about }}
             </p>
+            @if (item.tags.length > 0) {
+              <div class="flex flex-wrap gap-2 pt-1">
+                @for (tag of item.tags; track tag) {
+                  <span class="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-[11px] text-primary">
+                    {{ tag }}
+                  </span>
+                }
+              </div>
+            }
             <div class="flex items-center gap-2 text-xs text-on-primary-container pt-2">
               <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0"></lucide-icon>
               <span>{{ item.address }}</span>
             </div>
+            @if (item.phone || item.website) {
+              <div class="flex flex-wrap items-center gap-4 text-xs text-on-primary-container pt-1">
+                @if (item.phone) {
+                  <a [href]="'tel:' + item.phone" class="hover:text-secondary transition-soft">
+                    {{ item.phone }}
+                  </a>
+                }
+                @if (item.website) {
+                  <a [href]="item.website" target="_blank" rel="noopener noreferrer" class="hover:text-secondary transition-soft">
+                    Visit Website
+                  </a>
+                }
+              </div>
+            }
           </div>
+
+          @if (item.galleryImages.length > 0) {
+            <div class="space-y-4">
+              <h2 class="font-display text-2xl font-normal text-primary">Restaurant Gallery</h2>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                @for (galleryImage of item.galleryImages; track galleryImage) {
+                  <img
+                    [src]="galleryImage"
+                    alt="{{ item.title }} gallery"
+                    class="w-full h-36 sm:h-44 rounded-xl object-cover border border-outline-variant/20"
+                  />
+                }
+              </div>
+            </div>
+          }
 
           <div class="w-full h-px bg-outline-variant/20"></div>
 

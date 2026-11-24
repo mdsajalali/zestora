@@ -7,11 +7,17 @@ const ownerRouter = Router();
 
 ownerRouter.use(protect);
 
-ownerRouter.post("/restaurant", upload.single("image"), createOwnerRestaurant);
+ownerRouter.post("/restaurant", upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "galleryImages", maxCount: 8 },
+]), createOwnerRestaurant);
 
 ownerRouter.use(ownerOnly);
 ownerRouter.get("/restaurant", getOwnerRestaurant);
-ownerRouter.put("/restaurant", upload.single("image"), updateOwnerRestaurant);
+ownerRouter.put("/restaurant", upload.fields([
+    { name: "image", maxCount: 1 },
+    { name: "galleryImages", maxCount: 8 },
+]), updateOwnerRestaurant);
 ownerRouter.get("/bookings", getOwnerBookings);
 ownerRouter.put("/bookings/:id/status", updateBookingStatus);
 ownerRouter.get("/reviews", getOwnerReviews);

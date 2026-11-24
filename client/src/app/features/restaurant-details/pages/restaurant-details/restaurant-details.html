@@ -84,32 +84,65 @@
             </div>
           </div>
 
-          <div class="space-y-4">
-            <h2 class="font-display text-2xl font-normal text-primary">About the Dining Room</h2>
-            <p class="text-sm sm:text-base text-on-primary-container leading-relaxed">
-              {{ item.about }}
-            </p>
-            @if (item.tags.length > 0) {
-              <div class="flex flex-wrap gap-2 pt-1">
-                @for (tag of item.tags; track tag) {
-                  <span class="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-[11px] text-primary">
-                    {{ tag }}
-                  </span>
-                }
-              </div>
-            }
-            <div class="flex items-center gap-2 text-xs text-on-primary-container pt-2">
-              <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0"></lucide-icon>
-              <span>{{ item.address }}</span>
+          <article class="space-y-6">
+            <div class="space-y-3">
+              <span class="text-[10px] font-semibold tracking-widest text-secondary uppercase">
+                The Dining Experience
+              </span>
+              <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                About the Dining Room
+              </h2>
+              <p class="text-sm sm:text-base text-on-primary-container leading-7 sm:leading-8 max-w-3xl">
+                {{ item.about }}
+              </p>
             </div>
-            @if (item.phone) {
-              <div class="flex flex-wrap items-center gap-4 text-xs text-on-primary-container pt-1">
-                <a [href]="'tel:' + item.phone" class="hover:text-secondary transition-soft">
-                  {{ item.phone }}
-                </a>
+
+            @if (item.tags.length > 0) {
+              <div class="space-y-2">
+                <h3 class="text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                  Highlights
+                </h3>
+                <div class="flex flex-wrap gap-2">
+                  @for (tag of item.tags; track tag) {
+                    <span class="px-3 py-1.5 rounded-full bg-secondary-container/40 border border-secondary/20 text-[11px] font-medium text-primary">
+                      {{ tag }}
+                    </span>
+                  }
+                </div>
               </div>
             }
-          </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+                <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0 mt-0.5"></lucide-icon>
+                <div class="space-y-1">
+                  <span class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                    Address
+                  </span>
+                  <span class="block text-xs sm:text-sm text-primary leading-relaxed">
+                    {{ item.address || 'Address not provided' }}
+                  </span>
+                </div>
+              </div>
+
+              @if (item.phone) {
+                <a
+                  [href]="'tel:' + item.phone"
+                  class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 hover:border-secondary transition-soft"
+                >
+                  <lucide-icon [img]="Users" class="w-4 h-4 text-secondary shrink-0 mt-0.5"></lucide-icon>
+                  <div class="space-y-1">
+                    <span class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                      Reservations
+                    </span>
+                    <span class="block text-xs sm:text-sm text-primary leading-relaxed">
+                      {{ item.phone }}
+                    </span>
+                  </div>
+                </a>
+              }
+            </div>
+          </article>
 
           @if (item.galleryImages.length > 0) {
             <div class="space-y-4">

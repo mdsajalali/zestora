@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,13 +15,16 @@ import {
   Users,
   Calendar,
   Plus,
-  Trash2,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-angular';
+import KeenSlider, { KeenSliderInstance } from 'keen-slider';
 
 export interface Review {
   id: string;
   author: string;
+  userId: string;
   date: string;
   rating: number;
   comment: string;
@@ -32,6 +35,7 @@ export interface IRestaurantDetails {
   slug: string;
   title: string;
   cuisine: string;
+  tags: string[];
   rating: number;
   reviewsCount: number;
   priceRange: string;
@@ -40,7 +44,10 @@ export interface IRestaurantDetails {
   openingHours: string;
   about: string;
   address: string;
+  phone: string;
+  galleryImages: string[];
   availableTimes: string[];
+  totalSeats: number;
   reviews: Review[];
 }
 
@@ -57,10 +64,14 @@ interface AvailabilitySlot {
   templateUrl: './restaurant-details.html',
   styleUrl: './restaurant-details.css',
 })
-export class RestaurantDetails {
+export class RestaurantDetails implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly apiService = inject(ApiService);
+  private readonly elementRef = inject(ElementRef);
+  private gallerySlider?: KeenSliderInstance;
+  private galleryInitTimer?: ReturnType<typeof setTimeout>;
+  private galleryResizeHandler?: () => void;
 
   readonly Star = Star;
   readonly MapPin = MapPin;
@@ -70,15 +81,25 @@ export class RestaurantDetails {
   readonly Users = Users;
   readonly Calendar = Calendar;
   readonly Plus = Plus;
-  readonly Trash2 = Trash2;
   readonly X = X;
+  readonly ChevronLeft = ChevronLeft;
+  readonly ChevronRight = ChevronRight;
+  galleryCurrentSlide = signal(0);
+  galleryDots = signal<number[]>([]);
+  showGalleryControls = signal(false);
 
-  partySize = signal<string>('2 Guests');
+  partySize = signal<number>(2);
   reservationDate = signal<string>('');
   selectedTime = signal<string>('');
   slotsAvailability = signal<AvailabilitySlot[]>([]);
   loading = signal<boolean>(true);
   loadingSlots = signal<boolean>(false);
+  loadingReviews = signal<boolean>(false);
+  submittingReview = signal<boolean>(false);
+  reviewError = signal<string>('');
+  currentUserId = signal<string>('');
+  visibleReviewCount = signal<number>(5);
+  isEditingReview = signal<boolean>(false);
   errorMessage = signal<string>('');
   reservationMessage = signal<string>('');
   reservationError = signal<string>('');
@@ -105,6 +126,9 @@ export class RestaurantDetails {
       const slug = params.get('slug');
       if (slug) this.fetchRestaurant(slug);
     });
+    if (localStorage.getItem('accessToken')) {
+      this.fetchCurrentUser();
+    }
   }
 
   private fetchRestaurant(slug: string): void {
@@ -137,6 +161,7 @@ export class RestaurantDetails {
       slug: source.slug ?? routeSlug,
       title: source.name ?? source.title ?? 'Restaurant',
       cuisine: source.cuisine ?? 'Dining',
+      tags: Array.isArray(source.tags) ? source.tags : [],
       rating: Number(source.rating ?? 0),
       reviewsCount: Number(source.reviewCount ?? source.reviewsCount ?? 0),
       priceRange: source.priceRange ?? '$$',
@@ -145,14 +170,63 @@ export class RestaurantDetails {
       openingHours: source.openingHours ?? 'Available for reservations',
       about: source.description ?? source.about ?? 'A memorable dining experience.',
       address: source.address ?? source.location ?? '',
+      phone: source.phone ?? '',
+      galleryImages: Array.isArray(source.galleryImages) ? source.galleryImages : [],
       availableTimes: source.availableSlots ?? [],
+      totalSeats: Number(source.totalSeats ?? 20),
       reviews: Array.isArray(source.reviews) ? source.reviews : [],
     };
 
     this.restaurant.set(mapped);
     this.selectedTime.set(mapped.availableTimes[0] ?? '');
     this.loading.set(false);
+    this.initGallerySlider();
+    this.fetchReviews();
     this.fetchAvailability();
+  }
+
+  private fetchReviews(): void {
+    const current = this.restaurant();
+    if (!current?.slug) return;
+
+    this.loadingReviews.set(true);
+    this.apiService.GET<any[]>(`/restaurants/${encodeURIComponent(current.slug)}/reviews`)
+      .then(response => {
+        const reviews = (response.data ?? []).map(review => ({
+          id: review._id,
+          author: review.user?.name ?? 'Guest',
+          userId: String(review.user?._id ?? ''),
+          date: this.formatReviewDate(review.createdAt),
+          rating: Number(review.rating),
+          comment: review.comment,
+        }));
+        const averageRating = reviews.length
+          ? Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10
+          : 0;
+        this.restaurant.update(curr => curr ? {
+          ...curr,
+          reviews,
+          reviewsCount: reviews.length,
+          rating: averageRating,
+        } : curr);
+        this.visibleReviewCount.set(5);
+        this.fetchCurrentUser();
+      })
+      .catch(error => {
+        console.error('Error fetching reviews:', error);
+      })
+      .finally(() => this.loadingReviews.set(false));
+  }
+
+  private formatReviewDate(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? 'Recently'
+      : date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
   }
 
   private fetchAvailability(): void {
@@ -189,16 +263,170 @@ export class RestaurantDetails {
 
   onAuthenticated(): void {
     this.isAuthModalOpen.set(false);
+    this.fetchCurrentUser();
+  }
+
+  getVisibleReviews(reviews: Review[]): Review[] {
+    return reviews.slice(0, this.visibleReviewCount());
+  }
+
+  showMoreReviews(): void {
+    this.visibleReviewCount.update(count => count + 5);
+  }
+
+  showLessReviews(): void {
+    this.visibleReviewCount.set(5);
+  }
+
+  isOwnReview(review: Review): boolean {
+    return !!this.currentUserId() && review.userId === this.currentUserId();
+  }
+
+  openEditReview(review: Review): void {
+    this.isEditingReview.set(true);
+    this.newReviewRating.set(review.rating);
+    this.newReviewComment.set(review.comment);
+    this.reviewError.set('');
+    this.isReviewModalOpen.set(true);
   }
 
   isSlotAvailable(time: string): boolean {
     const slot = this.slotsAvailability().find(item => item.time === time);
-    return !slot || slot.isAvailable;
+    if (!slot) return false;
+    return slot.isAvailable && this.getPartySizeNumber() <= slot.availableSeats;
+  }
+
+  getAvailableSeats(time: string): number | null {
+    const slot = this.slotsAvailability().find(item => item.time === time);
+    return slot ? slot.availableSeats : null;
+  }
+
+  isSlotSoldOut(time: string): boolean {
+    const slot = this.slotsAvailability().find(item => item.time === time);
+    return !!slot && !slot.isAvailable;
+  }
+
+  getPartySizeNumber(): number {
+    const partySize = Number(this.partySize());
+    return Number.isInteger(partySize) && partySize > 0 ? partySize : 2;
+  }
+
+  getTodayDate(): string {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   selectTime(time: string): void {
     if (!this.isSlotAvailable(time)) return;
     this.selectedTime.set(time);
+    this.reservationError.set('');
+  }
+
+  onPartySizeChange(value: number | string): void {
+    const partySize = Math.max(1, Math.floor(Number(value) || 1));
+    this.partySize.set(partySize);
+    this.reservationError.set('');
+
+    const current = this.selectedTime();
+    if (current && !this.isSlotAvailable(current)) {
+      const available = this.getAvailableSeats(current);
+      if (available !== null && partySize > available) {
+        this.reservationError.set(
+          `Only ${available} ${available === 1 ? 'seat' : 'seats'} are available for this time.`,
+        );
+      }
+      this.selectedTime.set('');
+    }
+  }
+
+  getMaximumPartySize(): number {
+    const current = this.selectedTime();
+    const selectedSlot = this.slotsAvailability().find(slot => slot.time === current);
+    if (selectedSlot) return selectedSlot.availableSeats;
+    return this.restaurant()?.totalSeats ?? 20;
+  }
+
+  private initGallerySlider(): void {
+    if (this.galleryInitTimer) clearTimeout(this.galleryInitTimer);
+    if (this.galleryResizeHandler) {
+      window.removeEventListener('resize', this.galleryResizeHandler);
+    }
+    this.galleryInitTimer = setTimeout(() => {
+      const element = this.elementRef.nativeElement.querySelector('.restaurant-gallery-slider') as HTMLElement | null;
+      if (!element) return;
+
+      this.gallerySlider?.destroy();
+      const imageCount = this.restaurant()?.galleryImages.length ?? 0;
+      this.gallerySlider = new KeenSlider(element, {
+        loop: imageCount > this.getGalleryPerView(),
+        slides: {
+          perView: 1,
+          spacing: 12,
+        },
+        breakpoints: {
+          '(min-width: 640px)': {
+            slides: {
+              perView: 2,
+              spacing: 14,
+            },
+          },
+          '(min-width: 1024px)': {
+            slides: {
+              perView: 3,
+              spacing: 14,
+            },
+          },
+        },
+        slideChanged: slider => {
+          this.galleryCurrentSlide.set(slider.track.details.rel);
+        },
+      });
+      const slideCount = this.gallerySlider.track.details.slides.length;
+      this.updateGalleryControls(slideCount);
+      this.galleryResizeHandler = () => this.updateGalleryControls(slideCount);
+      window.addEventListener('resize', this.galleryResizeHandler);
+    }, 0);
+  }
+
+  private getGalleryPerView(): number {
+    if (window.innerWidth >= 1024) return 3;
+    if (window.innerWidth >= 640) return 2;
+    return 1;
+  }
+
+  private updateGalleryControls(slideCount: number): void {
+    const perView = this.getGalleryPerView();
+    const hasSliderOverflow = slideCount > perView;
+    this.showGalleryControls.set(hasSliderOverflow);
+    if (!hasSliderOverflow) {
+      this.galleryDots.set([]);
+      return;
+    }
+    const dotCount = Math.max(1, slideCount - perView + 1);
+    this.galleryDots.set(Array.from({ length: dotCount }, (_, index) => index));
+  }
+
+  galleryPrevious(): void {
+    this.gallerySlider?.prev();
+  }
+
+  galleryNext(): void {
+    this.gallerySlider?.next();
+  }
+
+  galleryGoTo(index: number): void {
+    this.gallerySlider?.moveToIdx(index);
+  }
+
+  ngOnDestroy(): void {
+    if (this.galleryInitTimer) clearTimeout(this.galleryInitTimer);
+    if (this.galleryResizeHandler) {
+      window.removeEventListener('resize', this.galleryResizeHandler);
+    }
+    this.gallerySlider?.destroy();
   }
 
   setRating(rating: number): void {
@@ -206,38 +434,76 @@ export class RestaurantDetails {
   }
 
   toggleReviewModal(): void {
-    this.isReviewModalOpen.update((val) => !val);
+    if (!localStorage.getItem('accessToken')) {
+      this.isAuthModalOpen.set(true);
+      return;
+    }
+    this.reviewError.set('');
+    if (!this.isReviewModalOpen()) {
+      const ownReview = this.restaurant()?.reviews.find(
+        review => this.isOwnReview(review),
+      );
+      if (ownReview) {
+        this.openEditReview(ownReview);
+      } else {
+        this.isEditingReview.set(false);
+        this.newReviewRating.set(5);
+        this.newReviewComment.set('');
+        this.isReviewModalOpen.set(true);
+      }
+    } else {
+      this.isReviewModalOpen.set(false);
+      this.isEditingReview.set(false);
+    }
+    this.fetchCurrentUser();
+  }
+
+  private fetchCurrentUser(): void {
+    this.apiService.GET<any>('/auth/me')
+      .then(response => {
+        const user = response.data?.data ?? response.data;
+        if (user?.name) this.newReviewAuthor.set(user.name);
+        if (user?._id) {
+          const userId = String(user._id);
+          this.currentUserId.set(userId);
+          const ownReview = this.restaurant()?.reviews.find(review => review.userId === userId);
+          this.isEditingReview.set(!!ownReview);
+        }
+      })
+      .catch(error => console.error('Error fetching review author:', error));
   }
 
   addReview(): void {
-    if (!this.newReviewComment().trim() || !this.newReviewAuthor().trim()) return;
+    const comment = this.newReviewComment().trim();
+    const current = this.restaurant();
+    if (!current) return;
+    if (comment.length < 2) {
+      this.reviewError.set('Please write at least 2 characters.');
+      return;
+    }
 
-    const newRev: Review = {
-      id: Date.now().toString(),
-      author: this.newReviewAuthor().trim(),
-      date: 'Visited Today',
-      rating: this.newReviewRating(),
-      comment: this.newReviewComment().trim(),
-    };
+    this.submittingReview.set(true);
+    this.reviewError.set('');
+    const endpoint = `/restaurants/${encodeURIComponent(current.slug)}/reviews`;
+    const request = this.isEditingReview()
+      ? this.apiService.PUT<any>(endpoint, {
+          rating: this.newReviewRating(),
+          comment,
+        })
+      : this.apiService.POST<any>(endpoint, {
+          rating: this.newReviewRating(),
+          comment,
+        });
 
-    this.restaurant.update((curr) => curr ? ({
-      ...curr,
-      reviewsCount: curr.reviewsCount + 1,
-      reviews: [newRev, ...curr.reviews],
-    }) : curr);
-
-    this.newReviewAuthor.set('');
-    this.newReviewComment.set('');
-    this.newReviewRating.set(5);
-    this.isReviewModalOpen.set(false);
-  }
-
-  removeReview(reviewId: string): void {
-    this.restaurant.update((curr) => curr ? ({
-      ...curr,
-      reviewsCount: Math.max(0, curr.reviewsCount - 1),
-      reviews: curr.reviews.filter((r) => r.id !== reviewId),
-    }) : curr);
+    request.then(() => {
+      this.newReviewComment.set('');
+      this.newReviewRating.set(5);
+      this.isReviewModalOpen.set(false);
+      this.isEditingReview.set(false);
+      this.fetchReviews();
+    }).catch(error => {
+      this.reviewError.set(error?.response?.data?.message || 'Unable to submit review.');
+    }).finally(() => this.submittingReview.set(false));
   }
 
   onLoginToReserve(event: Event): void {
@@ -250,18 +516,27 @@ export class RestaurantDetails {
       return;
     }
 
+    const availabilitySlot = this.slotsAvailability().find(item => item.time === this.selectedTime());
+    const partySize = this.getPartySizeNumber();
+    if (availabilitySlot && partySize > availabilitySlot.availableSeats) {
+      this.reservationError.set(
+        `Only ${availabilitySlot.availableSeats} ${availabilitySlot.availableSeats === 1 ? 'seat' : 'seats'} are available for this time.`,
+      );
+      return;
+    }
+
     const token = localStorage.getItem('accessToken');
     if (!token) {
       this.isAuthModalOpen.set(true);
       return;
     }
 
-    const guests = Number.parseInt(this.partySize(), 10) || 2;
-    const slot = encodeURIComponent(this.selectedTime());
+    const guests = partySize;
+    const encodedSlot = encodeURIComponent(this.selectedTime());
     const date = encodeURIComponent(this.reservationDate());
 
     this.router.navigateByUrl(
-      `/booking/${encodeURIComponent(current.slug)}?slot=${slot}&date=${date}&guests=${guests}`
+      `/booking/${encodeURIComponent(current.slug)}?slot=${encodedSlot}&date=${date}&guests=${guests}`
     );
   }
 }

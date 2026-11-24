@@ -33,6 +33,7 @@ export interface HistoryBooking {
 
 export interface RecommendedRestaurant {
   _id: string;
+  slug: string;
   title: string;
   cuisine: string;
   location: string;
@@ -166,6 +167,7 @@ export class Bookings implements OnInit {
 
     return {
       _id: r._id,
+      slug: r.slug,
       title: r.name,
       cuisine: r.cuisine,
       location: r.location,

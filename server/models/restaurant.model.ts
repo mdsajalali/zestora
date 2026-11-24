@@ -11,7 +11,10 @@ export interface IRestaurant extends Document {
     location: string;
     address: string;
     image: string;
+    galleryImages: string[];
     chef: string;
+    openingHours: string;
+    phone: string;
     tags: string[];
     availableSlots: string[];
     featured: boolean;
@@ -52,12 +55,15 @@ const RestaurantSchema = new Schema<IRestaurant>(
             required: true,
         },
 
-        rating: { type: Number, default: 5.0, min: 1, max: 5 },
+        rating: { type: Number, default: 0, min: 0, max: 5 },
         reviewCount: { type: Number, default: 0 },
         location: { type: String, required: true, trim: true },
         address: { type: String, required: true },
         image: { type: String, default: "" },
+        galleryImages: [{ type: String }],
         chef: { type: String, required: true },
+        openingHours: { type: String, trim: true, default: "Available for reservations" },
+        phone: { type: String, trim: true, default: "" },
         tags: [{ type: String }],
         availableSlots: [{ type: String }],
         featured: { type: Boolean, default: false },

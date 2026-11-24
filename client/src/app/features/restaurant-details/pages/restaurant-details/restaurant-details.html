@@ -84,16 +84,122 @@
             </div>
           </div>
 
-          <div class="space-y-4">
-            <h2 class="font-display text-2xl font-normal text-primary">About the Dining Room</h2>
-            <p class="text-sm sm:text-base text-on-primary-container leading-relaxed">
-              {{ item.about }}
-            </p>
-            <div class="flex items-center gap-2 text-xs text-on-primary-container pt-2">
-              <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0"></lucide-icon>
-              <span>{{ item.address }}</span>
+          <article class="space-y-6">
+            <div class="space-y-3">
+              <span class="text-[10px] font-semibold tracking-widest text-secondary uppercase">
+                The Dining Experience
+              </span>
+              <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                About the Dining Room
+              </h2>
+              <p class="text-sm sm:text-base text-on-primary-container leading-7 sm:leading-8 max-w-3xl">
+                {{ item.about }}
+              </p>
             </div>
-          </div>
+
+            @if (item.tags.length > 0) {
+              <div class="space-y-2">
+                <h3 class="text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                  Highlights
+                </h3>
+                <div class="flex flex-wrap gap-2">
+                  @for (tag of item.tags; track tag) {
+                    <span class="px-3 py-1.5 rounded-full bg-secondary-container/40 border border-secondary/20 text-[11px] font-medium text-primary">
+                      {{ tag }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+                <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0 mt-0.5"></lucide-icon>
+                <div class="space-y-1">
+                  <span class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                    Address
+                  </span>
+                  <span class="block text-xs sm:text-sm text-primary leading-relaxed">
+                    {{ item.address || 'Address not provided' }}
+                  </span>
+                </div>
+              </div>
+
+              @if (item.phone) {
+                <a
+                  [href]="'tel:' + item.phone"
+                  class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 hover:border-secondary transition-soft"
+                >
+                  <lucide-icon [img]="Users" class="w-4 h-4 text-secondary shrink-0 mt-0.5"></lucide-icon>
+                  <div class="space-y-1">
+                    <span class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                      Reservations
+                    </span>
+                    <span class="block text-xs sm:text-sm text-primary leading-relaxed">
+                      {{ item.phone }}
+                    </span>
+                  </div>
+                </a>
+              }
+            </div>
+          </article>
+
+          @if (item.galleryImages.length > 0) {
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-4">
+                <h2 class="font-display text-2xl font-normal text-primary">Restaurant Gallery</h2>
+                @if (showGalleryControls()) {
+                  <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="galleryPrevious()"
+                    class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+                    aria-label="Previous gallery image"
+                  >
+                    <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="galleryNext()"
+                    class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+                    aria-label="Next gallery image"
+                  >
+                    <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
+                  </button>
+                  </div>
+                }
+              </div>
+
+              <div class="relative">
+                <div class="keen-slider restaurant-gallery-slider overflow-hidden">
+                  @for (galleryImage of item.galleryImages; track galleryImage) {
+                    <div class="keen-slider__slide">
+                      <img
+                        [src]="galleryImage"
+                        alt="{{ item.title }} gallery"
+                        class="w-full h-44 sm:h-52 lg:h-56 rounded-xl object-cover border border-outline-variant/20"
+                      />
+                    </div>
+                  }
+                </div>
+
+                @if (galleryDots().length > 1) {
+                  <div class="flex justify-center gap-2 pt-4">
+                    @for (dot of galleryDots(); track dot) {
+                      <button
+                        type="button"
+                        (click)="galleryGoTo(dot)"
+                        [class.bg-secondary]="galleryCurrentSlide() === dot"
+                        [class.bg-outline-variant]="galleryCurrentSlide() !== dot"
+                        class="w-2 h-2 rounded-full transition-soft cursor-pointer"
+                        [attr.aria-label]="'Go to gallery slide ' + (dot + 1)"
+                      ></button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
 
           <div class="w-full h-px bg-outline-variant/20"></div>
 
@@ -112,12 +218,17 @@
                 class="inline-flex items-center gap-1.5 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-sm w-fit"
               >
                 <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
-                <span>Add Review</span>
+                <span>{{ isEditingReview() ? 'Edit Your Review' : 'Add Review' }}</span>
               </button>
             </div>
 
             <div class="space-y-6 pt-2">
-              @for (review of item.reviews; track review.id) {
+              @if (loadingReviews()) {
+                <p class="text-xs text-on-primary-container italic py-4">
+                  Loading reviews...
+                </p>
+              }
+              @for (review of getVisibleReviews(item.reviews); track review.id) {
                 <div
                   class="p-5 rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm space-y-3 relative group"
                 >
@@ -140,14 +251,15 @@
                           ></lucide-icon>
                         }
                       </div>
-
-                      <button
-                        (click)="removeReview(review.id)"
-                        class="text-error hover:bg-error-container p-1.5 rounded-md transition-soft cursor-pointer"
-                        title="Remove review"
-                      >
-                        <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
-                      </button>
+                      @if (isOwnReview(review)) {
+                        <button
+                          type="button"
+                          (click)="openEditReview(review)"
+                          class="text-primary hover:bg-surface-container-low px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      }
                     </div>
                   </div>
 
@@ -159,6 +271,27 @@
                 <p class="text-xs text-on-primary-container italic py-4">
                   No reviews available yet. Be the first to add one!
                 </p>
+              }
+              @if (item.reviews.length > 5) {
+                <div class="flex justify-center pt-2">
+                  @if (visibleReviewCount() < item.reviews.length) {
+                    <button
+                      type="button"
+                      (click)="showMoreReviews()"
+                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
+                    >
+                      See more
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="showLessReviews()"
+                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
+                    >
+                      See less
+                    </button>
+                  }
+                </div>
               }
             </div>
           </div>
@@ -187,18 +320,19 @@
                   >
                     <lucide-icon [img]="Users" class="w-4 h-4"></lucide-icon>
                   </div>
-                  <select
+                  <input
+                    type="number"
+                    min="1"
+                    [attr.max]="getMaximumPartySize()"
                     [ngModel]="partySize()"
-                    (ngModelChange)="partySize.set($event)"
+                    (ngModelChange)="onPartySizeChange($event)"
                     name="partySize"
                     class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                  >
-                    <option value="1 Guest">1 Guest</option>
-                    <option value="2 Guests">2 Guests</option>
-                    <option value="3 Guests">3 Guests</option>
-                    <option value="4+ Guests">4+ Guests</option>
-                  </select>
+                  />
                 </div>
+                <p class="text-[10px] text-on-primary-container">
+                  Enter an exact party size. Maximum: {{ getMaximumPartySize() }} guests.
+                </p>
               </div>
 
               <div class="space-y-2">
@@ -215,6 +349,7 @@
                   </div>
                   <input
                     type="date"
+                    [attr.min]="getTodayDate()"
                     [ngModel]="reservationDate()"
                     (ngModelChange)="onReservationDateChange($event)"
                     name="reservationDate"
@@ -243,7 +378,14 @@
                       [class.text-primary]="selectedTime() !== time"
                       class="py-2.5 text-xs font-medium rounded-lg border hover:bg-secondary hover:text-on-secondary border-outline-variant/30 transition-soft cursor-pointer text-center"
                     >
-                      {{ time }}
+                      <span class="block">{{ time }}</span>
+                      @if (isSlotSoldOut(time)) {
+                        <span class="block text-[9px] mt-0.5">Fully booked</span>
+                      } @else if (getAvailableSeats(time) !== null) {
+                        <span class="block text-[9px] mt-0.5">
+                          {{ getAvailableSeats(time) }} seats left
+                        </span>
+                      }
                     </button>
                   }
                 </div>
@@ -251,6 +393,9 @@
 
               <button
                 type="submit"
+                [disabled]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
+                [class.opacity-50]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
+                [class.cursor-not-allowed]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
                 class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
               >
                 RESERVE NOW
@@ -284,7 +429,9 @@
           class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-2xl z-10 space-y-6 animate-scaleIn"
         >
           <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
-            <h3 class="font-display text-xl font-normal text-primary">Leave a Review</h3>
+            <h3 class="font-display text-xl font-normal text-primary">
+              {{ isEditingReview() ? 'Edit Your Review' : 'Leave a Review' }}
+            </h3>
             <button
               type="button"
               (click)="toggleReviewModal()"
@@ -303,9 +450,10 @@
               <input
                 type="text"
                 [ngModel]="newReviewAuthor()"
-                (ngModelChange)="newReviewAuthor.set($event)"
-                placeholder="e.g. John Doe"
-                class="w-full bg-surface-container-low border border-outline-variant/30 text-xs p-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary text-on-surface"
+                readonly
+                disabled
+                tabindex="-1"
+                class="w-full bg-surface-container-low border border-outline-variant/30 text-xs p-3 rounded-lg text-on-surface opacity-70 cursor-not-allowed select-none"
               />
             </div>
 
@@ -349,6 +497,9 @@
           </div>
 
           <div class="pt-4 border-t border-outline-variant/20 flex items-center justify-end gap-3">
+            @if (reviewError()) {
+              <p class="mr-auto text-xs text-error">{{ reviewError() }}</p>
+            }
             <button
               type="button"
               (click)="toggleReviewModal()"
@@ -359,9 +510,14 @@
             <button
               type="button"
               (click)="addReview()"
+              [disabled]="submittingReview()"
               class="px-6 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer shadow-md"
             >
-              Submit Review
+              {{
+                submittingReview()
+                  ? (isEditingReview() ? 'Updating...' : 'Submitting...')
+                  : (isEditingReview() ? 'Update Review' : 'Submit Review')
+              }}
             </button>
           </div>
         </div>

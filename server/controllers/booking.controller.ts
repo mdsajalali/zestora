@@ -21,6 +21,18 @@ export const createBooking = async (
             return;
         }
 
+        const bookingDate = new Date(date);
+        if (Number.isNaN(bookingDate.getTime())) {
+            res.status(400).json({ message: "Please provide a valid reservation date" });
+            return;
+        }
+
+        const requestedGuests = Number(guests);
+        if (!Number.isInteger(requestedGuests) || requestedGuests < 1) {
+            res.status(400).json({ message: "Please provide a valid party size" });
+            return;
+        }
+
         // Check if restaurant exists
         const restaurant = await Restaurant.findById(restaurantId);
         if (!restaurant) {
@@ -36,8 +48,19 @@ export const createBooking = async (
             return;
         }
 
+        if (!restaurant.availableSlots.includes(time)) {
+            res.status(400).json({ message: "The selected time is not available" });
+            return;
+        }
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (bookingDate < today) {
+            res.status(400).json({ message: "Reservations cannot be made for past dates" });
+            return;
+        }
+
         // Verify seat availability
-        const requestedGuests = Number(guests);
 
         const existingBookings = await Booking.find({
             restaurant: restaurantId,
@@ -57,6 +80,7 @@ export const createBooking = async (
             res.status(400).json({
                 message: `Unable to reserve. Only ${availableSeats} seats are available for this time slot.`,
             });
+            return;
         }
 
         const booking = await Booking.create({

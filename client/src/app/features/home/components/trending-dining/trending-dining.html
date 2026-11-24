@@ -36,7 +36,7 @@
         >
           <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
             <img
-              [routerLink]="['/restaurants', item._id]"
+              [routerLink]="['/restaurant', item.slug]"
               [src]="item.image"
               [alt]="item.name"
               class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
@@ -75,7 +75,7 @@
 
             <div class="space-y-1.5">
               <a
-                [routerLink]="['/restaurants', item._id]"
+                [routerLink]="['/restaurant', item.slug]"
                 class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
               >
                 {{ item.name }}
@@ -98,8 +98,8 @@
                 @if (item.availableSlots.length <= 4) {
                   @for (slot of item.availableSlots; track slot) {
                     <button
-                      [routerLink]="['/restaurants', item._id]"
-                      (click)="onSlotClick(item._id, slot)"
+                      [routerLink]="['/restaurant', item.slug]"
+                      (click)="onSlotClick(item.slug, slot)"
                       class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
                     >
                       {{ slot }}
@@ -117,7 +117,7 @@
                   }
 
                   <button
-                    [routerLink]="['/restaurants', item._id]"
+                    [routerLink]="['/restaurant', item.slug]"
                     class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2.5 rounded-lg transition-soft border border-secondary/30 cursor-pointer text-center"
                   >
                     All Slots ({{ item.availableSlots.length }})

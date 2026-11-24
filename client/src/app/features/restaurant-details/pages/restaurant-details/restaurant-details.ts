@@ -45,6 +45,7 @@ export interface IRestaurantDetails {
   website: string;
   galleryImages: string[];
   availableTimes: string[];
+  totalSeats: number;
   reviews: Review[];
 }
 
@@ -76,7 +77,7 @@ export class RestaurantDetails {
   readonly Plus = Plus;
   readonly X = X;
 
-  partySize = signal<string>('2 Guests');
+  partySize = signal<number>(2);
   reservationDate = signal<string>('');
   selectedTime = signal<string>('');
   slotsAvailability = signal<AvailabilitySlot[]>([]);
@@ -162,6 +163,7 @@ export class RestaurantDetails {
       website: source.website ?? '',
       galleryImages: Array.isArray(source.galleryImages) ? source.galleryImages : [],
       availableTimes: source.availableSlots ?? [],
+      totalSeats: Number(source.totalSeats ?? 20),
       reviews: Array.isArray(source.reviews) ? source.reviews : [],
     };
 
@@ -279,12 +281,61 @@ export class RestaurantDetails {
 
   isSlotAvailable(time: string): boolean {
     const slot = this.slotsAvailability().find(item => item.time === time);
-    return !slot || slot.isAvailable;
+    if (!slot) return false;
+    return slot.isAvailable && this.getPartySizeNumber() <= slot.availableSeats;
+  }
+
+  getAvailableSeats(time: string): number | null {
+    const slot = this.slotsAvailability().find(item => item.time === time);
+    return slot ? slot.availableSeats : null;
+  }
+
+  isSlotSoldOut(time: string): boolean {
+    const slot = this.slotsAvailability().find(item => item.time === time);
+    return !!slot && !slot.isAvailable;
+  }
+
+  getPartySizeNumber(): number {
+    const partySize = Number(this.partySize());
+    return Number.isInteger(partySize) && partySize > 0 ? partySize : 2;
+  }
+
+  getTodayDate(): string {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   selectTime(time: string): void {
     if (!this.isSlotAvailable(time)) return;
     this.selectedTime.set(time);
+    this.reservationError.set('');
+  }
+
+  onPartySizeChange(value: number | string): void {
+    const partySize = Math.max(1, Math.floor(Number(value) || 1));
+    this.partySize.set(partySize);
+    this.reservationError.set('');
+
+    const current = this.selectedTime();
+    if (current && !this.isSlotAvailable(current)) {
+      const available = this.getAvailableSeats(current);
+      if (available !== null && partySize > available) {
+        this.reservationError.set(
+          `Only ${available} ${available === 1 ? 'seat' : 'seats'} are available for this time.`,
+        );
+      }
+      this.selectedTime.set('');
+    }
+  }
+
+  getMaximumPartySize(): number {
+    const current = this.selectedTime();
+    const selectedSlot = this.slotsAvailability().find(slot => slot.time === current);
+    if (selectedSlot) return selectedSlot.availableSeats;
+    return this.restaurant()?.totalSeats ?? 20;
   }
 
   setRating(rating: number): void {
@@ -374,18 +425,27 @@ export class RestaurantDetails {
       return;
     }
 
+    const availabilitySlot = this.slotsAvailability().find(item => item.time === this.selectedTime());
+    const partySize = this.getPartySizeNumber();
+    if (availabilitySlot && partySize > availabilitySlot.availableSeats) {
+      this.reservationError.set(
+        `Only ${availabilitySlot.availableSeats} ${availabilitySlot.availableSeats === 1 ? 'seat' : 'seats'} are available for this time.`,
+      );
+      return;
+    }
+
     const token = localStorage.getItem('accessToken');
     if (!token) {
       this.isAuthModalOpen.set(true);
       return;
     }
 
-    const guests = Number.parseInt(this.partySize(), 10) || 2;
-    const slot = encodeURIComponent(this.selectedTime());
+    const guests = partySize;
+    const encodedSlot = encodeURIComponent(this.selectedTime());
     const date = encodeURIComponent(this.reservationDate());
 
     this.router.navigateByUrl(
-      `/booking/${encodeURIComponent(current.slug)}?slot=${slot}&date=${date}&guests=${guests}`
+      `/booking/${encodeURIComponent(current.slug)}?slot=${encodedSlot}&date=${date}&guests=${guests}`
     );
   }
 }

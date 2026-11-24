@@ -252,18 +252,19 @@
                   >
                     <lucide-icon [img]="Users" class="w-4 h-4"></lucide-icon>
                   </div>
-                  <select
+                  <input
+                    type="number"
+                    min="1"
+                    [attr.max]="getMaximumPartySize()"
                     [ngModel]="partySize()"
-                    (ngModelChange)="partySize.set($event)"
+                    (ngModelChange)="onPartySizeChange($event)"
                     name="partySize"
                     class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                  >
-                    <option value="1 Guest">1 Guest</option>
-                    <option value="2 Guests">2 Guests</option>
-                    <option value="3 Guests">3 Guests</option>
-                    <option value="4+ Guests">4+ Guests</option>
-                  </select>
+                  />
                 </div>
+                <p class="text-[10px] text-on-primary-container">
+                  Enter an exact party size. Maximum: {{ getMaximumPartySize() }} guests.
+                </p>
               </div>
 
               <div class="space-y-2">
@@ -280,6 +281,7 @@
                   </div>
                   <input
                     type="date"
+                    [attr.min]="getTodayDate()"
                     [ngModel]="reservationDate()"
                     (ngModelChange)="onReservationDateChange($event)"
                     name="reservationDate"
@@ -308,7 +310,14 @@
                       [class.text-primary]="selectedTime() !== time"
                       class="py-2.5 text-xs font-medium rounded-lg border hover:bg-secondary hover:text-on-secondary border-outline-variant/30 transition-soft cursor-pointer text-center"
                     >
-                      {{ time }}
+                      <span class="block">{{ time }}</span>
+                      @if (isSlotSoldOut(time)) {
+                        <span class="block text-[9px] mt-0.5">Fully booked</span>
+                      } @else if (getAvailableSeats(time) !== null) {
+                        <span class="block text-[9px] mt-0.5">
+                          {{ getAvailableSeats(time) }} seats left
+                        </span>
+                      }
                     </button>
                   }
                 </div>
@@ -316,6 +325,9 @@
 
               <button
                 type="submit"
+                [disabled]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
+                [class.opacity-50]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
+                [class.cursor-not-allowed]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
                 class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
               >
                 RESERVE NOW

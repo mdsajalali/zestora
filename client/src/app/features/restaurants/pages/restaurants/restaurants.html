@@ -83,7 +83,7 @@
             Cuisine
           </h4>
           <div class="space-y-2.5">
-            @for (cuisine of cuisineOptions; track cuisine) {
+            @for (cuisine of cuisineOptions(); track cuisine) {
               <label
                 class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
               >
@@ -285,7 +285,7 @@
             Cuisine
           </h4>
           <div class="space-y-2.5">
-            @for (cuisine of cuisineOptions; track cuisine) {
+            @for (cuisine of cuisineOptions(); track cuisine) {
               <label
                 class="flex items-center justify-between text-xs text-on-surface cursor-pointer"
               >

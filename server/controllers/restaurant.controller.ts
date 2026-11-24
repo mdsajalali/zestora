@@ -3,6 +3,135 @@ import jwt from "jsonwebtoken";
 import { Restaurant } from "../models/restaurant.model.js";
 import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
+import { Review } from "../models/review.model.js";
+import { AuthRequest } from "../middlewares/auth.middleware.js";
+
+const updateRestaurantRating = async (restaurantId: unknown): Promise<void> => {
+    const result = await Review.aggregate([
+        { $match: { restaurant: restaurantId } },
+        {
+            $group: {
+                _id: "$restaurant",
+                averageRating: { $avg: "$rating" },
+                reviewCount: { $sum: 1 },
+            },
+        },
+    ]);
+
+    await Restaurant.findByIdAndUpdate(restaurantId, {
+        rating: result[0] ? Math.round(result[0].averageRating * 10) / 10 : 0,
+        reviewCount: result[0]?.reviewCount ?? 0,
+    });
+};
+
+export const getRestaurantReviews = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const reviews = await Review.find({ restaurant: restaurant._id })
+            .populate("user", "name")
+            .sort({ createdAt: -1 });
+        res.json(reviews);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const createRestaurantReview = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        if (restaurant.status !== "approved") {
+            res.status(400).json({ message: "Reviews are available only for approved restaurants" });
+            return;
+        }
+
+        const rating = Number(req.body.rating);
+        const comment = String(req.body.comment ?? "").trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            res.status(400).json({ message: "Rating must be an integer from 1 to 5" });
+            return;
+        }
+        if (comment.length < 2 || comment.length > 1000) {
+            res.status(400).json({ message: "Review text must be between 2 and 1000 characters" });
+            return;
+        }
+
+        const existingReview = await Review.findOne({
+            user: req.user?._id,
+            restaurant: restaurant._id,
+        });
+        if (existingReview) {
+            res.status(409).json({ message: "You have already reviewed this restaurant" });
+            return;
+        }
+
+        const review = await Review.create({
+            user: req.user?._id,
+            restaurant: restaurant._id,
+            rating,
+            comment,
+        });
+        await updateRestaurantRating(restaurant._id);
+
+        await review.populate("user", "name");
+        res.status(201).json(review);
+    } catch (error: any) {
+        if (error?.code === 11000) {
+            res.status(409).json({ message: "You have already reviewed this restaurant" });
+            return;
+        }
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const updateRestaurantReview = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const rating = Number(req.body.rating);
+        const comment = String(req.body.comment ?? "").trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            res.status(400).json({ message: "Rating must be an integer from 1 to 5" });
+            return;
+        }
+        if (comment.length < 2 || comment.length > 1000) {
+            res.status(400).json({ message: "Review text must be between 2 and 1000 characters" });
+            return;
+        }
+
+        const review = await Review.findOne({
+            user: req.user?._id,
+            restaurant: restaurant._id,
+        });
+        if (!review) {
+            res.status(404).json({ message: "Your review was not found" });
+            return;
+        }
+
+        review.rating = rating;
+        review.comment = comment;
+        await review.save();
+        await updateRestaurantRating(restaurant._id);
+
+        await review.populate("user", "name");
+        res.json(review);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
 
 // Get all restaurants with search and filters
 // GET /api/restaurants
@@ -11,7 +140,7 @@ export const getRestaurants = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { search, priceRange, rating, location, sort } = req.query;
+        const { search, priceRange, rating, location, cuisine, sort } = req.query;
 
         const queryObj: any = { status: "approved" };
 
@@ -31,6 +160,12 @@ export const getRestaurants = async (
         }
         if (location) {
             queryObj.location = { $regex: location as string, $options: "i" };
+        }
+        if (cuisine) {
+            const cuisines = Array.isArray(cuisine) ? cuisine : [cuisine];
+            queryObj.cuisine = {
+                $in: cuisines.map(value => new RegExp(`^${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")),
+            };
         }
 
         // sorting
@@ -65,6 +200,23 @@ export const getFeaturedRestaurants = async (
         res.json(featured);
     } catch (error) {
         console.error("Get Featured Restaurants Error", error);
+        res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const getCuisineCounts = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const cuisines = await Restaurant.aggregate([
+            { $match: { status: "approved", cuisine: { $nin: ["", null] } } },
+            { $group: { _id: "$cuisine", count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+            { $project: { _id: 0, cuisine: "$_id", count: 1 } },
+        ]);
+        res.json(cuisines);
+    } catch (error: any) {
         res.status(500).json({ message: "Server error" });
     }
 };
@@ -142,6 +294,10 @@ export const getRestaurantAvailability = async (
         }
 
         const bookingDate = new Date(date as string);
+        if (Number.isNaN(bookingDate.getTime())) {
+            res.status(400).json({ message: "Please provide a valid date" });
+            return;
+        }
         // Get all active bookings on this date for the restaurant
         const bookings = await Booking.find({
             restaurant: restaurant._id,

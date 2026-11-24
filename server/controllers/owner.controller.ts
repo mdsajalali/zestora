@@ -3,6 +3,27 @@ import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
 import { Booking } from "../models/booking.model.js";
+import { Review } from "../models/review.model.js";
+
+export const getOwnerReviews = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found" });
+            return;
+        }
+
+        const reviews = await Review.find({ restaurant: restaurant._id })
+            .populate("user", "name")
+            .sort({ createdAt: -1 });
+        res.json(reviews);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
 
 // Get owner's restaurant
 // GET /api/owner/restaurant
@@ -48,6 +69,8 @@ export const createOwnerRestaurant = async (
             tags,
             availableSlots,
             totalSeats,
+            openingHours,
+            phone,
         } = req.body;
 
         console.log("Received restaurant data:", req.body);
@@ -81,12 +104,24 @@ export const createOwnerRestaurant = async (
 
         // Handle image
         let imageUrl = "";
-        if (req.file) {
+        const uploadedFiles = req.files as {
+            image?: Express.Multer.File[];
+            galleryImages?: Express.Multer.File[];
+        } | undefined;
+        if (uploadedFiles?.image?.[0]) {
             imageUrl = await saveRestaurantImage(
-                req.file,
+                uploadedFiles.image[0],
                 req.get("host") || "localhost:5000",
                 req.protocol,
             );
+        }
+        const galleryImages: string[] = [];
+        for (const file of uploadedFiles?.galleryImages ?? []) {
+            galleryImages.push(await saveRestaurantImage(
+                file,
+                req.get("host") || "localhost:5000",
+                req.protocol,
+            ));
         }
 
         // Setup parsed tags and slots
@@ -108,12 +143,15 @@ export const createOwnerRestaurant = async (
             address,
             chef,
             image: imageUrl,
+            galleryImages,
             tags: parsedTags,
             availableSlots: parsedSlots,
             totalSeats: totalSeats ? Number(totalSeats) : 20,
             slug,
             owner: req.user?._id,
             status: "pending",
+            openingHours: openingHours?.trim() || "Available for reservations",
+            phone: phone?.trim() || "",
         });
 
         console.log("Restaurant created:", restaurant);
@@ -157,6 +195,10 @@ export const updateOwnerRestaurant = async (
             tags,
             availableSlots,
             totalSeats,
+            openingHours,
+            phone,
+            removeCover,
+            removeGallery,
         } = req.body;
 
         if (name) restaurant.name = name;
@@ -167,6 +209,8 @@ export const updateOwnerRestaurant = async (
         if (address) restaurant.address = address;
         if (chef) restaurant.chef = chef;
         if (totalSeats) restaurant.totalSeats = Number(totalSeats);
+        if (openingHours) restaurant.openingHours = openingHours.trim();
+        if (phone) restaurant.phone = phone.trim();
 
         if (tags) {
             restaurant.tags =
@@ -182,13 +226,42 @@ export const updateOwnerRestaurant = async (
                     : availableSlots;
         }
 
-        // Handle new image upload if any
-        if (req.file) {
+        const uploadedFiles = req.files as {
+            image?: Express.Multer.File[];
+            galleryImages?: Express.Multer.File[];
+        } | undefined;
+        if (uploadedFiles?.image?.[0]) {
             restaurant.image = await saveRestaurantImage(
-                req.file,
+                uploadedFiles.image[0],
                 req.get("host") || "localhost:5000",
                 req.protocol,
             );
+        }
+        if (removeCover === "true") {
+            restaurant.image = "";
+        }
+        if (removeGallery) {
+            let removedUrls: string[] = [];
+            try {
+                removedUrls = JSON.parse(removeGallery);
+            } catch {
+                removedUrls = [];
+            }
+            if (Array.isArray(removedUrls) && removedUrls.length) {
+                restaurant.galleryImages = (restaurant.galleryImages ?? [])
+                    .filter(url => !removedUrls.includes(url));
+            }
+        }
+        if (uploadedFiles?.galleryImages?.length) {
+            const galleryImages: string[] = [];
+            for (const file of uploadedFiles.galleryImages) {
+                galleryImages.push(await saveRestaurantImage(
+                    file,
+                    req.get("host") || "localhost:5000",
+                    req.protocol,
+                ));
+            }
+            restaurant.galleryImages = [...(restaurant.galleryImages ?? []), ...galleryImages].slice(0, 8);
         }
 
         const updated = await restaurant.save();

@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import {
   LucideAngularModule,
   ShieldCheck,
@@ -9,7 +10,11 @@ import {
   X,
   Utensils,
   MapPin,
-  Users
+  Users,
+  Plus,
+  Edit,
+  Trash2,
+  Eye
 } from 'lucide-angular';
 import { Router } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
@@ -42,10 +47,49 @@ export interface BookingActivity {
   status: 'CONFIRMED' | 'CANCELLED';
 }
 
+export interface CuisineSummary {
+  cuisine: string;
+  count: number;
+}
+
+export interface AdminRestaurant {
+  _id: string;
+  name: string;
+  description: string;
+  cuisine: string;
+  priceRange: "$" | "$$" | "$$$" | "$$$$";
+  location: string;
+  address: string;
+  chef: string;
+  phone: string;
+  openingHours: string;
+  tags: string[];
+  availableSlots: string[];
+  totalSeats: number;
+  image: string;
+  galleryImages: string[];
+  status: "pending" | "approved" | "rejected";
+  slug?: string;
+  rating?: number;
+  reviewCount?: number;
+  featured?: boolean;
+  exclusive?: boolean;
+  createdAt?: string;
+  owner?: { _id: string; name: string; email: string; phone?: string };
+}
+
+export interface AdminOwner {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: "owner" | "user";
+}
+
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
@@ -61,8 +105,12 @@ export class Admin implements OnInit {
   readonly Utensils = Utensils;
   readonly MapPin = MapPin;
   readonly Users = Users;
+  readonly Plus = Plus;
+  readonly Edit = Edit;
+  readonly Trash2 = Trash2;
+  readonly Eye = Eye;
 
-  activeTab = signal<'approvals' | 'analytics'>('approvals');
+  activeTab = signal<'approvals' | 'restaurants' | 'analytics' | 'cuisines'>('approvals');
   loading = signal<boolean>(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
@@ -70,6 +118,36 @@ export class Admin implements OnInit {
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
   recentBookings = signal<BookingActivity[]>([]);
+  cuisines = signal<CuisineSummary[]>([]);
+  adminRestaurants = signal<AdminRestaurant[]>([]);
+  owners = signal<AdminOwner[]>([]);
+  isRestaurantModalOpen = signal(false);
+  isRestaurantDetailsOpen = signal(false);
+  selectedRestaurant = signal<AdminRestaurant | null>(null);
+  restaurantForm = signal({
+    name: '',
+    description: '',
+    cuisine: '',
+    priceRange: '$$' as "$" | "$$" | "$$$" | "$$$$",
+    location: '',
+    address: '',
+    chef: '',
+    phone: '',
+    openingHours: '09:00 - 21:00',
+    tags: '',
+    availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
+    totalSeats: 20,
+    status: 'pending' as "pending" | "approved" | "rejected",
+    ownerId: '',
+    ownerName: '',
+    ownerEmail: '',
+    ownerPhone: '',
+  });
+  selectedCover: File | null = null;
+  selectedGallery: File[] = [];
+  coverPreview = signal('');
+  galleryPreviews = signal<string[]>([]);
+  removedGalleryUrls = signal<string[]>([]);
   stats = signal({
     activeDiners: 0,
     partners: 0,
@@ -79,7 +157,7 @@ export class Admin implements OnInit {
 
   pendingCount = computed(() => this.pendingRequests().length);
 
-  switchTab(tab: 'approvals' | 'analytics'): void {
+  switchTab(tab: 'approvals' | 'restaurants' | 'analytics' | 'cuisines'): void {
     this.activeTab.set(tab);
   }
 
@@ -94,10 +172,14 @@ export class Admin implements OnInit {
     Promise.all([
       this.apiService.GET<any[]>('/admin/restaurants'),
       this.apiService.GET<any>('/admin/stats'),
-    ]).then(([restaurantsResponse, statsResponse]) => {
+      this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts'),
+      this.apiService.GET<AdminOwner[]>('/admin/owners'),
+    ]).then(([restaurantsResponse, statsResponse, cuisinesResponse, ownersResponse]) => {
       const restaurants = Array.isArray(restaurantsResponse.data)
         ? restaurantsResponse.data
         : [];
+      this.adminRestaurants.set(restaurants as AdminRestaurant[]);
+      this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
 
       this.pendingRequests.set(restaurants
         .filter((restaurant: any) => restaurant.status === 'pending')
@@ -138,6 +220,7 @@ export class Admin implements OnInit {
         details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
         status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
       })));
+      this.cuisines.set(Array.isArray(cuisinesResponse.data) ? cuisinesResponse.data : []);
     }).catch(error => {
       console.error('Error fetching admin data:', error);
       this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch admin data');
@@ -176,6 +259,171 @@ export class Admin implements OnInit {
       .catch(error => {
         console.error('Error updating restaurant status:', error);
         this.errorMessage.set(error?.response?.data?.message || 'Failed to update restaurant status');
+      })
+      .finally(() => this.actionLoading.set(null));
+  }
+
+  openCreateRestaurant(): void {
+    this.selectedRestaurant.set(null);
+    this.selectedCover = null;
+    this.selectedGallery = [];
+    this.coverPreview.set('');
+    this.galleryPreviews.set([]);
+    this.removedGalleryUrls.set([]);
+    this.restaurantForm.set({
+      name: '',
+      description: '',
+      cuisine: '',
+      priceRange: '$$',
+      location: '',
+      address: '',
+      chef: '',
+      phone: '',
+      openingHours: '09:00 - 21:00',
+      tags: '',
+      availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
+      totalSeats: 20,
+      status: 'pending',
+      ownerId: '',
+      ownerName: '',
+      ownerEmail: '',
+      ownerPhone: '',
+    });
+    this.isRestaurantModalOpen.set(true);
+  }
+
+  openEditRestaurant(restaurant: AdminRestaurant): void {
+    this.selectedRestaurant.set(restaurant);
+    this.selectedCover = null;
+    this.selectedGallery = [];
+    this.coverPreview.set(restaurant.image || '');
+    this.galleryPreviews.set([...(restaurant.galleryImages ?? [])]);
+    this.removedGalleryUrls.set([]);
+    this.restaurantForm.set({
+      name: restaurant.name ?? '',
+      description: restaurant.description ?? '',
+      cuisine: restaurant.cuisine ?? '',
+      priceRange: restaurant.priceRange ?? '$$',
+      location: restaurant.location ?? '',
+      address: restaurant.address ?? '',
+      chef: restaurant.chef ?? '',
+      phone: restaurant.phone ?? '',
+      openingHours: restaurant.openingHours ?? '09:00 - 21:00',
+      tags: (restaurant.tags ?? []).join(', '),
+      availableSlots: (restaurant.availableSlots ?? []).join(', '),
+      totalSeats: restaurant.totalSeats ?? 20,
+      status: restaurant.status ?? 'pending',
+      ownerId: restaurant.owner?._id ?? '',
+      ownerName: restaurant.owner?.name ?? '',
+      ownerEmail: restaurant.owner?.email ?? '',
+      ownerPhone: restaurant.owner?.phone ?? '',
+    });
+    this.isRestaurantModalOpen.set(true);
+  }
+
+  openRestaurantDetails(restaurant: AdminRestaurant): void {
+    this.selectedRestaurant.set(restaurant);
+    this.isRestaurantDetailsOpen.set(true);
+  }
+
+  onOwnerChange(ownerId: string): void {
+    const owner = this.owners().find(item => item._id === ownerId);
+    this.restaurantForm.update(form => ({
+      ...form,
+      ownerId,
+      ownerName: owner?.name ?? '',
+      ownerEmail: owner?.email ?? '',
+      ownerPhone: owner?.phone ?? '',
+    }));
+  }
+
+  onCoverSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedCover = input.files?.[0] ?? null;
+    if (this.selectedCover) {
+      const reader = new FileReader();
+      reader.onload = () => this.coverPreview.set(String(reader.result));
+      reader.readAsDataURL(this.selectedCover);
+    }
+  }
+
+  removeCover(): void {
+    this.selectedCover = null;
+    this.coverPreview.set('');
+  }
+
+  onGallerySelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    const available = 8 - this.galleryPreviews().length;
+    const newFiles = files.slice(0, Math.max(0, available));
+    this.selectedGallery = [...this.selectedGallery, ...newFiles].slice(0, 8);
+    newFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => this.galleryPreviews.update(previews => [...previews, String(reader.result)]);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  removeGalleryPreview(index: number): void {
+    const preview = this.galleryPreviews()[index];
+    if (preview && preview.startsWith('http')) {
+      this.removedGalleryUrls.update(urls => [...urls, preview]);
+    } else {
+      const previewIndex = this.galleryPreviews().slice(0, index).filter(item => !item.startsWith('http')).length;
+      this.selectedGallery = this.selectedGallery.filter((_, fileIndex) => fileIndex !== previewIndex);
+    }
+    this.galleryPreviews.update(previews => previews.filter((_, itemIndex) => itemIndex !== index));
+  }
+
+  saveRestaurant(): void {
+    const form = this.restaurantForm();
+    if (!form.name || !form.description || !form.cuisine || !form.location || !form.address || !form.chef || !form.ownerId) {
+      this.errorMessage.set('Please complete all required restaurant and owner fields.');
+      return;
+    }
+
+    const formData = new FormData();
+    Object.entries(form).forEach(([key, value]) => {
+      if (key !== 'ownerName' && key !== 'ownerEmail' && key !== 'ownerPhone') {
+        formData.append(key, String(value));
+      }
+    });
+    formData.append('ownerName', form.ownerName);
+    formData.append('ownerEmail', form.ownerEmail);
+    formData.append('ownerPhone', form.ownerPhone);
+    if (this.selectedCover) formData.append('image', this.selectedCover);
+    if (!this.coverPreview() && this.selectedRestaurant()) formData.append('removeCover', 'true');
+    if (this.removedGalleryUrls().length) {
+      formData.append('removeGallery', JSON.stringify(this.removedGalleryUrls()));
+    }
+    this.selectedGallery.forEach(file => formData.append('galleryImages', file));
+
+    this.actionLoading.set(this.selectedRestaurant()?._id ?? 'create');
+    const existing = this.selectedRestaurant();
+    const request = existing
+      ? this.apiService.PUT<any>(`/admin/restaurants/${existing._id}`, formData)
+      : this.apiService.POST<any>('/admin/restaurants', formData);
+
+    request.then(() => {
+      this.isRestaurantModalOpen.set(false);
+      this.selectedRestaurant.set(null);
+      this.fetchAdminData();
+    }).catch(error => {
+      this.errorMessage.set(error?.response?.data?.message || 'Failed to save restaurant');
+    }).finally(() => this.actionLoading.set(null));
+  }
+
+  deleteRestaurant(restaurant: AdminRestaurant): void {
+    if (!window.confirm(`Delete ${restaurant.name}? Related bookings and reviews will also be deleted.`)) return;
+    this.actionLoading.set(restaurant._id);
+    this.apiService.DELETE<any>(`/admin/restaurants/${restaurant._id}`)
+      .then(() => {
+        if (this.selectedRestaurant()?._id === restaurant._id) this.isRestaurantDetailsOpen.set(false);
+        this.fetchAdminData();
+      })
+      .catch(error => {
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');
       })
       .finally(() => this.actionLoading.set(null));
   }

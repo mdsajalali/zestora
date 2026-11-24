@@ -15,7 +15,6 @@ export interface IRestaurant extends Document {
     chef: string;
     openingHours: string;
     phone: string;
-    website: string;
     tags: string[];
     availableSlots: string[];
     featured: boolean;
@@ -65,7 +64,6 @@ const RestaurantSchema = new Schema<IRestaurant>(
         chef: { type: String, required: true },
         openingHours: { type: String, trim: true, default: "Available for reservations" },
         phone: { type: String, trim: true, default: "" },
-        website: { type: String, trim: true, default: "" },
         tags: [{ type: String }],
         availableSlots: [{ type: String }],
         featured: { type: Boolean, default: false },

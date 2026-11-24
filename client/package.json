@@ -19,6 +19,7 @@
     "@angular/router": "^21.2.0",
     "@lucide/angular": "^1.68.0",
     "axios": "^1.21.1",
+    "keen-slider": "^6.8.6",
     "lucide-angular": "^1.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

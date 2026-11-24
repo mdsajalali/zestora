@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,7 +16,10 @@ import {
   Calendar,
   Plus,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-angular';
+import KeenSlider, { KeenSliderInstance } from 'keen-slider';
 
 export interface Review {
   id: string;
@@ -42,7 +45,6 @@ export interface IRestaurantDetails {
   about: string;
   address: string;
   phone: string;
-  website: string;
   galleryImages: string[];
   availableTimes: string[];
   totalSeats: number;
@@ -62,10 +64,14 @@ interface AvailabilitySlot {
   templateUrl: './restaurant-details.html',
   styleUrl: './restaurant-details.css',
 })
-export class RestaurantDetails {
+export class RestaurantDetails implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly apiService = inject(ApiService);
+  private readonly elementRef = inject(ElementRef);
+  private gallerySlider?: KeenSliderInstance;
+  private galleryInitTimer?: ReturnType<typeof setTimeout>;
+  private galleryResizeHandler?: () => void;
 
   readonly Star = Star;
   readonly MapPin = MapPin;
@@ -76,6 +82,11 @@ export class RestaurantDetails {
   readonly Calendar = Calendar;
   readonly Plus = Plus;
   readonly X = X;
+  readonly ChevronLeft = ChevronLeft;
+  readonly ChevronRight = ChevronRight;
+  galleryCurrentSlide = signal(0);
+  galleryDots = signal<number[]>([]);
+  showGalleryControls = signal(false);
 
   partySize = signal<number>(2);
   reservationDate = signal<string>('');
@@ -160,7 +171,6 @@ export class RestaurantDetails {
       about: source.description ?? source.about ?? 'A memorable dining experience.',
       address: source.address ?? source.location ?? '',
       phone: source.phone ?? '',
-      website: source.website ?? '',
       galleryImages: Array.isArray(source.galleryImages) ? source.galleryImages : [],
       availableTimes: source.availableSlots ?? [],
       totalSeats: Number(source.totalSeats ?? 20),
@@ -170,6 +180,7 @@ export class RestaurantDetails {
     this.restaurant.set(mapped);
     this.selectedTime.set(mapped.availableTimes[0] ?? '');
     this.loading.set(false);
+    this.initGallerySlider();
     this.fetchReviews();
     this.fetchAvailability();
   }
@@ -336,6 +347,86 @@ export class RestaurantDetails {
     const selectedSlot = this.slotsAvailability().find(slot => slot.time === current);
     if (selectedSlot) return selectedSlot.availableSeats;
     return this.restaurant()?.totalSeats ?? 20;
+  }
+
+  private initGallerySlider(): void {
+    if (this.galleryInitTimer) clearTimeout(this.galleryInitTimer);
+    if (this.galleryResizeHandler) {
+      window.removeEventListener('resize', this.galleryResizeHandler);
+    }
+    this.galleryInitTimer = setTimeout(() => {
+      const element = this.elementRef.nativeElement.querySelector('.restaurant-gallery-slider') as HTMLElement | null;
+      if (!element) return;
+
+      this.gallerySlider?.destroy();
+      const imageCount = this.restaurant()?.galleryImages.length ?? 0;
+      this.gallerySlider = new KeenSlider(element, {
+        loop: imageCount > this.getGalleryPerView(),
+        slides: {
+          perView: 1,
+          spacing: 12,
+        },
+        breakpoints: {
+          '(min-width: 640px)': {
+            slides: {
+              perView: 2,
+              spacing: 14,
+            },
+          },
+          '(min-width: 1024px)': {
+            slides: {
+              perView: 3,
+              spacing: 14,
+            },
+          },
+        },
+        slideChanged: slider => {
+          this.galleryCurrentSlide.set(slider.track.details.rel);
+        },
+      });
+      const slideCount = this.gallerySlider.track.details.slides.length;
+      this.updateGalleryControls(slideCount);
+      this.galleryResizeHandler = () => this.updateGalleryControls(slideCount);
+      window.addEventListener('resize', this.galleryResizeHandler);
+    }, 0);
+  }
+
+  private getGalleryPerView(): number {
+    if (window.innerWidth >= 1024) return 3;
+    if (window.innerWidth >= 640) return 2;
+    return 1;
+  }
+
+  private updateGalleryControls(slideCount: number): void {
+    const perView = this.getGalleryPerView();
+    const hasSliderOverflow = slideCount > perView;
+    this.showGalleryControls.set(hasSliderOverflow);
+    if (!hasSliderOverflow) {
+      this.galleryDots.set([]);
+      return;
+    }
+    const dotCount = Math.max(1, slideCount - perView + 1);
+    this.galleryDots.set(Array.from({ length: dotCount }, (_, index) => index));
+  }
+
+  galleryPrevious(): void {
+    this.gallerySlider?.prev();
+  }
+
+  galleryNext(): void {
+    this.gallerySlider?.next();
+  }
+
+  galleryGoTo(index: number): void {
+    this.gallerySlider?.moveToIdx(index);
+  }
+
+  ngOnDestroy(): void {
+    if (this.galleryInitTimer) clearTimeout(this.galleryInitTimer);
+    if (this.galleryResizeHandler) {
+      window.removeEventListener('resize', this.galleryResizeHandler);
+    }
+    this.gallerySlider?.destroy();
   }
 
   setRating(rating: number): void {

@@ -1,0 +1,25 @@
+.cuisine-slider {
+  touch-action: pan-y;
+  cursor: grab;
+  scroll-behavior: smooth;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.cuisine-slider:active {
+  cursor: grabbing;
+}
+
+.cuisine-slider .keen-slider__slide {
+  touch-action: pan-y;
+}
+
+@media (max-width: 639px) {
+  :host {
+    display: block;
+  }
+
+  .cuisine-slider {
+    scroll-behavior: smooth;
+  }
+}

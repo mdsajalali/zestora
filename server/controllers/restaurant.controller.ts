@@ -271,6 +271,10 @@ export const getRestaurantAvailability = async (
         }
 
         const bookingDate = new Date(date as string);
+        if (Number.isNaN(bookingDate.getTime())) {
+            res.status(400).json({ message: "Please provide a valid date" });
+            return;
+        }
         // Get all active bookings on this date for the restaurant
         const bookings = await Booking.find({
             restaurant: restaurant._id,

@@ -1,0 +1,214 @@
+<main class="bg-surface text-on-surface min-h-[70vh]">
+  <app-auth-modal
+    [isOpen]="partnerModalOpen()"
+    initialMode="signup"
+    [forceOwner]="true"
+    (close)="partnerModalOpen.set(false)"
+    (authenticated)="partnerModalOpen.set(false)"
+  />
+  @switch (page()) {
+    @case ('about') {
+      <section class="border-b border-outline-variant/20">
+        <div class="max-w-7xl mx-auto px-4 2xl:px-0 py-16 sm:py-20 lg:py-24">
+          <div class="max-w-3xl space-y-5">
+            <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Our Story</span>
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-normal leading-tight text-primary">
+              Exceptional dining, thoughtfully discovered.
+            </h1>
+            <p class="text-base sm:text-lg leading-8 text-on-primary-container">
+              Zestora connects guests with memorable restaurants, exceptional chefs, and dining experiences worth sharing.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 2xl:px-0 py-14 sm:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+          <article class="lg:col-span-7 space-y-5">
+            <h2 class="font-display text-3xl text-primary">Who we are</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">
+              Zestora is a curated restaurant discovery and reservation platform created for people who value food, atmosphere, and thoughtful hospitality. We bring diners closer to distinctive local and international dining experiences through clear restaurant information and seamless booking.
+            </p>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">
+              Every listing is designed to help guests make confident choices—from cuisine and price range to capacity, availability, gallery, and verified guest reviews.
+            </p>
+          </article>
+
+          <aside class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+            <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-6">
+              <span class="text-[10px] font-semibold tracking-widest text-secondary uppercase">Our Mission</span>
+              <p class="mt-3 text-sm leading-7 text-primary">
+                Make remarkable dining easier to discover, reserve, and enjoy.
+              </p>
+            </div>
+            <div class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-6">
+              <span class="text-[10px] font-semibold tracking-widest text-secondary uppercase">Our Vision</span>
+              <p class="mt-3 text-sm leading-7 text-primary">
+                Become the trusted culinary guide for discerning guests and hospitality partners everywhere.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+    }
+
+    @case ('partner') {
+      <section class="border-b border-outline-variant/20">
+        <div class="max-w-7xl mx-auto px-4 2xl:px-0 py-16 sm:py-20 lg:py-24">
+          <div class="max-w-3xl space-y-5">
+            <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Restaurant Partnerships</span>
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-normal leading-tight text-primary">
+              Grow with Zestora.
+            </h1>
+            <p class="text-base sm:text-lg leading-8 text-on-primary-container">
+              Showcase your restaurant to guests actively searching for exceptional dining and manage reservations in one place.
+            </p>
+            <button type="button" (click)="openPartnerRegistration()" class="inline-flex rounded-lg bg-primary text-on-primary px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer">
+              Become a Partner
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="py-12 border-b border-outline-variant/20 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 2xl:px-0 mb-8">
+          <p class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Trusted dining partners</p>
+        </div>
+        <div class="partner-marquee group">
+          @if (partners().length > 0) {
+            <div class="partner-track">
+              @for (partner of partners(); track partner.name) {
+                <div class="partner-card" aria-label="{{ partner.name }}">
+                  <img [src]="partner.image" [alt]="partner.name" class="partner-image" />
+                  <div class="partner-info">
+                    <span class="partner-name">{{ partner.name }}</span>
+                    <span class="partner-cuisine">{{ partner.cuisine }}</span>
+                  </div>
+                </div>
+              }
+              @for (partner of partners(); track partner.name + '-repeat') {
+                <div class="partner-card" aria-hidden="true">
+                  <img [src]="partner.image" [alt]="partner.name" class="partner-image" />
+                  <div class="partner-info">
+                    <span class="partner-name">{{ partner.name }}</span>
+                    <span class="partner-cuisine">{{ partner.cuisine }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="text-center text-xs text-on-primary-container">No approved partners available yet.</p>
+          }
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 2xl:px-0 py-14 sm:py-20">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <span class="text-secondary text-sm font-semibold">01</span>
+            <h2 class="font-display text-xl text-primary">Create your profile</h2>
+            <p class="text-sm leading-7 text-on-primary-container">Present your cuisine, atmosphere, capacity, opening hours, gallery, and available times.</p>
+          </article>
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <span class="text-secondary text-sm font-semibold">02</span>
+            <h2 class="font-display text-xl text-primary">Receive reservations</h2>
+            <p class="text-sm leading-7 text-on-primary-container">Manage confirmed guests, party sizes, cancellations, and completed bookings from one dashboard.</p>
+          </article>
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <span class="text-secondary text-sm font-semibold">03</span>
+            <h2 class="font-display text-xl text-primary">Build your reputation</h2>
+            <p class="text-sm leading-7 text-on-primary-container">Learn from verified guest feedback and maintain a clear, accurate public presence.</p>
+          </article>
+        </div>
+      </section>
+    }
+
+    @case ('terms') {
+      <section class="max-w-4xl mx-auto px-4 2xl:px-0 py-16 sm:py-20">
+        <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Legal</span>
+        <h1 class="mt-3 font-display text-4xl sm:text-5xl text-primary">Terms of Service</h1>
+        <p class="mt-4 text-sm text-on-primary-container">Effective date: November 24, 2026</p>
+
+        <div class="mt-12 space-y-10">
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">1. Using Zestora</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">You must provide accurate account information and use the platform lawfully. You are responsible for activity performed through your account and for keeping your login credentials secure.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">2. Reservations</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">Availability and capacity are subject to change. A reservation is confirmed only after Zestora or the restaurant returns a confirmed booking. Cancellation terms may vary by restaurant.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">3. Restaurant partnerships</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">Restaurant partners must provide truthful listing information, maintain accurate availability, and respect guest privacy and applicable consumer and hospitality laws.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">4. Reviews and conduct</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">Reviews must reflect genuine experiences and must not contain unlawful, abusive, discriminatory, misleading, or deliberately harmful content.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">5. Contact</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">Questions about these terms can be sent to <a href="mailto:support@zestora.com" class="text-secondary underline">support@zestora.com</a>.</p>
+          </article>
+        </div>
+      </section>
+    }
+
+    @case ('privacy') {
+      <section class="max-w-4xl mx-auto px-4 2xl:px-0 py-16 sm:py-20">
+        <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Privacy</span>
+        <h1 class="mt-3 font-display text-4xl sm:text-5xl text-primary">Privacy Policy</h1>
+        <p class="mt-4 text-sm text-on-primary-container">Effective date: November 24, 2026</p>
+
+        <div class="mt-12 space-y-10">
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">Information we collect</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">We collect account details, reservation information, submitted reviews, and technical information needed to operate Zestora securely and improve the service.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">How information is used</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">Information is used to authenticate users, process reservations, show relevant restaurant content, communicate about bookings, prevent misuse, and improve platform reliability.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">Sharing and security</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">Booking details are shared with the relevant restaurant so it can prepare for your visit. We use reasonable safeguards and do not sell personal account information.</p>
+          </article>
+          <article class="space-y-3">
+            <h2 class="font-display text-2xl text-primary">Your choices</h2>
+            <p class="text-sm sm:text-base leading-8 text-on-primary-container">You may request account, reservation, or privacy support by contacting <a href="mailto:privacy@zestora.com" class="text-secondary underline">privacy@zestora.com</a>.</p>
+          </article>
+        </div>
+      </section>
+    }
+
+    @case ('cookies') {
+      <section class="max-w-4xl mx-auto px-4 2xl:px-0 py-16 sm:py-20">
+        <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Preferences</span>
+        <h1 class="mt-3 font-display text-4xl sm:text-5xl text-primary">Cookie Policy</h1>
+        <p class="mt-4 text-sm leading-7 text-on-primary-container">Cookies and similar technologies help Zestora remember preferences, maintain secure sessions, and understand how the platform is used.</p>
+
+        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <h2 class="font-display text-xl text-primary">Essential cookies</h2>
+            <p class="text-sm leading-7 text-on-primary-container">Required for authentication, navigation, security, and core platform functions.</p>
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-success">Always active</span>
+          </article>
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <h2 class="font-display text-xl text-primary">Preference cookies</h2>
+            <p class="text-sm leading-7 text-on-primary-container">May remember filters, interface choices, and browsing preferences for a smoother experience.</p>
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-secondary">Optional</span>
+          </article>
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <h2 class="font-display text-xl text-primary">Analytics cookies</h2>
+            <p class="text-sm leading-7 text-on-primary-container">Help us understand page use and improve speed, accessibility, and overall usability.</p>
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-secondary">Optional</span>
+          </article>
+          <article class="rounded-2xl border border-outline-variant/30 p-6 space-y-3">
+            <h2 class="font-display text-xl text-primary">Managing cookies</h2>
+            <p class="text-sm leading-7 text-on-primary-container">You can block or remove cookies in browser settings. Blocking essential cookies may affect sign-in or booking features.</p>
+          </article>
+        </div>
+      </section>
+    }
+  }
+</main>

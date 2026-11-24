@@ -39,6 +39,7 @@ import { ApiService } from '../../services/api-service';
 export class AuthModal {
   readonly isOpen = input<boolean>(false);
   readonly initialMode = input<'signin' | 'signup'>('signin');
+  readonly forceOwner = input<boolean>(false);
   readonly close = output<void>();
   readonly authenticated = output<void>();
 
@@ -74,6 +75,9 @@ export class AuthModal {
   ngOnChanges(): void {
     if (this.isOpen()) {
       this.activeTab.set(this.initialMode());
+      if (this.forceOwner()) {
+        this.signUpForm.patchValue({ isRestaurantOwner: true });
+      }
     }
   }
 
@@ -110,6 +114,12 @@ export class AuthModal {
         if (response.data.role) {
           localStorage.setItem('userRole', response.data.role);
         }
+
+        if (this.forceOwner() && response.data.role === 'owner') {
+          this.authenticated.emit();
+          window.location.href = 'http://localhost:4201';
+          return;
+        }
         this.authenticated.emit();
       })
       .catch((error) => {
@@ -145,6 +155,12 @@ export class AuthModal {
         }
         if (response.data.role) {
           localStorage.setItem('userRole', response.data.role);
+        }
+
+        if (this.forceOwner() && response.data.role === 'owner') {
+          this.authenticated.emit();
+          window.location.href = 'http://localhost:4201';
+          return;
         }
 
         // Automatically populate Login form

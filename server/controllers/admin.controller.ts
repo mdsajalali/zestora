@@ -3,6 +3,219 @@ import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
+import { Review } from "../models/review.model.js";
+import { saveRestaurantImage } from "../config/imageStorage.js";
+
+const parseList = (value: unknown): string[] => {
+    if (Array.isArray(value)) return value.map(item => String(item).trim()).filter(Boolean);
+    if (typeof value === "string") return value.split(",").map(item => item.trim()).filter(Boolean);
+    return [];
+};
+
+const makeSlug = (name: string): string => name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)+/g, "");
+
+export const getAdminOwners = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const owners = await User.find({
+            role: { $in: ["owner", "user"] },
+        }).select("name email phone role").sort({ name: 1 });
+        res.json(owners);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const createAdminRestaurant = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const {
+            name, description, cuisine, priceRange, location, address, chef,
+            tags, availableSlots, totalSeats, openingHours, phone, status,
+            ownerId, ownerName, ownerEmail, ownerPhone,
+        } = req.body;
+
+        if (!name || !description || !cuisine || !priceRange || !location || !address || !chef) {
+            res.status(400).json({ message: "Please provide all required restaurant fields" });
+            return;
+        }
+        if (!ownerId) {
+            res.status(400).json({ message: "Please select an owner account" });
+            return;
+        }
+
+        const owner = await User.findById(ownerId);
+        if (!owner) {
+            res.status(404).json({ message: "Owner account not found" });
+            return;
+        }
+
+        const slug = makeSlug(name);
+        if (!slug) {
+            res.status(400).json({ message: "Restaurant name must contain letters or numbers" });
+            return;
+        }
+        if (await Restaurant.findOne({ slug })) {
+            res.status(409).json({ message: "A restaurant with this name already exists" });
+            return;
+        }
+
+        const uploadedFiles = req.files as {
+            image?: Express.Multer.File[];
+            galleryImages?: Express.Multer.File[];
+        } | undefined;
+        let image = "";
+        if (uploadedFiles?.image?.[0]) {
+            image = await saveRestaurantImage(uploadedFiles.image[0], req.get("host") || "localhost:5000", req.protocol);
+        }
+        const galleryImages: string[] = [];
+        for (const file of uploadedFiles?.galleryImages ?? []) {
+            galleryImages.push(await saveRestaurantImage(file, req.get("host") || "localhost:5000", req.protocol));
+        }
+
+        const restaurant = await Restaurant.create({
+            name: name.trim(),
+            slug,
+            description,
+            cuisine,
+            priceRange,
+            location,
+            address,
+            chef,
+            image,
+            galleryImages,
+            tags: parseList(tags),
+            availableSlots: parseList(availableSlots),
+            totalSeats: totalSeats ? Number(totalSeats) : 20,
+            openingHours: openingHours?.trim() || "Available for reservations",
+            phone: phone?.trim() || "",
+            owner: owner._id,
+            status: ["approved", "rejected", "pending"].includes(status) ? status : "pending",
+        });
+
+        owner.role = "owner";
+        if (ownerName?.trim()) owner.name = ownerName.trim();
+        if (ownerEmail?.trim()) owner.email = ownerEmail.trim().toLowerCase();
+        if (ownerPhone?.trim()) owner.phone = ownerPhone.trim();
+        await owner.save();
+
+        res.status(201).json(await restaurant.populate("owner", "name email phone"));
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const updateAdminRestaurant = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findById(req.params.id);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const {
+            name, description, cuisine, priceRange, location, address, chef,
+            tags, availableSlots, totalSeats, openingHours, phone, status,
+            ownerId, ownerName, ownerEmail, ownerPhone, removeCover, removeGallery,
+        } = req.body;
+
+        if (name) {
+            const nextSlug = makeSlug(name);
+            if (!nextSlug) {
+                res.status(400).json({ message: "Restaurant name must contain letters or numbers" });
+                return;
+            }
+            const slugExists = await Restaurant.findOne({ _id: { $ne: restaurant._id }, slug: nextSlug });
+            if (slugExists) {
+                res.status(409).json({ message: "A restaurant with this name already exists" });
+                return;
+            }
+            restaurant.name = name.trim();
+            restaurant.slug = nextSlug;
+        }
+        if (description !== undefined) restaurant.description = description;
+        if (cuisine !== undefined) restaurant.cuisine = cuisine;
+        if (priceRange) restaurant.priceRange = priceRange;
+        if (location !== undefined) restaurant.location = location;
+        if (address !== undefined) restaurant.address = address;
+        if (chef !== undefined) restaurant.chef = chef;
+        if (tags !== undefined) restaurant.tags = parseList(tags);
+        if (availableSlots !== undefined) restaurant.availableSlots = parseList(availableSlots);
+        if (totalSeats !== undefined) restaurant.totalSeats = Number(totalSeats);
+        if (openingHours !== undefined) restaurant.openingHours = openingHours.trim();
+        if (phone !== undefined) restaurant.phone = phone.trim();
+        if (["approved", "rejected", "pending"].includes(status)) restaurant.status = status;
+
+        const uploadedFiles = req.files as {
+            image?: Express.Multer.File[];
+            galleryImages?: Express.Multer.File[];
+        } | undefined;
+        if (uploadedFiles?.image?.[0]) {
+            restaurant.image = await saveRestaurantImage(uploadedFiles.image[0], req.get("host") || "localhost:5000", req.protocol);
+        }
+        if (removeCover === "true") restaurant.image = "";
+        if (removeGallery) {
+            try {
+                const removedUrls = JSON.parse(removeGallery);
+                restaurant.galleryImages = (restaurant.galleryImages ?? []).filter(url => !removedUrls.includes(url));
+            } catch {
+                // Ignore malformed removal metadata.
+            }
+        }
+        for (const file of uploadedFiles?.galleryImages ?? []) {
+            const url = await saveRestaurantImage(file, req.get("host") || "localhost:5000", req.protocol);
+            restaurant.galleryImages = [...(restaurant.galleryImages ?? []), url].slice(0, 8);
+        }
+
+        if (ownerId) {
+            const owner = await User.findById(ownerId);
+            if (!owner) {
+                res.status(404).json({ message: "Owner account not found" });
+                return;
+            }
+            owner.role = "owner";
+            if (ownerName?.trim()) owner.name = ownerName.trim();
+            if (ownerEmail?.trim()) owner.email = ownerEmail.trim().toLowerCase();
+            if (ownerPhone?.trim()) owner.phone = ownerPhone.trim();
+            await owner.save();
+            restaurant.owner = owner._id;
+        }
+
+        await restaurant.save();
+        res.json(await restaurant.populate("owner", "name email phone"));
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const deleteAdminRestaurant = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findById(req.params.id);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+        await Review.deleteMany({ restaurant: restaurant._id });
+        await Booking.deleteMany({ restaurant: restaurant._id });
+        await Restaurant.findByIdAndDelete(restaurant._id);
+        res.json({ message: "Restaurant and related reservations/reviews deleted" });
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
 
 // Get all restaurants form admin management
 // GET /api/admin/restaurants

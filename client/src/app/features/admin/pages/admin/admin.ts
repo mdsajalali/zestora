@@ -42,6 +42,11 @@ export interface BookingActivity {
   status: 'CONFIRMED' | 'CANCELLED';
 }
 
+export interface CuisineSummary {
+  cuisine: string;
+  count: number;
+}
+
 @Component({
   selector: 'app-admin',
   standalone: true,
@@ -62,7 +67,7 @@ export class Admin implements OnInit {
   readonly MapPin = MapPin;
   readonly Users = Users;
 
-  activeTab = signal<'approvals' | 'analytics'>('approvals');
+  activeTab = signal<'approvals' | 'analytics' | 'cuisines'>('approvals');
   loading = signal<boolean>(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
@@ -70,6 +75,7 @@ export class Admin implements OnInit {
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
   recentBookings = signal<BookingActivity[]>([]);
+  cuisines = signal<CuisineSummary[]>([]);
   stats = signal({
     activeDiners: 0,
     partners: 0,
@@ -79,7 +85,7 @@ export class Admin implements OnInit {
 
   pendingCount = computed(() => this.pendingRequests().length);
 
-  switchTab(tab: 'approvals' | 'analytics'): void {
+  switchTab(tab: 'approvals' | 'analytics' | 'cuisines'): void {
     this.activeTab.set(tab);
   }
 
@@ -94,7 +100,8 @@ export class Admin implements OnInit {
     Promise.all([
       this.apiService.GET<any[]>('/admin/restaurants'),
       this.apiService.GET<any>('/admin/stats'),
-    ]).then(([restaurantsResponse, statsResponse]) => {
+      this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts'),
+    ]).then(([restaurantsResponse, statsResponse, cuisinesResponse]) => {
       const restaurants = Array.isArray(restaurantsResponse.data)
         ? restaurantsResponse.data
         : [];
@@ -138,6 +145,7 @@ export class Admin implements OnInit {
         details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
         status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
       })));
+      this.cuisines.set(Array.isArray(cuisinesResponse.data) ? cuisinesResponse.data : []);
     }).catch(error => {
       console.error('Error fetching admin data:', error);
       this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch admin data');

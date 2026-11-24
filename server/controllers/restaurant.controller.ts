@@ -3,6 +3,135 @@ import jwt from "jsonwebtoken";
 import { Restaurant } from "../models/restaurant.model.js";
 import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
+import { Review } from "../models/review.model.js";
+import { AuthRequest } from "../middlewares/auth.middleware.js";
+
+const updateRestaurantRating = async (restaurantId: unknown): Promise<void> => {
+    const result = await Review.aggregate([
+        { $match: { restaurant: restaurantId } },
+        {
+            $group: {
+                _id: "$restaurant",
+                averageRating: { $avg: "$rating" },
+                reviewCount: { $sum: 1 },
+            },
+        },
+    ]);
+
+    await Restaurant.findByIdAndUpdate(restaurantId, {
+        rating: result[0] ? Math.round(result[0].averageRating * 10) / 10 : 0,
+        reviewCount: result[0]?.reviewCount ?? 0,
+    });
+};
+
+export const getRestaurantReviews = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const reviews = await Review.find({ restaurant: restaurant._id })
+            .populate("user", "name")
+            .sort({ createdAt: -1 });
+        res.json(reviews);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const createRestaurantReview = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        if (restaurant.status !== "approved") {
+            res.status(400).json({ message: "Reviews are available only for approved restaurants" });
+            return;
+        }
+
+        const rating = Number(req.body.rating);
+        const comment = String(req.body.comment ?? "").trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            res.status(400).json({ message: "Rating must be an integer from 1 to 5" });
+            return;
+        }
+        if (comment.length < 2 || comment.length > 1000) {
+            res.status(400).json({ message: "Review text must be between 2 and 1000 characters" });
+            return;
+        }
+
+        const existingReview = await Review.findOne({
+            user: req.user?._id,
+            restaurant: restaurant._id,
+        });
+        if (existingReview) {
+            res.status(409).json({ message: "You have already reviewed this restaurant" });
+            return;
+        }
+
+        const review = await Review.create({
+            user: req.user?._id,
+            restaurant: restaurant._id,
+            rating,
+            comment,
+        });
+        await updateRestaurantRating(restaurant._id);
+
+        await review.populate("user", "name");
+        res.status(201).json(review);
+    } catch (error: any) {
+        if (error?.code === 11000) {
+            res.status(409).json({ message: "You have already reviewed this restaurant" });
+            return;
+        }
+        res.status(400).json({ message: error.message });
+    }
+};
+
+export const updateRestaurantReview = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const rating = Number(req.body.rating);
+        const comment = String(req.body.comment ?? "").trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            res.status(400).json({ message: "Rating must be an integer from 1 to 5" });
+            return;
+        }
+        if (comment.length < 2 || comment.length > 1000) {
+            res.status(400).json({ message: "Review text must be between 2 and 1000 characters" });
+            return;
+        }
+
+        const review = await Review.findOne({
+            user: req.user?._id,
+            restaurant: restaurant._id,
+        });
+        if (!review) {
+            res.status(404).json({ message: "Your review was not found" });
+            return;
+        }
+
+        review.rating = rating;
+        review.comment = comment;
+        await review.save();
+        await updateRestaurantRating(restaurant._id);
+
+        await review.populate("user", "name");
+        res.json(review);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
 
 // Get all restaurants with search and filters
 // GET /api/restaurants

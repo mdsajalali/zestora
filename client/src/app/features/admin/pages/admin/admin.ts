@@ -14,7 +14,8 @@ import {
   Plus,
   Edit,
   Trash2,
-  Eye
+  Eye,
+  Mail
 } from 'lucide-angular';
 import { Router } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
@@ -86,6 +87,13 @@ export interface AdminOwner {
   role: "owner" | "user";
 }
 
+export interface Subscriber {
+  _id: string;
+  email: string;
+  active: boolean;
+  subscribedAt: string;
+}
+
 @Component({
   selector: 'app-admin',
   standalone: true,
@@ -109,8 +117,9 @@ export class Admin implements OnInit {
   readonly Edit = Edit;
   readonly Trash2 = Trash2;
   readonly Eye = Eye;
+  readonly Mail = Mail;
 
-  activeTab = signal<'approvals' | 'restaurants' | 'analytics' | 'cuisines'>('approvals');
+  activeTab = signal<'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'newsletter'>('approvals');
   loading = signal<boolean>(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
@@ -148,6 +157,12 @@ export class Admin implements OnInit {
   coverPreview = signal('');
   galleryPreviews = signal<string[]>([]);
   removedGalleryUrls = signal<string[]>([]);
+  subscribers = signal<Subscriber[]>([]);
+  campaignSubject = signal('');
+  campaignTitle = signal('');
+  campaignMessage = signal('');
+  campaignStatus = signal('');
+  campaignProviderErrors = signal<{ email: string; message: string }[]>([]);
   stats = signal({
     activeDiners: 0,
     partners: 0,
@@ -156,8 +171,9 @@ export class Admin implements OnInit {
   });
 
   pendingCount = computed(() => this.pendingRequests().length);
+  activeSubscriberCount = computed(() => this.subscribers().filter(subscriber => subscriber.active).length);
 
-  switchTab(tab: 'approvals' | 'restaurants' | 'analytics' | 'cuisines'): void {
+  switchTab(tab: 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'newsletter'): void {
     this.activeTab.set(tab);
   }
 
@@ -221,6 +237,7 @@ export class Admin implements OnInit {
         status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
       })));
       this.cuisines.set(Array.isArray(cuisinesResponse.data) ? cuisinesResponse.data : []);
+      this.fetchSubscribers();
     }).catch(error => {
       console.error('Error fetching admin data:', error);
       this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch admin data');
@@ -230,6 +247,50 @@ export class Admin implements OnInit {
   private formatDate(value: string): string {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  }
+
+  fetchSubscribers(): void {
+    this.apiService.GET<Subscriber[]>('/admin/subscribers')
+      .then(response => this.subscribers.set(Array.isArray(response.data) ? response.data : []))
+      .catch(error => {
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to load subscribers');
+      });
+  }
+
+  unsubscribeSubscriber(subscriber: Subscriber): void {
+    this.actionLoading.set(subscriber._id);
+    this.apiService.DELETE<any>(`/admin/subscribers/${subscriber._id}`)
+      .then(() => this.fetchSubscribers())
+      .catch(error => {
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to unsubscribe subscriber');
+      })
+      .finally(() => this.actionLoading.set(null));
+  }
+
+  sendCampaign(): void {
+    const subject = this.campaignSubject().trim();
+    const title = this.campaignTitle().trim();
+    const message = this.campaignMessage().trim();
+    if (subject.length < 3 || title.length < 2 || message.length < 10) {
+      this.campaignStatus.set('Please complete the subject, offer title, and offer message.');
+      return;
+    }
+
+    this.actionLoading.set('campaign');
+    this.campaignStatus.set('');
+    this.campaignProviderErrors.set([]);
+    this.apiService.POST<any>('/admin/newsletter/send', { subject, title, message })
+      .then(response => {
+        this.campaignStatus.set(response.data.message);
+        this.campaignProviderErrors.set(Array.isArray(response.data.providerErrors) ? response.data.providerErrors : []);
+        this.campaignSubject.set('');
+        this.campaignTitle.set('');
+        this.campaignMessage.set('');
+      })
+      .catch(error => {
+        this.campaignStatus.set(error?.response?.data?.message || 'Failed to send campaign');
+      })
+      .finally(() => this.actionLoading.set(null));
   }
 
   approveRequest(id: string): void {

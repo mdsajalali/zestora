@@ -10,6 +10,7 @@ import {
     updateAdminRestaurant,
 } from "../controllers/admin.controller.js";
 import upload from "../config/multer.js";
+import { getSubscribers, sendNewsletterCampaign, unsubscribeSubscriber } from "../controllers/newsletter.controller.js";
 
 const adminRouter = Router();
 
@@ -29,5 +30,8 @@ adminRouter.put("/restaurants/:id", upload.fields([
 ]), updateAdminRestaurant);
 adminRouter.delete("/restaurants/:id", deleteAdminRestaurant);
 adminRouter.get("/stats", getAdminStats);
+adminRouter.get("/subscribers", getSubscribers);
+adminRouter.post("/newsletter/send", sendNewsletterCampaign);
+adminRouter.delete("/subscribers/:id", unsubscribeSubscriber);
 
 export default adminRouter;

@@ -8,6 +8,7 @@ import restaurantRouter from "./routes/restaurant.route.js";
 import bookingRouter from "./routes/booking.route.js";
 import ownerRouter from "./routes/owner.route.js";
 import adminRouter from "./routes/admin.route.js";
+import newsletterRouter from "./routes/newsletter.route.js";
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use("/api/restaurants", restaurantRouter);
 app.use("/api/bookings", bookingRouter);
 app.use("/api/owner", ownerRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/newsletter", newsletterRouter);
 
 // global error handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

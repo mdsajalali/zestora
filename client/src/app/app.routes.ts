@@ -84,6 +84,12 @@ export const routes: Routes = [
         title: 'Zestora | Cookies'
     },
     {
+        path: 'newsletter/unsubscribe/:token',
+        loadComponent: () => import('./features/footer-pages/pages/footer-page/footer-page').then(m => m.FooterPage),
+        data: { page: 'unsubscribe' },
+        title: 'Zestora | Unsubscribe'
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/pages/not-found/not-found').then(m => m.NotFound),
         title: 'Zestora | Page Not Found'

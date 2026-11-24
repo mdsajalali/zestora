@@ -7,6 +7,20 @@
     (authenticated)="partnerModalOpen.set(false)"
   />
   @switch (page()) {
+    @case ('unsubscribe') {
+      <section class="max-w-xl mx-auto px-4 py-20 sm:py-24 text-center space-y-4">
+        <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Culinary Inner Circle</span>
+        <h1 class="font-display text-4xl text-primary">Unsubscribe</h1>
+        @if (unsubscribeLoading()) {
+          <p class="text-sm text-on-primary-container">Updating your subscription...</p>
+        } @else {
+          <p class="text-sm text-on-primary-container">{{ unsubscribeMessage() }}</p>
+        }
+        <a routerLink="/restaurants" class="inline-flex rounded-lg bg-primary text-on-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-secondary hover:text-on-secondary transition-soft">
+          Continue to Zestora
+        </a>
+      </section>
+    }
     @case ('about') {
       <section class="border-b border-outline-variant/20">
         <div class="max-w-7xl mx-auto px-4 2xl:px-0 py-16 sm:py-20 lg:py-24">

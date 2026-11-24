@@ -2,13 +2,16 @@
   class="bg-primary-container text-on-primary py-20 sm:py-24 2xl:px-0 px-4 w-full border-b border-outline-variant/20"
   aria-label="Newsletter Subscription"
 >
-  <div class="max-w-4xl mx-auto text-center space-y-3 sm:space-y-4">
-    <h2 class="font-display text-3xl sm:text-4xl tracking-tight font-normal text-on-primary">
-      Join the Culinary Inner Circle
+  <div class="max-w-4xl mx-auto text-center space-y-5">
+    <span class="inline-flex items-center rounded-full border border-on-primary/20 px-3 py-1 text-[10px] font-semibold tracking-widest uppercase text-secondary-container">
+      Members-only dining updates
+    </span>
+    <h2 class="font-display text-3xl sm:text-5xl tracking-tight font-normal text-on-primary">
+      Join the Culinary<br class="hidden sm:block" /> Inner Circle
     </h2>
 
-    <p class="text-on-primary-container text-sm sm:text-base max-w-md mx-auto leading-relaxed">
-      Subscribe to receive first access to new openings and seasonal tasting menus.
+    <p class="text-on-primary-container text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+      Receive first access to new restaurant openings, seasonal tasting menus, exclusive dining offers, and curated Zestora experiences.
     </p>
 
     <form
@@ -28,10 +31,21 @@
 
       <button
         type="submit"
-        class="w-full sm:w-auto h-12 rounded-md bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary peer-focus:bg-secondary peer-focus:text-on-secondary active:scale-[0.98] px-8 text-xs tracking-widest font-semibold uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center border border-transparent"
+        [disabled]="loading()"
+        class="w-full sm:w-auto h-12 rounded-md bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary active:scale-[0.98] px-8 text-xs tracking-widest font-semibold uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center border border-transparent disabled:cursor-not-allowed disabled:opacity-70"
       >
-        Subscribe
+        {{ loading() ? 'Joining...' : 'Subscribe' }}
       </button>
     </form>
+
+    @if (message()) {
+      <p [class.text-secondary-container]="!error()" [class.text-error-container]="error()" class="text-xs sm:text-sm font-medium">
+        {{ message() }}
+      </p>
+    }
+
+    <p class="text-[11px] text-on-primary-container">
+      By subscribing, you agree to receive Zestora dining updates. Unsubscribe anytime.
+    </p>
   </div>
 </section>

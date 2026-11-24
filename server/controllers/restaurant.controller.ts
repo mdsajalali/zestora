@@ -221,6 +221,24 @@ export const getCuisineCounts = async (
     }
 };
 
+export const getPartnerRestaurants = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    try {
+        const partners = await Restaurant.find({
+            status: "approved",
+        })
+            .select("name image cuisine location owner")
+            .populate("owner", "name")
+            .sort({ createdAt: -1 })
+            .limit(12);
+        res.json(partners);
+    } catch (error: any) {
+        res.status(500).json({ message: "Server error" });
+    }
+};
+
 // Get signal restaurant by slug
 // GET /api/restaurants/:slug
 export const getRestaurantBySlug = async (

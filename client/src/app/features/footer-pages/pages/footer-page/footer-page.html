@@ -1,4 +1,11 @@
 <main class="bg-surface text-on-surface min-h-[70vh]">
+  <app-auth-modal
+    [isOpen]="partnerModalOpen()"
+    initialMode="signup"
+    [forceOwner]="true"
+    (close)="partnerModalOpen.set(false)"
+    (authenticated)="partnerModalOpen.set(false)"
+  />
   @switch (page()) {
     @case ('about') {
       <section class="border-b border-outline-variant/20">
@@ -56,9 +63,9 @@
             <p class="text-base sm:text-lg leading-8 text-on-primary-container">
               Showcase your restaurant to guests actively searching for exceptional dining and manage reservations in one place.
             </p>
-            <a href="mailto:partners@zestora.com" class="inline-flex rounded-lg bg-primary text-on-primary px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-secondary hover:text-on-secondary transition-soft">
+            <button type="button" (click)="openPartnerRegistration()" class="inline-flex rounded-lg bg-primary text-on-primary px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer">
               Become a Partner
-            </a>
+            </button>
           </div>
         </div>
       </section>
@@ -68,20 +75,30 @@
           <p class="text-[11px] font-semibold tracking-widest text-secondary uppercase">Trusted dining partners</p>
         </div>
         <div class="partner-marquee group">
-          <div class="partner-track">
-            @for (partner of partners; track partner.name) {
-              <div class="partner-card" aria-label="{{ partner.name }}">
-                <span class="partner-mark">{{ partner.mark }}</span>
-                <span>{{ partner.name }}</span>
-              </div>
-            }
-            @for (partner of partners; track partner.name + '-repeat') {
-              <div class="partner-card" aria-hidden="true">
-                <span class="partner-mark">{{ partner.mark }}</span>
-                <span>{{ partner.name }}</span>
-              </div>
-            }
-          </div>
+          @if (partners().length > 0) {
+            <div class="partner-track">
+              @for (partner of partners(); track partner.name) {
+                <div class="partner-card" aria-label="{{ partner.name }}">
+                  <img [src]="partner.image" [alt]="partner.name" class="partner-image" />
+                  <div class="partner-info">
+                    <span class="partner-name">{{ partner.name }}</span>
+                    <span class="partner-cuisine">{{ partner.cuisine }}</span>
+                  </div>
+                </div>
+              }
+              @for (partner of partners(); track partner.name + '-repeat') {
+                <div class="partner-card" aria-hidden="true">
+                  <img [src]="partner.image" [alt]="partner.name" class="partner-image" />
+                  <div class="partner-info">
+                    <span class="partner-name">{{ partner.name }}</span>
+                    <span class="partner-cuisine">{{ partner.cuisine }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="text-center text-xs text-on-primary-container">No approved partners available yet.</p>
+          }
         </div>
       </section>
 

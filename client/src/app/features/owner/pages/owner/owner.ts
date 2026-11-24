@@ -91,7 +91,6 @@ export class Owner implements OnInit {
     coverImage: '',
     openingHours: 'Available for reservations',
     phone: '',
-    website: '',
   });
 
   timeSlots = signal<string[]>([
@@ -142,7 +141,6 @@ export class Owner implements OnInit {
           coverImage: restaurant.image || '',
           openingHours: restaurant.openingHours ?? 'Available for reservations',
           phone: restaurant.phone ?? '',
-          website: restaurant.website ?? '',
         });
         this.selectedSlots.set(restaurant.availableSlots ?? []);
         const existingGallery = Array.isArray(restaurant.galleryImages)
@@ -332,7 +330,6 @@ export class Owner implements OnInit {
       : info.openingHours;
     formData.append('openingHours', openingHours);
     formData.append('phone', info.phone);
-    formData.append('website', info.website);
     if (this.removeCoverImage()) formData.append('removeCover', 'true');
     if (this.removedGalleryUrls().length) {
       formData.append('removeGallery', JSON.stringify(this.removedGalleryUrls()));

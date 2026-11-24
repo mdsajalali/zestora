@@ -71,7 +71,6 @@ export const createOwnerRestaurant = async (
             totalSeats,
             openingHours,
             phone,
-            website,
         } = req.body;
 
         console.log("Received restaurant data:", req.body);
@@ -153,7 +152,6 @@ export const createOwnerRestaurant = async (
             status: "pending",
             openingHours: openingHours?.trim() || "Available for reservations",
             phone: phone?.trim() || "",
-            website: website?.trim() || "",
         });
 
         console.log("Restaurant created:", restaurant);
@@ -199,7 +197,6 @@ export const updateOwnerRestaurant = async (
             totalSeats,
             openingHours,
             phone,
-            website,
             removeCover,
             removeGallery,
         } = req.body;
@@ -214,7 +211,6 @@ export const updateOwnerRestaurant = async (
         if (totalSeats) restaurant.totalSeats = Number(totalSeats);
         if (openingHours) restaurant.openingHours = openingHours.trim();
         if (phone) restaurant.phone = phone.trim();
-        if (website) restaurant.website = website.trim();
 
         if (tags) {
             restaurant.tags =

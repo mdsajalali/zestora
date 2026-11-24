@@ -329,6 +329,7 @@
                       type="text"
                       [(ngModel)]="restaurantInfo().name"
                       name="name"
+                      placeholder="Enter restaurant name"
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
@@ -343,6 +344,7 @@
                       type="text"
                       [(ngModel)]="restaurantInfo().cuisine"
                       name="cuisine"
+                      placeholder="e.g. Italian, Japanese, Mediterranean"
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
@@ -358,6 +360,7 @@
                     [(ngModel)]="restaurantInfo().description"
                     name="description"
                     rows="3"
+                    placeholder="Describe your restaurant, atmosphere, and specialties"
                     class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary resize-none"
                   ></textarea>
                 </div>
@@ -371,11 +374,28 @@
                   <div
                     class="border border-outline-variant/30 rounded-xl p-6 bg-surface-container-low flex flex-col sm:flex-row items-center gap-6"
                   >
-                    <img
-                      [src]="restaurantInfo().coverImage"
-                      alt="Cover Preview"
-                      class="w-36 h-20 rounded-lg object-cover border border-outline-variant/20 shadow-sm"
-                    />
+                    @if (restaurantInfo().coverImage) {
+                      <div class="relative group w-36 h-20 shrink-0">
+                        <img
+                          [src]="restaurantInfo().coverImage"
+                          alt="Cover Preview"
+                          class="w-full h-full rounded-lg object-cover border border-outline-variant/20 shadow-sm"
+                        />
+                        <button
+                          type="button"
+                          (click)="removeCover()"
+                          class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center shadow-md cursor-pointer"
+                          [attr.aria-label]="'Remove cover image'"
+                        >
+                          <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
+                        </button>
+                      </div>
+                    } @else {
+                      <div
+                        class="w-36 h-20 rounded-lg border border-outline-variant/20 bg-surface-container-highest animate-pulse shrink-0"
+                        aria-label="No cover image uploaded"
+                      ></div>
+                    }
                     <div class="space-y-3 w-full sm:w-auto text-center sm:text-left">
                       <p class="text-xs text-on-primary-container">
                         Upload a high-resolution banner photo for your restaurant page. Supports
@@ -397,6 +417,53 @@
                   </div>
                 </div>
 
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  >
+                    RESTAURANT GALLERY
+                  </label>
+                  <div class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-4">
+                    @if (galleryPreviews().length > 0) {
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        @for (item of galleryItems(); track item.preview; let index = $index) {
+                          <div class="relative group">
+                            <img
+                              [src]="item.preview"
+                              alt="Restaurant gallery preview"
+                              class="w-full h-24 rounded-lg object-cover border border-outline-variant/20"
+                            />
+                            <button
+                              type="button"
+                              (click)="removeGalleryItem(index)"
+                              class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center shadow-md cursor-pointer"
+                              [attr.aria-label]="'Remove gallery image'"
+                            >
+                              <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    }
+                    <label
+                      class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
+                    >
+                      <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
+                      <span>UPLOAD GALLERY IMAGES</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        class="hidden"
+                        (change)="onGalleryImagesSelected($event)"
+                      />
+                    </label>
+                    <p class="text-[11px] text-on-primary-container">
+                      Select up to 8 JPG, PNG, or WEBP images. Gallery images are saved with the restaurant.
+                    </p>
+                  </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                   <div class="space-y-2">
                     <label
@@ -409,9 +476,10 @@
                       name="priceRange"
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
                     >
-                      <option value="$$">$$ (Moderate)</option>
-                      <option value="$$$">$$$ (Upscale)</option>
-                      <option value="$$$$">$$$$ (Fine Dining)</option>
+                      <option value="$">$ 1 — Budget Friendly</option>
+                      <option value="$$">$$ 2 — Moderate</option>
+                      <option value="$$$">$$$ 3 — Upscale</option>
+                      <option value="$$$$">$$$$ 4 — Fine Dining</option>
                     </select>
                   </div>
 
@@ -425,6 +493,7 @@
                       type="text"
                       [(ngModel)]="restaurantInfo().city"
                       name="city"
+                      placeholder="Enter city or location"
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
@@ -439,6 +508,8 @@
                       type="number"
                       [(ngModel)]="restaurantInfo().capacity"
                       name="capacity"
+                      min="1"
+                      placeholder="e.g. 80"
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
@@ -455,6 +526,7 @@
                       type="text"
                       [(ngModel)]="restaurantInfo().address"
                       name="address"
+                      placeholder="Enter full street address"
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
@@ -469,6 +541,66 @@
                       type="text"
                       [(ngModel)]="restaurantInfo().chef"
                       name="chef"
+                      placeholder="Enter executive chef name"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      OPENING HOURS
+                    </label>
+                    <div class="flex items-center gap-2">
+                      <input
+                        type="time"
+                        [ngModel]="openingStart()"
+                        (ngModelChange)="openingStart.set($event)"
+                        name="openingStart"
+                        aria-label="Opening start time"
+                        class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-3 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                      />
+                      <span class="text-xs text-on-primary-container">to</span>
+                      <input
+                        type="time"
+                        [ngModel]="openingEnd()"
+                        (ngModelChange)="openingEnd.set($event)"
+                        name="openingEnd"
+                        aria-label="Opening end time"
+                        class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-3 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      PHONE
+                    </label>
+                    <input
+                      type="tel"
+                      [(ngModel)]="restaurantInfo().phone"
+                      name="phone"
+                      placeholder="+880..."
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                    >
+                      WEBSITE
+                    </label>
+                    <input
+                      type="url"
+                      [(ngModel)]="restaurantInfo().website"
+                      name="website"
+                      placeholder="https://..."
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
@@ -478,14 +610,43 @@
                   <label
                     class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                   >
-                    TAGS (COMMA SEPARATED)
+                    TAGS
                   </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="restaurantInfo().tags"
-                    name="tags"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  />
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      [ngModel]="tagInput()"
+                      (ngModelChange)="tagInput.set($event)"
+                      name="tagInput"
+                      placeholder="Add a tag, e.g. Romantic"
+                      (keydown.enter)="$event.preventDefault(); addTag()"
+                      class="flex-1 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    />
+                    <button
+                      type="button"
+                      (click)="addTag()"
+                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary cursor-pointer"
+                    >
+                      Add Tag
+                    </button>
+                  </div>
+                  @if (getTags().length > 0) {
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      @for (tag of getTags(); track tag) {
+                        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary">
+                          {{ tag }}
+                          <button
+                            type="button"
+                            (click)="removeTag(tag)"
+                            class="text-error hover:opacity-70 cursor-pointer"
+                            [attr.aria-label]="'Remove ' + tag"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      }
+                    </div>
+                  }
                 </div>
 
                 <div class="space-y-2">
@@ -494,6 +655,7 @@
                   >
                     AVAILABLE SLOTS
                   </label>
+                  <p class="text-xs text-error">Add custom slot</p>
                   <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
                     @for (slot of timeSlots(); track slot) {
                       <button
@@ -509,6 +671,41 @@
                       </button>
                     }
                   </div>
+                  <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                    <input
+                      type="time"
+                      [ngModel]="customSlotInput()"
+                      (ngModelChange)="customSlotInput.set($event)"
+                      name="customSlot"
+                      class="flex-1 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                    />
+                    <button
+                      type="button"
+                      (click)="addCustomSlot()"
+                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary cursor-pointer"
+                    >
+                      Add Custom Slot
+                    </button>
+                  </div>
+                  @if (selectedSlots().length > 0) {
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      @for (slot of selectedSlots(); track slot) {
+                        @if (!timeSlots().includes(slot)) {
+                          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary">
+                            {{ slot }}
+                            <button
+                              type="button"
+                              (click)="removeCustomSlot(slot)"
+                              class="text-error hover:opacity-70 cursor-pointer"
+                              [attr.aria-label]="'Remove slot ' + slot"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        }
+                      }
+                    </div>
+                  }
                 </div>
 
                 <button

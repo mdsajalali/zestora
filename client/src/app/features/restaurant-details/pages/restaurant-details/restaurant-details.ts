@@ -32,6 +32,7 @@ export interface IRestaurantDetails {
   slug: string;
   title: string;
   cuisine: string;
+  tags: string[];
   rating: number;
   reviewsCount: number;
   priceRange: string;
@@ -40,6 +41,9 @@ export interface IRestaurantDetails {
   openingHours: string;
   about: string;
   address: string;
+  phone: string;
+  website: string;
+  galleryImages: string[];
   availableTimes: string[];
   reviews: Review[];
 }
@@ -145,6 +149,7 @@ export class RestaurantDetails {
       slug: source.slug ?? routeSlug,
       title: source.name ?? source.title ?? 'Restaurant',
       cuisine: source.cuisine ?? 'Dining',
+      tags: Array.isArray(source.tags) ? source.tags : [],
       rating: Number(source.rating ?? 0),
       reviewsCount: Number(source.reviewCount ?? source.reviewsCount ?? 0),
       priceRange: source.priceRange ?? '$$',
@@ -153,6 +158,9 @@ export class RestaurantDetails {
       openingHours: source.openingHours ?? 'Available for reservations',
       about: source.description ?? source.about ?? 'A memorable dining experience.',
       address: source.address ?? source.location ?? '',
+      phone: source.phone ?? '',
+      website: source.website ?? '',
+      galleryImages: Array.isArray(source.galleryImages) ? source.galleryImages : [],
       availableTimes: source.availableSlots ?? [],
       reviews: Array.isArray(source.reviews) ? source.reviews : [],
     };

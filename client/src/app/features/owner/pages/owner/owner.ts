@@ -32,6 +32,12 @@ export interface OwnerReview {
   date: string;
 }
 
+interface GalleryItem {
+  preview: string;
+  file?: File;
+  existingUrl?: string;
+}
+
 @Component({
   selector: 'app-owner',
   standalone: true,
@@ -56,6 +62,15 @@ export class Owner implements OnInit {
   loading = signal<boolean>(true);
   ownerRestaurant = signal<any>(null);
   selectedImage: File | null = null;
+  removeCoverImage = signal<boolean>(false);
+  selectedGalleryImages: File[] = [];
+  galleryPreviews = signal<string[]>([]);
+  galleryItems = signal<GalleryItem[]>([]);
+  removedGalleryUrls = signal<string[]>([]);
+  openingStart = signal<string>('09:00');
+  openingEnd = signal<string>('21:00');
+  tagInput = signal<string>('');
+  customSlotInput = signal<string>('');
   saving = signal<boolean>(false);
   saveMessage = signal<string>('');
   saveError = signal<string>('');
@@ -74,6 +89,9 @@ export class Owner implements OnInit {
     chef: '',
     tags: '',
     coverImage: '',
+    openingHours: 'Available for reservations',
+    phone: '',
+    website: '',
   });
 
   timeSlots = signal<string[]>([
@@ -121,9 +139,23 @@ export class Owner implements OnInit {
           address: restaurant.address ?? '',
           chef: restaurant.chef ?? '',
           tags: (restaurant.tags ?? []).join(', '),
-          coverImage: restaurant.image || '/restaurant_1.png',
+          coverImage: restaurant.image || '',
+          openingHours: restaurant.openingHours ?? 'Available for reservations',
+          phone: restaurant.phone ?? '',
+          website: restaurant.website ?? '',
         });
         this.selectedSlots.set(restaurant.availableSlots ?? []);
+        const existingGallery = Array.isArray(restaurant.galleryImages)
+          ? restaurant.galleryImages
+          : [];
+        this.galleryItems.set(existingGallery.map((url: string) => ({
+          preview: url,
+          existingUrl: url,
+        })));
+        this.galleryPreviews.set(existingGallery);
+        this.selectedGalleryImages = [];
+        this.removedGalleryUrls.set([]);
+        this.setOpeningHours(restaurant.openingHours);
 
         if (restaurant.status === 'approved') {
           this.fetchOwnerBookings();
@@ -182,6 +214,22 @@ export class Owner implements OnInit {
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
   }
 
+  private setOpeningHours(value: string): void {
+    const match = String(value ?? '').match(/(\d{1,2}:\d{2})\s*(AM|PM)?\s*[-–]\s*(\d{1,2}:\d{2})\s*(AM|PM)?/i);
+    if (!match) return;
+    const to24Hour = (time: string, period?: string): string => {
+      let [hours, minutes] = time.split(':').map(Number);
+      if (period) {
+        const normalized = period.toUpperCase();
+        if (normalized === 'PM' && hours !== 12) hours += 12;
+        if (normalized === 'AM' && hours === 12) hours = 0;
+      }
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    };
+    this.openingStart.set(to24Hour(match[1], match[2]));
+    this.openingEnd.set(to24Hour(match[3], match[4]));
+  }
+
   switchTab(tab: 'bookings' | 'profile' | 'reviews'): void {
     this.activeTab.set(tab);
   }
@@ -193,6 +241,54 @@ export class Owner implements OnInit {
     } else {
       this.selectedSlots.set([...current, slot]);
     }
+  }
+
+  getTags(): string[] {
+    return this.restaurantInfo().tags
+      .split(',')
+      .map(tag => tag.trim())
+      .filter((tag, index, tags) => !!tag && tags.indexOf(tag) === index);
+  }
+
+  addTag(): void {
+    const tag = this.tagInput().trim();
+    if (!tag) return;
+    const tags = this.getTags();
+    if (!tags.some(existing => existing.toLowerCase() === tag.toLowerCase())) {
+      this.restaurantInfo.update(info => ({
+        ...info,
+        tags: [...tags, tag].join(', '),
+      }));
+    }
+    this.tagInput.set('');
+  }
+
+  removeTag(tagToRemove: string): void {
+    this.restaurantInfo.update(info => ({
+      ...info,
+      tags: this.getTags().filter(tag => tag !== tagToRemove).join(', '),
+    }));
+  }
+
+  addCustomSlot(): void {
+    const slot = this.customSlotInput().trim();
+    if (!slot) return;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot)) {
+      this.saveError.set('Enter a valid 24-hour slot, for example 22:30.');
+      return;
+    }
+    if (!this.timeSlots().includes(slot)) {
+      this.timeSlots.set([...this.timeSlots(), slot].sort());
+    }
+    this.selectedSlots.set([...this.selectedSlots(), slot].sort());
+    this.selectedSlots.set([...new Set(this.selectedSlots())]);
+    this.customSlotInput.set('');
+    this.saveError.set('');
+  }
+
+  removeCustomSlot(slot: string): void {
+    this.timeSlots.set(this.timeSlots().filter(item => item !== slot));
+    this.selectedSlots.set(this.selectedSlots().filter(item => item !== slot));
   }
 
   updateReservationStatus(id: string, status: 'COMPLETED' | 'CANCELLED'): void {
@@ -231,7 +327,20 @@ export class Owner implements OnInit {
     formData.append('tags', info.tags);
     formData.append('availableSlots', this.selectedSlots().join(','));
     formData.append('totalSeats', String(info.capacity));
+    const openingHours = this.openingStart() && this.openingEnd()
+      ? `${this.openingStart()} - ${this.openingEnd()}`
+      : info.openingHours;
+    formData.append('openingHours', openingHours);
+    formData.append('phone', info.phone);
+    formData.append('website', info.website);
+    if (this.removeCoverImage()) formData.append('removeCover', 'true');
+    if (this.removedGalleryUrls().length) {
+      formData.append('removeGallery', JSON.stringify(this.removedGalleryUrls()));
+    }
     if (this.selectedImage) formData.append('image', this.selectedImage);
+    for (const galleryImage of this.selectedGalleryImages) {
+      formData.append('galleryImages', galleryImage);
+    }
 
     this.saving.set(true);
     this.saveMessage.set('');
@@ -263,6 +372,7 @@ export class Owner implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
     this.selectedImage = file;
+    this.removeCoverImage.set(false);
     const reader = new FileReader();
     reader.onload = () => {
       this.restaurantInfo.update(info => ({
@@ -271,5 +381,47 @@ export class Owner implements OnInit {
       }));
     };
     reader.readAsDataURL(file);
+  }
+
+  removeCover(): void {
+    this.selectedImage = null;
+    this.removeCoverImage.set(true);
+    this.restaurantInfo.update(info => ({
+      ...info,
+      coverImage: '',
+    }));
+  }
+
+  onGalleryImagesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    const available = 8 - this.galleryItems().length;
+    const newFiles = files.slice(0, Math.max(0, available));
+    this.selectedGalleryImages = [...this.selectedGalleryImages, ...newFiles].slice(0, 8);
+    for (const file of files) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (!newFiles.includes(file)) return;
+        const preview = String(reader.result);
+        this.galleryItems.update(items => [
+          ...items,
+          { preview, file },
+        ]);
+        this.galleryPreviews.set(this.galleryItems().map(item => item.preview));
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeGalleryItem(index: number): void {
+    const item = this.galleryItems()[index];
+    if (!item) return;
+    if (item.existingUrl) {
+      this.removedGalleryUrls.update(urls => [...urls, item.existingUrl as string]);
+    } else if (item.file) {
+      this.selectedGalleryImages = this.selectedGalleryImages.filter(file => file !== item.file);
+    }
+    this.galleryItems.update(items => items.filter((_, itemIndex) => itemIndex !== index));
+    this.galleryPreviews.set(this.galleryItems().map(current => current.preview));
   }
 }

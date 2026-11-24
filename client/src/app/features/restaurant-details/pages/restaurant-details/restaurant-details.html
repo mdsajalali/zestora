@@ -112,12 +112,17 @@
                 class="inline-flex items-center gap-1.5 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-sm w-fit"
               >
                 <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
-                <span>Add Review</span>
+                <span>{{ isEditingReview() ? 'Edit Your Review' : 'Add Review' }}</span>
               </button>
             </div>
 
             <div class="space-y-6 pt-2">
-              @for (review of item.reviews; track review.id) {
+              @if (loadingReviews()) {
+                <p class="text-xs text-on-primary-container italic py-4">
+                  Loading reviews...
+                </p>
+              }
+              @for (review of getVisibleReviews(item.reviews); track review.id) {
                 <div
                   class="p-5 rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm space-y-3 relative group"
                 >
@@ -140,14 +145,15 @@
                           ></lucide-icon>
                         }
                       </div>
-
-                      <button
-                        (click)="removeReview(review.id)"
-                        class="text-error hover:bg-error-container p-1.5 rounded-md transition-soft cursor-pointer"
-                        title="Remove review"
-                      >
-                        <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
-                      </button>
+                      @if (isOwnReview(review)) {
+                        <button
+                          type="button"
+                          (click)="openEditReview(review)"
+                          class="text-primary hover:bg-surface-container-low px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      }
                     </div>
                   </div>
 
@@ -159,6 +165,27 @@
                 <p class="text-xs text-on-primary-container italic py-4">
                   No reviews available yet. Be the first to add one!
                 </p>
+              }
+              @if (item.reviews.length > 5) {
+                <div class="flex justify-center pt-2">
+                  @if (visibleReviewCount() < item.reviews.length) {
+                    <button
+                      type="button"
+                      (click)="showMoreReviews()"
+                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
+                    >
+                      See more
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="showLessReviews()"
+                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
+                    >
+                      See less
+                    </button>
+                  }
+                </div>
               }
             </div>
           </div>
@@ -284,7 +311,9 @@
           class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-2xl z-10 space-y-6 animate-scaleIn"
         >
           <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
-            <h3 class="font-display text-xl font-normal text-primary">Leave a Review</h3>
+            <h3 class="font-display text-xl font-normal text-primary">
+              {{ isEditingReview() ? 'Edit Your Review' : 'Leave a Review' }}
+            </h3>
             <button
               type="button"
               (click)="toggleReviewModal()"
@@ -303,9 +332,10 @@
               <input
                 type="text"
                 [ngModel]="newReviewAuthor()"
-                (ngModelChange)="newReviewAuthor.set($event)"
-                placeholder="e.g. John Doe"
-                class="w-full bg-surface-container-low border border-outline-variant/30 text-xs p-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary text-on-surface"
+                readonly
+                disabled
+                tabindex="-1"
+                class="w-full bg-surface-container-low border border-outline-variant/30 text-xs p-3 rounded-lg text-on-surface opacity-70 cursor-not-allowed select-none"
               />
             </div>
 
@@ -349,6 +379,9 @@
           </div>
 
           <div class="pt-4 border-t border-outline-variant/20 flex items-center justify-end gap-3">
+            @if (reviewError()) {
+              <p class="mr-auto text-xs text-error">{{ reviewError() }}</p>
+            }
             <button
               type="button"
               (click)="toggleReviewModal()"
@@ -359,9 +392,14 @@
             <button
               type="button"
               (click)="addReview()"
+              [disabled]="submittingReview()"
               class="px-6 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer shadow-md"
             >
-              Submit Review
+              {{
+                submittingReview()
+                  ? (isEditingReview() ? 'Updating...' : 'Submitting...')
+                  : (isEditingReview() ? 'Update Review' : 'Submit Review')
+              }}
             </button>
           </div>
         </div>

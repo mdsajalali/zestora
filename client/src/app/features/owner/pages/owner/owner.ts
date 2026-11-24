@@ -9,7 +9,8 @@ import {
   Clock,
   Upload,
   Check,
-  X
+  X,
+  Star
 } from 'lucide-angular';
 import { Router } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
@@ -21,6 +22,14 @@ export interface Reservation {
   time: string;
   date: string;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+}
+
+export interface OwnerReview {
+  id: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  date: string;
 }
 
 @Component({
@@ -41,14 +50,17 @@ export class Owner implements OnInit {
   readonly Upload = Upload;
   readonly Check = Check;
   readonly X = X;
+  readonly Star = Star;
 
-  activeTab = signal<'bookings' | 'profile'>('bookings');
+  activeTab = signal<'bookings' | 'profile' | 'reviews'>('bookings');
   loading = signal<boolean>(true);
   ownerRestaurant = signal<any>(null);
   selectedImage: File | null = null;
   saving = signal<boolean>(false);
   saveMessage = signal<string>('');
   saveError = signal<string>('');
+  reviews = signal<OwnerReview[]>([]);
+  loadingReviews = signal<boolean>(false);
 
   restaurantInfo = signal({
     name: '',
@@ -113,7 +125,10 @@ export class Owner implements OnInit {
         });
         this.selectedSlots.set(restaurant.availableSlots ?? []);
 
-        if (restaurant.status === 'approved') this.fetchOwnerBookings();
+        if (restaurant.status === 'approved') {
+          this.fetchOwnerBookings();
+          this.fetchOwnerReviews();
+        }
       })
       .catch(error => {
         console.error('Error fetching owner restaurant:', error);
@@ -142,12 +157,32 @@ export class Owner implements OnInit {
       .catch(error => console.error('Error fetching owner bookings:', error));
   }
 
+  private fetchOwnerReviews(): void {
+    this.loadingReviews.set(true);
+    this.apiService.GET<any[]>('/owner/reviews')
+      .then(response => {
+        const list = Array.isArray(response.data) ? response.data : [];
+        this.reviews.set(list.map(review => ({
+          id: review._id,
+          reviewerName: review.user?.name ?? 'Guest',
+          rating: Number(review.rating),
+          comment: review.comment,
+          date: this.formatDate(review.createdAt),
+        })));
+      })
+      .catch(error => {
+        console.error('Error fetching owner reviews:', error);
+        this.saveError.set(error?.response?.data?.message || 'Failed to load reviews');
+      })
+      .finally(() => this.loadingReviews.set(false));
+  }
+
   private formatDate(value: string): string {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
   }
 
-  switchTab(tab: 'bookings' | 'profile'): void {
+  switchTab(tab: 'bookings' | 'profile' | 'reviews'): void {
     this.activeTab.set(tab);
   }
 

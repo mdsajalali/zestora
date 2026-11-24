@@ -15,13 +15,13 @@ import {
   Users,
   Calendar,
   Plus,
-  Trash2,
   X,
 } from 'lucide-angular';
 
 export interface Review {
   id: string;
   author: string;
+  userId: string;
   date: string;
   rating: number;
   comment: string;
@@ -70,7 +70,6 @@ export class RestaurantDetails {
   readonly Users = Users;
   readonly Calendar = Calendar;
   readonly Plus = Plus;
-  readonly Trash2 = Trash2;
   readonly X = X;
 
   partySize = signal<string>('2 Guests');
@@ -79,6 +78,12 @@ export class RestaurantDetails {
   slotsAvailability = signal<AvailabilitySlot[]>([]);
   loading = signal<boolean>(true);
   loadingSlots = signal<boolean>(false);
+  loadingReviews = signal<boolean>(false);
+  submittingReview = signal<boolean>(false);
+  reviewError = signal<string>('');
+  currentUserId = signal<string>('');
+  visibleReviewCount = signal<number>(5);
+  isEditingReview = signal<boolean>(false);
   errorMessage = signal<string>('');
   reservationMessage = signal<string>('');
   reservationError = signal<string>('');
@@ -105,6 +110,9 @@ export class RestaurantDetails {
       const slug = params.get('slug');
       if (slug) this.fetchRestaurant(slug);
     });
+    if (localStorage.getItem('accessToken')) {
+      this.fetchCurrentUser();
+    }
   }
 
   private fetchRestaurant(slug: string): void {
@@ -152,7 +160,52 @@ export class RestaurantDetails {
     this.restaurant.set(mapped);
     this.selectedTime.set(mapped.availableTimes[0] ?? '');
     this.loading.set(false);
+    this.fetchReviews();
     this.fetchAvailability();
+  }
+
+  private fetchReviews(): void {
+    const current = this.restaurant();
+    if (!current?.slug) return;
+
+    this.loadingReviews.set(true);
+    this.apiService.GET<any[]>(`/restaurants/${encodeURIComponent(current.slug)}/reviews`)
+      .then(response => {
+        const reviews = (response.data ?? []).map(review => ({
+          id: review._id,
+          author: review.user?.name ?? 'Guest',
+          userId: String(review.user?._id ?? ''),
+          date: this.formatReviewDate(review.createdAt),
+          rating: Number(review.rating),
+          comment: review.comment,
+        }));
+        const averageRating = reviews.length
+          ? Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10
+          : 0;
+        this.restaurant.update(curr => curr ? {
+          ...curr,
+          reviews,
+          reviewsCount: reviews.length,
+          rating: averageRating,
+        } : curr);
+        this.visibleReviewCount.set(5);
+        this.fetchCurrentUser();
+      })
+      .catch(error => {
+        console.error('Error fetching reviews:', error);
+      })
+      .finally(() => this.loadingReviews.set(false));
+  }
+
+  private formatReviewDate(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? 'Recently'
+      : date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
   }
 
   private fetchAvailability(): void {
@@ -189,6 +242,31 @@ export class RestaurantDetails {
 
   onAuthenticated(): void {
     this.isAuthModalOpen.set(false);
+    this.fetchCurrentUser();
+  }
+
+  getVisibleReviews(reviews: Review[]): Review[] {
+    return reviews.slice(0, this.visibleReviewCount());
+  }
+
+  showMoreReviews(): void {
+    this.visibleReviewCount.update(count => count + 5);
+  }
+
+  showLessReviews(): void {
+    this.visibleReviewCount.set(5);
+  }
+
+  isOwnReview(review: Review): boolean {
+    return !!this.currentUserId() && review.userId === this.currentUserId();
+  }
+
+  openEditReview(review: Review): void {
+    this.isEditingReview.set(true);
+    this.newReviewRating.set(review.rating);
+    this.newReviewComment.set(review.comment);
+    this.reviewError.set('');
+    this.isReviewModalOpen.set(true);
   }
 
   isSlotAvailable(time: string): boolean {
@@ -206,38 +284,76 @@ export class RestaurantDetails {
   }
 
   toggleReviewModal(): void {
-    this.isReviewModalOpen.update((val) => !val);
+    if (!localStorage.getItem('accessToken')) {
+      this.isAuthModalOpen.set(true);
+      return;
+    }
+    this.reviewError.set('');
+    if (!this.isReviewModalOpen()) {
+      const ownReview = this.restaurant()?.reviews.find(
+        review => this.isOwnReview(review),
+      );
+      if (ownReview) {
+        this.openEditReview(ownReview);
+      } else {
+        this.isEditingReview.set(false);
+        this.newReviewRating.set(5);
+        this.newReviewComment.set('');
+        this.isReviewModalOpen.set(true);
+      }
+    } else {
+      this.isReviewModalOpen.set(false);
+      this.isEditingReview.set(false);
+    }
+    this.fetchCurrentUser();
+  }
+
+  private fetchCurrentUser(): void {
+    this.apiService.GET<any>('/auth/me')
+      .then(response => {
+        const user = response.data?.data ?? response.data;
+        if (user?.name) this.newReviewAuthor.set(user.name);
+        if (user?._id) {
+          const userId = String(user._id);
+          this.currentUserId.set(userId);
+          const ownReview = this.restaurant()?.reviews.find(review => review.userId === userId);
+          this.isEditingReview.set(!!ownReview);
+        }
+      })
+      .catch(error => console.error('Error fetching review author:', error));
   }
 
   addReview(): void {
-    if (!this.newReviewComment().trim() || !this.newReviewAuthor().trim()) return;
+    const comment = this.newReviewComment().trim();
+    const current = this.restaurant();
+    if (!current) return;
+    if (comment.length < 2) {
+      this.reviewError.set('Please write at least 2 characters.');
+      return;
+    }
 
-    const newRev: Review = {
-      id: Date.now().toString(),
-      author: this.newReviewAuthor().trim(),
-      date: 'Visited Today',
-      rating: this.newReviewRating(),
-      comment: this.newReviewComment().trim(),
-    };
+    this.submittingReview.set(true);
+    this.reviewError.set('');
+    const endpoint = `/restaurants/${encodeURIComponent(current.slug)}/reviews`;
+    const request = this.isEditingReview()
+      ? this.apiService.PUT<any>(endpoint, {
+          rating: this.newReviewRating(),
+          comment,
+        })
+      : this.apiService.POST<any>(endpoint, {
+          rating: this.newReviewRating(),
+          comment,
+        });
 
-    this.restaurant.update((curr) => curr ? ({
-      ...curr,
-      reviewsCount: curr.reviewsCount + 1,
-      reviews: [newRev, ...curr.reviews],
-    }) : curr);
-
-    this.newReviewAuthor.set('');
-    this.newReviewComment.set('');
-    this.newReviewRating.set(5);
-    this.isReviewModalOpen.set(false);
-  }
-
-  removeReview(reviewId: string): void {
-    this.restaurant.update((curr) => curr ? ({
-      ...curr,
-      reviewsCount: Math.max(0, curr.reviewsCount - 1),
-      reviews: curr.reviews.filter((r) => r.id !== reviewId),
-    }) : curr);
+    request.then(() => {
+      this.newReviewComment.set('');
+      this.newReviewRating.set(5);
+      this.isReviewModalOpen.set(false);
+      this.isEditingReview.set(false);
+      this.fetchReviews();
+    }).catch(error => {
+      this.reviewError.set(error?.response?.data?.message || 'Unable to submit review.');
+    }).finally(() => this.submittingReview.set(false));
   }
 
   onLoginToReserve(event: Event): void {

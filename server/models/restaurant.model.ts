@@ -52,7 +52,7 @@ const RestaurantSchema = new Schema<IRestaurant>(
             required: true,
         },
 
-        rating: { type: Number, default: 5.0, min: 1, max: 5 },
+        rating: { type: Number, default: 0, min: 0, max: 5 },
         reviewCount: { type: Number, default: 0 },
         location: { type: String, required: true, trim: true },
         address: { type: String, required: true },

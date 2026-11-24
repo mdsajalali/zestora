@@ -3,6 +3,27 @@ import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
 import { Booking } from "../models/booking.model.js";
+import { Review } from "../models/review.model.js";
+
+export const getOwnerReviews = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ owner: req.user?._id });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found" });
+            return;
+        }
+
+        const reviews = await Review.find({ restaurant: restaurant._id })
+            .populate("user", "name")
+            .sort({ createdAt: -1 });
+        res.json(reviews);
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
 
 // Get owner's restaurant
 // GET /api/owner/restaurant

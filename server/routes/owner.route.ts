@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { ownerOnly, protect } from "../middlewares/auth.middleware.js";
 import upload from "../config/multer.js";
-import { createOwnerRestaurant, getOwnerBookings, getOwnerRestaurant, updateBookingStatus, updateOwnerRestaurant } from "../controllers/owner.controller.js";
+import { createOwnerRestaurant, getOwnerBookings, getOwnerRestaurant, getOwnerReviews, updateBookingStatus, updateOwnerRestaurant } from "../controllers/owner.controller.js";
 
 const ownerRouter = Router();
 
@@ -14,5 +14,6 @@ ownerRouter.get("/restaurant", getOwnerRestaurant);
 ownerRouter.put("/restaurant", upload.single("image"), updateOwnerRestaurant);
 ownerRouter.get("/bookings", getOwnerBookings);
 ownerRouter.put("/bookings/:id/status", updateBookingStatus);
+ownerRouter.get("/reviews", getOwnerReviews);
 
 export default ownerRouter;

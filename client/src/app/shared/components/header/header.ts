@@ -19,6 +19,7 @@ export class Header {
   private readonly route = inject(ActivatedRoute);
 
   readonly userData = input<User | null>(null);
+  readonly isProfileLoading = input(false);
   readonly authenticated = output<void>();
   readonly loggedOut = output<void>();
 

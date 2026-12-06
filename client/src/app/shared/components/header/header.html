@@ -82,7 +82,13 @@
     </div>
 
     <div class="hidden md:flex items-center gap-6">
-      @if (isProfile()) {
+      @if (isProfileLoading()) {
+        <div
+          class="h-10 w-10 rounded-full bg-white/30 animate-pulse"
+          role="status"
+          aria-label="Loading profile"
+        ></div>
+      } @else if (isProfile()) {
         <div class="relative flex items-center">
           <button
             type="button"

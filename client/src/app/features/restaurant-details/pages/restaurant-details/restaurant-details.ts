@@ -122,6 +122,10 @@ export class RestaurantDetails implements OnDestroy {
     ].join('-');
     this.reservationDate.set(localDate);
 
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      this.partySize.set(this.parseGuestCount(params.get('guests')));
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const slug = params.get('slug');
       if (slug) this.fetchRestaurant(slug);
@@ -309,6 +313,12 @@ export class RestaurantDetails implements OnDestroy {
   getPartySizeNumber(): number {
     const partySize = Number(this.partySize());
     return Number.isInteger(partySize) && partySize > 0 ? partySize : 2;
+  }
+
+  private parseGuestCount(value: string | null): number {
+    if (value === null) return 2;
+    const guests = Number(value);
+    return Number.isSafeInteger(guests) && guests > 0 ? guests : 2;
   }
 
   getTodayDate(): string {

@@ -41,6 +41,7 @@ export class Cuisines implements OnDestroy {
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
   readonly cuisines = signal<CuisineCategory[]>([]);
+  readonly isLoading = signal(true);
   cuisineCurrentSlide = signal(0);
   cuisineDots = signal<number[]>([]);
   showCuisineControls = signal(false);
@@ -76,7 +77,8 @@ export class Cuisines implements OnDestroy {
       .catch(error => {
         console.error('Error fetching cuisine categories:', error);
         this.cuisines.set([]);
-      });
+      })
+      .finally(() => this.isLoading.set(false));
   }
 
   private getCuisineIcon(cuisine: string): string {
@@ -117,7 +119,7 @@ export class Cuisines implements OnDestroy {
           },
           '(min-width: 1024px)': {
             slides: {
-              perView: 6,
+              perView: 5,
               spacing: 16,
             },
           },

@@ -3,13 +3,16 @@
   aria-label="Browse by Cuisine"
 >
   <div class="max-w-7xl mx-auto space-y-10">
-    
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-6">
+    <div
+      class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-6"
+    >
       <div class="space-y-1">
         <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase font-body">
           CURATED SELECTION
         </span>
-        <h2 class="font-display text-2xl sm:text-3xl lg:text-4xl tracking-tight font-normal text-primary">
+        <h2
+          class="font-display text-2xl sm:text-3xl lg:text-4xl tracking-tight font-normal text-primary"
+        >
           Browse by Cuisine
         </h2>
       </div>
@@ -48,64 +51,86 @@
       </div>
     </div>
 
-    <div class="relative">
-      <div class="keen-slider cuisine-slider overflow-hidden">
-        @for (cuisine of cuisines(); track cuisine.id) {
-          <button
-          type="button"
-          (click)="onCuisineClick(cuisine)"
-          class="keen-slider__slide group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
-          >
-          <div class="w-12 h-12 flex items-center justify-center text-primary group-hover:text-secondary transition-soft">
-            @switch (cuisine.icon) {
-              @case ('UtensilsCrossed') {
-                <lucide-icon [img]="UtensilsCrossed" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-              }
-              @case ('Fish') {
-                <lucide-icon [img]="Fish" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-              }
-              @case ('Croissant') {
-                <lucide-icon [img]="Croissant" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-              }
-              @case ('Building2') {
-                <lucide-icon [img]="Building2" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-              }
-              @case ('Beef') {
-                <lucide-icon [img]="Beef" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-              }
-              @case ('Leaf') {
-                <lucide-icon [img]="Leaf" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-              }
-            }
-          </div>
-
-          <div class="space-y-1">
-            <span class="block text-xs font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft">
-              {{ cuisine.name }}
-            </span>
-            <span class="block text-[10px] text-on-primary-container">
-              {{ cuisine.count }} {{ cuisine.count === 1 ? 'restaurant' : 'restaurants' }}
-            </span>
-          </div>
-          </button>
-        }
-      </div>
-
-      @if (cuisineDots().length > 1) {
-        <div class="flex justify-center gap-2 pt-5">
-          @for (dot of cuisineDots(); track dot) {
-            <button
-              type="button"
-              (click)="cuisineGoTo(dot)"
-              [class.bg-secondary]="cuisineCurrentSlide() === dot"
-              [class.bg-outline-variant]="cuisineCurrentSlide() !== dot"
-              class="w-2 h-2 rounded-full transition-soft cursor-pointer"
-              [attr.aria-label]="'Go to cuisine slide ' + (dot + 1)"
-            ></button>
+    <div class="relative" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+        <div
+          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 animate-pulse"
+          aria-hidden="true"
+        >
+          @for (skeleton of [1, 2, 3, 4, 5]; track skeleton) {
+            <div
+              class="min-h-38 m:min-h-42 bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 shadow-sm"
+            >
+              <div class="w-12 h-12 rounded-lg bg-neutral-200"></div>
+              <div class="w-24 space-y-1">
+                <div class="h-4 w-full rounded bg-neutral-200"></div>
+                <div class="mx-auto h-3.5 w-16 rounded bg-neutral-200"></div>
+              </div>
+            </div>
           }
         </div>
+      } @else {
+        <div class="keen-slider cuisine-slider overflow-hidden">
+          @for (cuisine of cuisines().slice(0, 5); track cuisine.id) {
+            <button
+              type="button"
+              (click)="onCuisineClick(cuisine)"
+              class="keen-slider__slide group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
+            >
+              <div
+                class="w-12 h-12 flex items-center justify-center text-primary group-hover:text-secondary transition-soft"
+              >
+                @switch (cuisine.icon) {
+                  @case ('UtensilsCrossed') {
+                    <lucide-icon [img]="UtensilsCrossed" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+                  }
+                  @case ('Fish') {
+                    <lucide-icon [img]="Fish" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+                  }
+                  @case ('Croissant') {
+                    <lucide-icon [img]="Croissant" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+                  }
+                  @case ('Building2') {
+                    <lucide-icon [img]="Building2" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+                  }
+                  @case ('Beef') {
+                    <lucide-icon [img]="Beef" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+                  }
+                  @case ('Leaf') {
+                    <lucide-icon [img]="Leaf" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
+                  }
+                }
+              </div>
+
+              <div class="space-y-1">
+                <span
+                  class="block text-xs font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft"
+                >
+                  {{ cuisine.name }}
+                </span>
+                <span class="block text-[10px] text-on-primary-container">
+                  {{ cuisine.count }} {{ cuisine.count === 1 ? 'restaurant' : 'restaurants' }}
+                </span>
+              </div>
+            </button>
+          }
+        </div>
+
+        @if (cuisineDots().length > 1) {
+          <div class="flex justify-center gap-2 pt-5">
+            @for (dot of cuisineDots(); track dot) {
+              <button
+                type="button"
+                (click)="cuisineGoTo(dot)"
+                [class.bg-secondary]="cuisineCurrentSlide() === dot"
+                [class.bg-outline-variant]="cuisineCurrentSlide() !== dot"
+                class="w-2 h-2 rounded-full transition-soft cursor-pointer"
+                [attr.aria-label]="'Go to cuisine slide ' + (dot + 1)"
+              ></button>
+            }
+          </div>
+        }
       }
     </div>
-
   </div>
 </section>

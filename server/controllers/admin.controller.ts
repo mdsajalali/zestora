@@ -5,7 +5,6 @@ import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
-import { parsePricePerPerson } from "../config/restaurantPrice.js";
 
 const parseList = (value: unknown): string[] => {
     if (Array.isArray(value)) return value.map(item => String(item).trim()).filter(Boolean);
@@ -38,13 +37,12 @@ export const createAdminRestaurant = async (
 ): Promise<void> => {
     try {
         const {
-            name, description, cuisine, pricePerPerson, location, address, chef,
+            name, description, cuisine, priceRange, location, address, chef,
             tags, availableSlots, totalSeats, openingHours, phone, status,
             ownerId, ownerName, ownerEmail, ownerPhone,
         } = req.body;
 
-        const parsedPrice = parsePricePerPerson(pricePerPerson);
-        if (!name || !description || !cuisine || parsedPrice === null || !location || !address || !chef) {
+        if (!name || !description || !cuisine || !priceRange || !location || !address || !chef) {
             res.status(400).json({ message: "Please provide all required restaurant fields" });
             return;
         }
@@ -87,7 +85,7 @@ export const createAdminRestaurant = async (
             slug,
             description,
             cuisine,
-            pricePerPerson: parsedPrice,
+            priceRange,
             location,
             address,
             chef,
@@ -126,7 +124,7 @@ export const updateAdminRestaurant = async (
         }
 
         const {
-            name, description, cuisine, pricePerPerson, location, address, chef,
+            name, description, cuisine, priceRange, location, address, chef,
             tags, availableSlots, totalSeats, openingHours, phone, status,
             ownerId, ownerName, ownerEmail, ownerPhone, removeCover, removeGallery,
         } = req.body;
@@ -147,14 +145,7 @@ export const updateAdminRestaurant = async (
         }
         if (description !== undefined) restaurant.description = description;
         if (cuisine !== undefined) restaurant.cuisine = cuisine;
-        if (pricePerPerson !== undefined) {
-            const parsedPrice = parsePricePerPerson(pricePerPerson);
-            if (parsedPrice === null) {
-                res.status(400).json({ message: "Please enter a valid price per person" });
-                return;
-            }
-            restaurant.pricePerPerson = parsedPrice;
-        }
+        if (priceRange) restaurant.priceRange = priceRange;
         if (location !== undefined) restaurant.location = location;
         if (address !== undefined) restaurant.address = address;
         if (chef !== undefined) restaurant.chef = chef;

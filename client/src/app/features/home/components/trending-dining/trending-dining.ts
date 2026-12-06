@@ -10,7 +10,7 @@ export interface Restaurant {
   slug: string;
   description: string;
   cuisine: string;
-  pricePerPerson?: number;
+  priceRange: string;
   rating: number;
   reviewCount: number;
   location: string;

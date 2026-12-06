@@ -38,7 +38,7 @@ export interface IRestaurantDetails {
   tags: string[];
   rating: number;
   reviewsCount: number;
-  pricePerPerson?: number;
+  priceRange: string;
   heroImage: string;
   chef: string;
   openingHours: string;
@@ -164,9 +164,7 @@ export class RestaurantDetails implements OnDestroy {
       tags: Array.isArray(source.tags) ? source.tags : [],
       rating: Number(source.rating ?? 0),
       reviewsCount: Number(source.reviewCount ?? source.reviewsCount ?? 0),
-      pricePerPerson: typeof source.pricePerPerson === 'number' && Number.isFinite(source.pricePerPerson)
-        ? source.pricePerPerson
-        : undefined,
+      priceRange: source.priceRange ?? '$$',
       heroImage: source.image ?? source.heroImage ?? '/restaurant_1.png',
       chef: source.chef ?? 'Executive Chef',
       openingHours: source.openingHours ?? 'Available for reservations',

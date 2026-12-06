@@ -198,13 +198,8 @@ export class Restaurants {
     this.updateUrl({ cuisine: next });
   }
 
-  togglePriceFilter(price: string): void {
-    const current = this.selectedPriceRanges();
-    const next = current.includes(price)
-      ? current.filter(p => p !== price)
-      : [...current, price];
-
-    this.updateUrl({ priceRange: next.length ? next : null });
+  onPriceRangeChange(priceRange: string): void {
+    this.updateUrl({ priceRange: priceRange || null });
   }
 
   clearAllFilters(): void {

@@ -23,6 +23,8 @@ import {
   Lock,
   User,
   Phone,
+  Eye,
+  EyeOff,
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
@@ -52,8 +54,12 @@ export class AuthModal {
   readonly Lock = Lock;
   readonly User = User;
   readonly Phone = Phone;
+  readonly Eye = Eye;
+  readonly EyeOff = EyeOff;
 
   activeTab = signal<'signin' | 'signup'>('signin');
+  readonly showSignInPassword = signal(false);
+  readonly showSignUpPassword = signal(false);
   readonly isSigningIn = signal(false);
   readonly isSigningUp = signal(false);
 
@@ -96,6 +102,16 @@ export class AuthModal {
       password: '',
       isRestaurantOwner: false,
     });
+    this.showSignInPassword.set(false);
+    this.showSignUpPassword.set(false);
+  }
+
+  toggleSignInPassword(): void {
+    this.showSignInPassword.update((visible) => !visible);
+  }
+
+  toggleSignUpPassword(): void {
+    this.showSignUpPassword.update((visible) => !visible);
   }
 
   // Switch between Sign In and Sign Up

@@ -160,7 +160,21 @@
                 </span>
               </div>
 
-              @if (reservations().length > 0) {
+              @if (loadingBookings()) {
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container shadow-sm"
+                  role="status"
+                >
+                  Loading reservations...
+                </div>
+              } @else if (bookingsError()) {
+                <div
+                  class="bg-surface-container-lowest border border-error/30 rounded-2xl p-12 text-center text-xs text-error shadow-sm"
+                  role="alert"
+                >
+                  {{ bookingsError() }}
+                </div>
+              } @else if (reservations().length > 0) {
                 <div class="space-y-4">
                   @for (res of reservations(); track res.id) {
                     <div
@@ -242,7 +256,13 @@
                 <div
                   class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
                 >
-                  No active reservations found.
+                  @if (!ownerRestaurant()) {
+                    Create your restaurant profile to start receiving reservations.
+                  } @else if (ownerRestaurant()?.status !== 'approved') {
+                    Reservations will appear here after your restaurant is approved.
+                  } @else {
+                    No reservations yet. New customer bookings will appear here.
+                  }
                 </div>
               }
             </div>

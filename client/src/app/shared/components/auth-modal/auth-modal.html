@@ -74,7 +74,8 @@
                   type="email"
                   formControlName="email"
                   placeholder="you@example.com"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  [ngClass]="signInForm.get('email')?.touched && signInForm.get('email')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
                 />
               </div>
               @if (
@@ -104,7 +105,8 @@
                   [type]="showSignInPassword() ? 'text' : 'password'"
                   formControlName="password"
                   placeholder="••••••••"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  [ngClass]="signInForm.get('password')?.touched && signInForm.get('password')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
                 />
                 <button
                   type="button"
@@ -170,7 +172,8 @@
                   type="text"
                   formControlName="fullName"
                   placeholder="Sajal Ali"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  [ngClass]="signUpForm.get('fullName')?.touched && signUpForm.get('fullName')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
                 />
               </div>
               @if (
@@ -202,7 +205,8 @@
                   type="email"
                   formControlName="email"
                   placeholder="you@example.com"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  [ngClass]="signUpForm.get('email')?.touched && signUpForm.get('email')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
                 />
               </div>
               @if (
@@ -253,7 +257,8 @@
                   [type]="showSignUpPassword() ? 'text' : 'password'"
                   formControlName="password"
                   placeholder="••••••••"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  [ngClass]="signUpForm.get('password')?.touched && signUpForm.get('password')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
                 />
                 <button
                   type="button"

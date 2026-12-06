@@ -19,6 +19,9 @@ export class App implements OnInit {
   private readonly apiService = inject(ApiService);
 
   readonly userData = signal<User | null>(null);
+  readonly isProfileLoading = signal(
+    typeof localStorage !== 'undefined' && !!localStorage.getItem('accessToken'),
+  );
 
   readonly isHomePage = signal(this.checkIsHome(this.router.url));
 
@@ -41,6 +44,13 @@ export class App implements OnInit {
   }
 
   loadUserProfile(): void {
+    if (!localStorage.getItem('accessToken')) {
+      this.userData.set(null);
+      this.isProfileLoading.set(false);
+      return;
+    }
+
+    this.isProfileLoading.set(true);
     this.apiService.GET<{ data?: User } | User>('/auth/me')
       .then((response) => {
         const user = 'data' in response.data ? response.data.data : response.data;
@@ -56,12 +66,14 @@ export class App implements OnInit {
         console.error('Failed to fetch user profile:', error);
         this.userData.set(null);
         localStorage.removeItem('userRole');
-      });
+      })
+      .finally(() => this.isProfileLoading.set(false));
   }
 
   logout(): void {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('userRole');
     this.userData.set(null);
+    this.isProfileLoading.set(false);
   }
 }

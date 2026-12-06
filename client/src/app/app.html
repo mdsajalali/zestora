@@ -1,5 +1,6 @@
 <app-header
   [userData]="userData()"
+  [isProfileLoading]="isProfileLoading()"
   (authenticated)="loadUserProfile()"
   (loggedOut)="logout()"
 />

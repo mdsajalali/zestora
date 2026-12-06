@@ -35,8 +35,9 @@ const configureCloudinary = (): void => {
     cloudinaryConfigured = true;
 };
 
-export const uploadRestaurantImageBuffer = async (
+const uploadImageBuffer = async (
     buffer: Buffer,
+    folder: string,
     publicId: string,
 ): Promise<string> => {
     configureCloudinary();
@@ -44,7 +45,7 @@ export const uploadRestaurantImageBuffer = async (
     return new Promise((resolveUpload, rejectUpload) => {
         const uploadStream = cloudinary.uploader.upload_stream(
             {
-                folder: "zestora/restaurants",
+                folder,
                 public_id: publicId,
                 resource_type: "image",
                 overwrite: true,
@@ -77,13 +78,32 @@ export const uploadRestaurantImageBuffer = async (
     });
 };
 
+export const isSupportedImageType = (mimeType: string): boolean =>
+    Boolean(allowedExtensions[mimeType]);
+
+const validateImageFile = (file: Express.Multer.File): void => {
+    const extension = allowedExtensions[file.mimetype] || extname(file.originalname).toLowerCase();
+    if (!isSupportedImageType(file.mimetype) || ![".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(extension)) {
+        throw new Error("Unsupported image type. Use JPG, PNG, WEBP, or GIF.");
+    }
+};
+
+export const uploadRestaurantImageBuffer = async (
+    buffer: Buffer,
+    publicId: string,
+): Promise<string> => uploadImageBuffer(buffer, "zestora/restaurants", publicId);
+
 export const saveRestaurantImage = async (
     file: Express.Multer.File,
 ): Promise<string> => {
-    const extension = allowedExtensions[file.mimetype] || extname(file.originalname).toLowerCase();
-    if (!allowedExtensions[file.mimetype] || ![".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(extension)) {
-        throw new Error("Unsupported image type. Use JPG, PNG, WEBP, or GIF.");
-    }
-
+    validateImageFile(file);
     return uploadRestaurantImageBuffer(file.buffer, randomUUID());
+};
+
+export const saveUserProfileImage = async (
+    file: Express.Multer.File,
+    userId: string,
+): Promise<string> => {
+    validateImageFile(file);
+    return uploadImageBuffer(file.buffer, "zestora/users", userId);
 };

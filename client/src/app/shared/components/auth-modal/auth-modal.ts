@@ -23,9 +23,12 @@ import {
   Lock,
   User,
   Phone,
+  Eye,
+  EyeOff,
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-auth-modal',
@@ -33,6 +36,7 @@ import { ApiService } from '../../services/api-service';
     CommonModule,
     ReactiveFormsModule,
     LucideAngularModule,
+    RouterLink
   ],
   templateUrl: './auth-modal.html',
 })
@@ -50,8 +54,14 @@ export class AuthModal {
   readonly Lock = Lock;
   readonly User = User;
   readonly Phone = Phone;
+  readonly Eye = Eye;
+  readonly EyeOff = EyeOff;
 
   activeTab = signal<'signin' | 'signup'>('signin');
+  readonly showSignInPassword = signal(false);
+  readonly showSignUpPassword = signal(false);
+  readonly isSigningIn = signal(false);
+  readonly isSigningUp = signal(false);
 
   signInForm: FormGroup;
   signUpForm: FormGroup;
@@ -78,7 +88,30 @@ export class AuthModal {
       if (this.forceOwner()) {
         this.signUpForm.patchValue({ isRestaurantOwner: true });
       }
+    } else {
+      this.resetForms();
     }
+  }
+
+  private resetForms(): void {
+    this.signInForm.reset({ email: '', password: '' });
+    this.signUpForm.reset({
+      fullName: '',
+      email: '',
+      phone: '',
+      password: '',
+      isRestaurantOwner: false,
+    });
+    this.showSignInPassword.set(false);
+    this.showSignUpPassword.set(false);
+  }
+
+  toggleSignInPassword(): void {
+    this.showSignInPassword.update((visible) => !visible);
+  }
+
+  toggleSignUpPassword(): void {
+    this.showSignUpPassword.update((visible) => !visible);
   }
 
   // Switch between Sign In and Sign Up
@@ -93,12 +126,17 @@ export class AuthModal {
 
   // Sign In API
   onSignInSubmit(): void {
+    if (this.isSigningIn()) {
+      return;
+    }
+
     if (this.signInForm.invalid) {
       this.signInForm.markAllAsTouched();
       return;
     }
 
     const payload = this.signInForm.getRawValue();
+    this.isSigningIn.set(true);
 
     this.apiService.POST('/auth/login', payload)
       .then((response: any) => {
@@ -125,11 +163,16 @@ export class AuthModal {
       .catch((error) => {
         console.error('--- Login Error ---');
         console.error(error.response?.data || error.message);
-      });
+      })
+      .finally(() => this.isSigningIn.set(false));
   }
 
   // Sign Up API
   onSignUpSubmit(): void {
+    if (this.isSigningUp()) {
+      return;
+    }
+
     if (this.signUpForm.invalid) {
       this.signUpForm.markAllAsTouched();
       return;
@@ -144,6 +187,7 @@ export class AuthModal {
       phone: formValue.phone,
       role: formValue.isRestaurantOwner ? 'owner' : 'user',
     };
+    this.isSigningUp.set(true);
 
     this.apiService.POST('/auth/register', payload)
       .then((response: any) => {
@@ -175,6 +219,7 @@ export class AuthModal {
       .catch((error) => {
         console.error('--- Signup Error ---');
         console.error(error.response?.data || error.message);
-      });
+      })
+      .finally(() => this.isSigningUp.set(false));
   }
 }

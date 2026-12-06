@@ -14,22 +14,17 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
 
-export interface TimeSlot {
-  time: string;
-  isAllSlots?: boolean;
-}
-
 export interface Restaurant {
   _id: string;
   slug: string;
-  title: string;
+  name: string;
   cuisine: string;
   location: string;
   priceRange: string;
   rating: number;
   image: string;
-  badges: string[];
-  slots: TimeSlot[];
+  tags: string[];
+  availableSlots: string[];
 }
 
 @Component({
@@ -52,6 +47,7 @@ export class Restaurants {
   readonly ChevronDown = ChevronDown;
 
   readonly cuisineOptions = signal<string[]>([]);
+  readonly isLoading = signal(true);
 
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
@@ -78,6 +74,8 @@ export class Restaurants {
 
   selectedCuisine = signal<string | null>(null);
   selectedPriceRanges = signal<string[]>([]);
+  selectedGuestCount = signal<number | null>(null);
+  readonly guestQueryParams = computed(() => ({ guests: this.selectedGuestCount() }));
 
   private requestId = 0;
 
@@ -137,6 +135,7 @@ export class Restaurants {
 
       const priceRanges = params.getAll('priceRange');
       this.selectedPriceRanges.set(priceRanges);
+      this.selectedGuestCount.set(this.parseGuestCount(params.get('guests')));
 
       this.fetchRestaurants({
         search,
@@ -146,6 +145,12 @@ export class Restaurants {
         sort: params.get('sort') ?? ''
       });
     });
+  }
+
+  private parseGuestCount(value: string | null): number | null {
+    if (value === null) return null;
+    const guests = Number(value);
+    return Number.isSafeInteger(guests) && guests > 0 ? guests : null;
   }
 
 
@@ -168,17 +173,20 @@ export class Restaurants {
     const url = query ? `/restaurants?${query}` : '/restaurants';
 
     const currentRequest = ++this.requestId;
+    this.isLoading.set(true);
 
     this.apiService
       .GET<Restaurant[]>(url)
       .then(response => {
         if (currentRequest !== this.requestId) return;
         this.restaurants.set(response.data ?? []);
+        this.isLoading.set(false);
       })
       .catch(error => {
         if (currentRequest !== this.requestId) return;
         console.error('Error fetching restaurants:', error);
         this.restaurants.set([]);
+        this.isLoading.set(false);
       });
   }
 
@@ -199,13 +207,8 @@ export class Restaurants {
     this.updateUrl({ cuisine: next });
   }
 
-  togglePriceFilter(price: string): void {
-    const current = this.selectedPriceRanges();
-    const next = current.includes(price)
-      ? current.filter(p => p !== price)
-      : [...current, price];
-
-    this.updateUrl({ priceRange: next.length ? next : null });
+  onPriceRangeChange(priceRange: string): void {
+    this.updateUrl({ priceRange: priceRange || null });
   }
 
   clearAllFilters(): void {

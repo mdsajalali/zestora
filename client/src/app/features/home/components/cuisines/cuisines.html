@@ -70,12 +70,19 @@
           }
         </div>
       } @else {
-        <div class="keen-slider cuisine-slider overflow-hidden">
-          @for (cuisine of cuisines().slice(0, 5); track cuisine.id) {
+        <div
+          [ngClass]="
+            useCuisineSlider()
+              ? 'keen-slider cuisine-slider overflow-hidden'
+              : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4'
+          "
+        >
+          @for (cuisine of cuisines(); track cuisine.id) {
             <button
               type="button"
               (click)="onCuisineClick(cuisine)"
-              class="keen-slider__slide group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
+              [class.keen-slider__slide]="useCuisineSlider()"
+              class="group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
             >
               <div
                 class="w-12 h-12 flex items-center justify-center text-primary group-hover:text-secondary transition-soft"

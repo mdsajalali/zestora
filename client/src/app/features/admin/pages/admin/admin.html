@@ -441,11 +441,14 @@
             <div class="space-y-2">
               <label class="text-[10px] font-semibold uppercase text-on-primary-container">Price Range</label>
               <select [(ngModel)]="restaurantForm().priceRange" name="adminPrice" class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs">
-                <option value="$">$</option>
-                <option value="$$">$$</option>
-                <option value="$$$">$$$</option>
-                <option value="$$$$">$$$$</option>
+                <option value="$">$ — Budget-friendly (most affordable)</option>
+                <option value="$$">$$ — Moderate (mid-range)</option>
+                <option value="$$$">$$$ — Upscale (higher-priced)</option>
+                <option value="$$$$">$$$$ — Fine dining (premium)</option>
               </select>
+              <p class="text-[11px] text-on-primary-container">
+                This is a relative price level, not a fixed menu price. More dollar signs mean a higher price.
+              </p>
             </div>
             <div class="space-y-2">
               <label class="text-[10px] font-semibold uppercase text-on-primary-container">Status</label>

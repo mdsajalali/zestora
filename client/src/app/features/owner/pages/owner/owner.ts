@@ -74,6 +74,8 @@ export class Owner implements OnInit {
   saving = signal<boolean>(false);
   saveMessage = signal<string>('');
   saveError = signal<string>('');
+  loadingBookings = signal<boolean>(false);
+  bookingsError = signal<string>('');
   reviews = signal<OwnerReview[]>([]);
   loadingReviews = signal<boolean>(false);
 
@@ -101,11 +103,7 @@ export class Owner implements OnInit {
 
   selectedSlots = signal<string[]>([]);
 
-  reservations = signal<Reservation[]>([
-    { id: '1', refCode: 'GR-71B448A7', partySize: '2 Guests', time: '22:00 PM', date: '6/25/2026', status: 'CONFIRMED' },
-    { id: '2', refCode: 'GR-17743C76', partySize: '2 Guests', time: '20:00 PM', date: '6/19/2026', status: 'CONFIRMED' },
-    { id: '3', refCode: 'GR-F82DDD63', partySize: '2 Guests', time: '19:00 PM', date: '6/19/2026', status: 'CONFIRMED' }
-  ]);
+  reservations = signal<Reservation[]>([]);
 
   bookingsCount = computed(() => this.reservations().filter(r => r.status === 'CONFIRMED').length);
 
@@ -115,6 +113,9 @@ export class Owner implements OnInit {
 
   private fetchOwnerData(): void {
     this.loading.set(true);
+    this.reservations.set([]);
+    this.bookingsError.set('');
+    this.loadingBookings.set(false);
     this.apiService.GET<any>('/owner/restaurant')
       .then(response => {
         const restaurant = response.data;
@@ -163,11 +164,15 @@ export class Owner implements OnInit {
       .catch(error => {
         console.error('Error fetching owner restaurant:', error);
         this.saveError.set(error?.response?.data?.message || 'Failed to load owner data');
+        this.loadingBookings.set(false);
       })
       .finally(() => this.loading.set(false));
   }
 
   private fetchOwnerBookings(): void {
+    this.loadingBookings.set(true);
+    this.bookingsError.set('');
+    this.reservations.set([]);
     this.apiService.GET<any[]>('/owner/bookings')
       .then(response => {
         const list = Array.isArray(response.data) ? response.data : [];
@@ -184,7 +189,13 @@ export class Owner implements OnInit {
               : 'CONFIRMED',
         })));
       })
-      .catch(error => console.error('Error fetching owner bookings:', error));
+      .catch(error => {
+        console.error('Error fetching owner bookings:', error);
+        this.bookingsError.set(
+          error?.response?.data?.message || 'Could not load reservations. Please try again.',
+        );
+      })
+      .finally(() => this.loadingBookings.set(false));
   }
 
   private fetchOwnerReviews(): void {

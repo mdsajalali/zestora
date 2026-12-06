@@ -30,5 +30,8 @@ export const saveRestaurantImage = async (
     await mkdir(dirname(filePath), { recursive: true });
     await writeFile(filePath, file.buffer);
 
-    return `${protocol}://${requestHost}/uploads/${filename}`;
+    const backendUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, "");
+    const baseUrl = backendUrl || `${protocol}://${requestHost}`;
+
+    return `${baseUrl}/uploads/${filename}`;
 };

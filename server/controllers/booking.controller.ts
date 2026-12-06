@@ -1,4 +1,4 @@
-import { Response } from "express"; 
+import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { Booking } from "../models/booking.model.js";
@@ -29,7 +29,7 @@ export const createBooking = async (
 
         const requestedGuests = Number(guests);
         if (!Number.isInteger(requestedGuests) || requestedGuests < 1) {
-            res.status(400).json({ message: "Please provide a valid party size" });
+            res.status(400).json({ message: "Please provide a valid person size" });
             return;
         }
 

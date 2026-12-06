@@ -101,11 +101,23 @@
                   <lucide-icon [img]="Lock" class="w-4 h-4"></lucide-icon>
                 </div>
                 <input
-                  type="password"
+                  [type]="showSignInPassword() ? 'text' : 'password'"
                   formControlName="password"
                   placeholder="••••••••"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
+                <button
+                  type="button"
+                  (click)="toggleSignInPassword()"
+                  [attr.aria-label]="showSignInPassword() ? 'Hide password' : 'Show password'"
+                  [attr.aria-pressed]="showSignInPassword()"
+                  class="absolute inset-y-0 right-3 flex items-center text-on-primary-container hover:text-primary"
+                >
+                  <lucide-icon
+                    [img]="showSignInPassword() ? EyeOff : Eye"
+                    class="w-4 h-4 cursor-pointer"
+                  ></lucide-icon>
+                </button>
               </div>
               @if (
                 signInForm.get('password')?.touched &&
@@ -238,11 +250,23 @@
                   <lucide-icon [img]="Lock" class="w-4 h-4"></lucide-icon>
                 </div>
                 <input
-                  type="password"
+                  [type]="showSignUpPassword() ? 'text' : 'password'"
                   formControlName="password"
                   placeholder="••••••••"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
+                <button
+                  type="button"
+                  (click)="toggleSignUpPassword()"
+                  [attr.aria-label]="showSignUpPassword() ? 'Hide password' : 'Show password'"
+                  [attr.aria-pressed]="showSignUpPassword()"
+                  class="absolute inset-y-0 right-3 flex items-center text-on-primary-container hover:text-primary"
+                >
+                  <lucide-icon
+                    [img]="showSignUpPassword() ? EyeOff : Eye"
+                    class="w-4 h-4 cursor-pointer"
+                  ></lucide-icon>
+                </button>
               </div>
               @if (
                 signUpForm.get('password')?.touched &&
@@ -291,10 +315,7 @@
 
         <p class="text-[11px] text-center text-on-primary-container pt-2">
           By signing in, you agree to our
-          <a
-            routerLink="/terms"
-            (click)="closeModal()"
-            class="underline hover:text-primary"
+          <a routerLink="/terms" (click)="closeModal()" class="underline hover:text-primary"
             >Terms of Service</a
           >.
         </p>

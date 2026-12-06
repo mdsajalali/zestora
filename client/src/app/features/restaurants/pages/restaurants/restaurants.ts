@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,7 +20,7 @@ export interface Restaurant {
   name: string;
   cuisine: string;
   location: string;
-  priceRange: string;
+  pricePerPerson?: number;
   rating: number;
   image: string;
   tags: string[];
@@ -34,7 +34,7 @@ export interface Restaurant {
   templateUrl: './restaurants.html',
   styleUrl: './restaurants.css'
 })
-export class Restaurants {
+export class Restaurants implements OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private apiService = inject(ApiService);
@@ -48,6 +48,10 @@ export class Restaurants {
 
   readonly cuisineOptions = signal<string[]>([]);
   readonly isLoading = signal(true);
+  readonly priceBounds = signal({ minPrice: 0, maxPrice: 0, count: 0 });
+  readonly selectedMinPrice = signal(0);
+  readonly selectedMaxPrice = signal(0);
+  readonly priceBoundsError = signal('');
 
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
@@ -73,9 +77,9 @@ export class Restaurants {
   isFilterOpen = signal<boolean>(false);
 
   selectedCuisine = signal<string | null>(null);
-  selectedPriceRanges = signal<string[]>([]);
 
   private requestId = 0;
+  private priceRangeUpdateTimer?: ReturnType<typeof setTimeout>;
 
   filteredRestaurants = computed(() => this.restaurants());
 
@@ -99,7 +103,8 @@ export class Restaurants {
               search: params.get('search') ?? '',
               location: params.get('location') ?? '',
               cuisine: match,
-              priceRanges: params.getAll('priceRange'),
+              minPrice: this.getPriceParam(params.get('minPrice')),
+              maxPrice: this.getPriceParam(params.get('maxPrice')),
               sort: params.get('sort') ?? '',
             });
           }
@@ -111,8 +116,48 @@ export class Restaurants {
       });
   }
 
+  private fetchPriceBounds(): void {
+    this.apiService.GET<{ minPrice: number; maxPrice: number; count: number }>('/restaurants/price-bounds')
+      .then(response => {
+        const { minPrice, maxPrice, count } = response.data;
+        if (
+          !Number.isFinite(minPrice) ||
+          !Number.isFinite(maxPrice) ||
+          !Number.isFinite(count) ||
+          minPrice < 0 ||
+          maxPrice < minPrice
+        ) {
+          throw new Error('Invalid restaurant price bounds received');
+        }
+
+        this.priceBounds.set({ minPrice, maxPrice, count });
+        const params = this.route.snapshot.queryParamMap;
+        const minParam = Number(params.get('minPrice'));
+        const maxParam = Number(params.get('maxPrice'));
+        const min = params.has('minPrice') && Number.isFinite(minParam)
+          ? Math.max(minPrice, Math.min(minParam, maxPrice))
+          : minPrice;
+        const max = params.has('maxPrice') && Number.isFinite(maxParam)
+          ? Math.max(minPrice, Math.min(maxParam, maxPrice))
+          : maxPrice;
+        this.selectedMinPrice.set(Math.min(min, max));
+        this.selectedMaxPrice.set(Math.max(min, max));
+      })
+      .catch(error => {
+        console.error('Error fetching restaurant price bounds:', error);
+        this.priceBoundsError.set('Price range is currently unavailable.');
+      });
+  }
+
+  private getPriceParam(value: string | null): number | null {
+    if (value === null) return null;
+    const price = Number(value);
+    return Number.isFinite(price) && price >= 0 ? price : null;
+  }
+
   constructor() {
     this.fetchCuisineOptions();
+    this.fetchPriceBounds();
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const search = params.get('search') ?? '';
       const location = params.get('location') ?? '';
@@ -131,14 +176,24 @@ export class Restaurants {
         this.cuisineOptions().find(o => o.toLowerCase() === cuisineParam?.toLowerCase()) ?? null;
       this.selectedCuisine.set(cuisine);
 
-      const priceRanges = params.getAll('priceRange');
-      this.selectedPriceRanges.set(priceRanges);
+      const minPrice = this.getPriceParam(params.get('minPrice'));
+      const maxPrice = this.getPriceParam(params.get('maxPrice'));
+      const { minPrice: defaultMin, maxPrice: defaultMax } = this.priceBounds();
+      const selectedMin = minPrice === null
+        ? defaultMin
+        : Math.max(defaultMin, Math.min(minPrice, defaultMax));
+      const selectedMax = maxPrice === null
+        ? defaultMax
+        : Math.max(defaultMin, Math.min(maxPrice, defaultMax));
+      this.selectedMinPrice.set(Math.min(selectedMin, selectedMax));
+      this.selectedMaxPrice.set(Math.max(selectedMin, selectedMax));
 
       this.fetchRestaurants({
         search,
         location,
         cuisine,
-        priceRanges,
+        minPrice,
+        maxPrice,
         sort: params.get('sort') ?? ''
       });
     });
@@ -149,7 +204,8 @@ export class Restaurants {
     search: string;
     location: string;
     cuisine: string | null;
-    priceRanges: string[];
+    minPrice: number | null;
+    maxPrice: number | null;
     sort: string;
   }): void {
     const qs = new URLSearchParams();
@@ -157,8 +213,9 @@ export class Restaurants {
     if (f.cuisine) qs.append('cuisine', f.cuisine);
     if (f.search) qs.append('search', f.search);
     if (f.location) qs.append('location', f.location);
+    if (f.minPrice !== null) qs.append('minPrice', String(f.minPrice));
+    if (f.maxPrice !== null) qs.append('maxPrice', String(f.maxPrice));
     if (f.sort && this.paramToSort[f.sort]) qs.append('sort', f.sort);
-    f.priceRanges.forEach(p => qs.append('priceRange', p)); // $ becomes %24 automatically
 
     const query = qs.toString();
     const url = query ? `/restaurants?${query}` : '/restaurants';
@@ -198,13 +255,54 @@ export class Restaurants {
     this.updateUrl({ cuisine: next });
   }
 
-  togglePriceFilter(price: string): void {
-    const current = this.selectedPriceRanges();
-    const next = current.includes(price)
-      ? current.filter(p => p !== price)
-      : [...current, price];
+  onMinPriceInput(event: Event): void {
+    const min = Number((event.target as HTMLInputElement).value);
+    if (!Number.isFinite(min)) return;
+    this.selectedMinPrice.set(Math.min(
+      this.priceBounds().maxPrice,
+      Math.max(this.priceBounds().minPrice, Math.min(min, this.selectedMaxPrice())),
+    ));
+    this.schedulePriceRangeUpdate();
+  }
 
-    this.updateUrl({ priceRange: next.length ? next : null });
+  onMaxPriceInput(event: Event): void {
+    const max = Number((event.target as HTMLInputElement).value);
+    if (!Number.isFinite(max)) return;
+    this.selectedMaxPrice.set(Math.max(
+      this.priceBounds().minPrice,
+      Math.min(this.priceBounds().maxPrice, Math.max(max, this.selectedMinPrice())),
+    ));
+    this.schedulePriceRangeUpdate();
+  }
+
+  getPricePercentage(price: number): number {
+    const { minPrice, maxPrice } = this.priceBounds();
+    if (maxPrice <= minPrice) return 0;
+    return Math.max(0, Math.min(100, ((price - minPrice) / (maxPrice - minPrice)) * 100));
+  }
+
+  private schedulePriceRangeUpdate(): void {
+    if (this.priceRangeUpdateTimer) clearTimeout(this.priceRangeUpdateTimer);
+    this.priceRangeUpdateTimer = setTimeout(() => {
+      this.priceRangeUpdateTimer = undefined;
+      this.updatePriceRange();
+    }, 300);
+  }
+
+  private updatePriceRange(): void {
+    const { minPrice, maxPrice } = this.priceBounds();
+    const isFullRange =
+      this.selectedMinPrice() <= minPrice &&
+      this.selectedMaxPrice() >= maxPrice;
+    this.updateUrl({
+      minPrice: isFullRange ? null : String(this.selectedMinPrice()),
+      maxPrice: isFullRange ? null : String(this.selectedMaxPrice()),
+      priceRange: null,
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.priceRangeUpdateTimer) clearTimeout(this.priceRangeUpdateTimer);
   }
 
   clearAllFilters(): void {
@@ -213,6 +311,8 @@ export class Restaurants {
       location: null,
       cuisine: null,
       priceRange: null,
+      minPrice: null,
+      maxPrice: null,
       sort: null
     });
   }

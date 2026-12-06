@@ -439,16 +439,17 @@
               <textarea [(ngModel)]="restaurantForm().description" name="adminDescription" rows="3" placeholder="Restaurant description" class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs resize-none"></textarea>
             </div>
             <div class="space-y-2">
-              <label class="text-[10px] font-semibold uppercase text-on-primary-container">Price Range</label>
-              <select [(ngModel)]="restaurantForm().priceRange" name="adminPrice" class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs">
-                <option value="$">$ — Budget-friendly (most affordable)</option>
-                <option value="$$">$$ — Moderate (mid-range)</option>
-                <option value="$$$">$$$ — Upscale (higher-priced)</option>
-                <option value="$$$$">$$$$ — Fine dining (premium)</option>
-              </select>
-              <p class="text-[11px] text-on-primary-container">
-                This is a relative price level, not a fixed menu price. More dollar signs mean a higher price.
-              </p>
+              <label class="text-[10px] font-semibold uppercase text-on-primary-container">Price per person (USD) *</label>
+              <input
+                type="number"
+                [(ngModel)]="restaurantForm().pricePerPerson"
+                name="adminPricePerPerson"
+                min="0"
+                step="0.01"
+                required
+                placeholder="e.g. 45.00"
+                class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+              />
             </div>
             <div class="space-y-2">
               <label class="text-[10px] font-semibold uppercase text-on-primary-container">Status</label>
@@ -580,7 +581,13 @@
               <p><strong>Phone:</strong> {{ restaurant.phone || 'Not provided' }}</p>
               <p><strong>Hours:</strong> {{ restaurant.openingHours }}</p>
               <p><strong>Seats:</strong> {{ restaurant.totalSeats }}</p>
-              <p><strong>Price:</strong> {{ restaurant.priceRange }}</p>
+              <p><strong>Price per person:</strong>
+                {{
+                  restaurant.pricePerPerson !== undefined
+                    ? '$' + restaurant.pricePerPerson.toFixed(2)
+                    : 'Not set'
+                }}
+              </p>
               <p><strong>Slots:</strong> {{ restaurant.availableSlots.join(', ') || 'None' }}</p>
               <p><strong>Tags:</strong> {{ restaurant.tags.join(', ') || 'None' }}</p>
               <p><strong>Rating:</strong> {{ restaurant.rating || 0 }} / 5 ({{ restaurant.reviewCount || 0 }} reviews)</p>

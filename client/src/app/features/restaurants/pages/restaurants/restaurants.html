@@ -107,21 +107,65 @@
           >
             Price Range
           </h4>
-          <div class="grid grid-cols-4 gap-2">
-            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
-              <button
-                type="button"
-                (click)="togglePriceFilter(price)"
-                [class.bg-secondary]="selectedPriceRanges().includes(price)"
-                [class.text-on-primary]="selectedPriceRanges().includes(price)"
-                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
-                [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center hover:bg-secondary hover:text-on-secondary"
-              >
-                {{ price }}
-              </button>
-            }
-          </div>
+          @if (priceBoundsError()) {
+            <p class="text-xs text-error">{{ priceBoundsError() }}</p>
+          } @else if (priceBounds().count === 0) {
+            <p class="text-xs text-on-primary-container">No restaurant prices available.</p>
+          } @else if (priceBounds().minPrice === priceBounds().maxPrice) {
+            <div class="space-y-2 text-xs text-on-primary-container">
+              <div class="flex justify-between font-medium text-primary">
+                <span>Min: ${{ priceBounds().minPrice.toFixed(2) }}</span>
+                <span>Max: ${{ priceBounds().maxPrice.toFixed(2) }}</span>
+              </div>
+              <p>
+                @if (priceBounds().count === 1) {
+                  Only one restaurant has a price. Add prices to more restaurants to enable range
+                  filtering.
+                } @else {
+                  All priced restaurants have the same price, so a range cannot narrow the results.
+                }
+              </p>
+            </div>
+          } @else {
+            <div class="space-y-3">
+              <div class="flex justify-between text-[11px] font-medium text-primary">
+                <span>Min: ${{ selectedMinPrice().toFixed(2) }}</span>
+                <span>Max: ${{ selectedMaxPrice().toFixed(2) }}</span>
+              </div>
+              <div class="relative h-6">
+                <div
+                  class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-outline-variant/30"
+                ></div>
+                <div
+                  class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-secondary"
+                  [style.left.%]="getPricePercentage(selectedMinPrice())"
+                  [style.width.%]="
+                    getPricePercentage(selectedMaxPrice()) - getPricePercentage(selectedMinPrice())
+                  "
+                ></div>
+                <input
+                  type="range"
+                  [min]="priceBounds().minPrice"
+                  [max]="selectedMaxPrice()"
+                  step="0.01"
+                  [value]="selectedMinPrice()"
+                  (input)="onMinPriceInput($event)"
+                  aria-label="Minimum restaurant price"
+                  class="price-range-input price-range-input-min"
+                />
+                <input
+                  type="range"
+                  [min]="selectedMinPrice()"
+                  [max]="priceBounds().maxPrice"
+                  step="0.01"
+                  [value]="selectedMaxPrice()"
+                  (input)="onMaxPriceInput($event)"
+                  aria-label="Maximum restaurant price"
+                  class="price-range-input price-range-input-max"
+                />
+              </div>
+            </div>
+          }
         </div>
       </aside>
 
@@ -191,7 +235,11 @@
                     {{ item.cuisine }}
                   </span>
                   <div class="flex items-center gap-2 text-on-primary-container">
-                    <span class="font-medium">{{ item.priceRange }}</span>
+                    <span class="font-medium">{{
+                      item.pricePerPerson !== undefined
+                        ? '$' + item.pricePerPerson.toFixed(2)
+                        : 'Price not set'
+                    }}</span>
                     <span>•</span>
                     <div class="flex items-center gap-1 text-primary font-medium">
                       <lucide-icon
@@ -328,21 +376,65 @@
           >
             Price Range
           </h4>
-          <div class="grid grid-cols-4 gap-2">
-            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
-              <button
-                type="button"
-                (click)="togglePriceFilter(price)"
-                [class.bg-primary]="selectedPriceRanges().includes(price)"
-                [class.text-on-primary]="selectedPriceRanges().includes(price)"
-                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
-                [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
-              >
-                {{ price }}
-              </button>
-            }
-          </div>
+          @if (priceBoundsError()) {
+            <p class="text-xs text-error">{{ priceBoundsError() }}</p>
+          } @else if (priceBounds().count === 0) {
+            <p class="text-xs text-on-primary-container">No restaurant prices available.</p>
+          } @else if (priceBounds().minPrice === priceBounds().maxPrice) {
+            <div class="space-y-2 text-xs text-on-primary-container">
+              <div class="flex justify-between font-medium text-primary">
+                <span>Min: ${{ priceBounds().minPrice.toFixed(2) }}</span>
+                <span>Max: ${{ priceBounds().maxPrice.toFixed(2) }}</span>
+              </div>
+              <p>
+                @if (priceBounds().count === 1) {
+                  Only one restaurant has a price. Add prices to more restaurants to enable range
+                  filtering.
+                } @else {
+                  All priced restaurants have the same price, so a range cannot narrow the results.
+                }
+              </p>
+            </div>
+          } @else {
+            <div class="space-y-3">
+              <div class="flex justify-between text-[11px] font-medium text-primary">
+                <span>Min: ${{ selectedMinPrice().toFixed(2) }}</span>
+                <span>Max: ${{ selectedMaxPrice().toFixed(2) }}</span>
+              </div>
+              <div class="relative h-6">
+                <div
+                  class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-outline-variant/30"
+                ></div>
+                <div
+                  class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-secondary"
+                  [style.left.%]="getPricePercentage(selectedMinPrice())"
+                  [style.width.%]="
+                    getPricePercentage(selectedMaxPrice()) - getPricePercentage(selectedMinPrice())
+                  "
+                ></div>
+                <input
+                  type="range"
+                  [min]="priceBounds().minPrice"
+                  [max]="selectedMaxPrice()"
+                  step="0.01"
+                  [value]="selectedMinPrice()"
+                  (input)="onMinPriceInput($event)"
+                  aria-label="Minimum restaurant price"
+                  class="price-range-input price-range-input-min"
+                />
+                <input
+                  type="range"
+                  [min]="selectedMinPrice()"
+                  [max]="priceBounds().maxPrice"
+                  step="0.01"
+                  [value]="selectedMaxPrice()"
+                  (input)="onMaxPriceInput($event)"
+                  aria-label="Maximum restaurant price"
+                  class="price-range-input price-range-input-max"
+                />
+              </div>
+            </div>
+          }
         </div>
       </div>
 

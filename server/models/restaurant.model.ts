@@ -5,7 +5,8 @@ export interface IRestaurant extends Document {
     slug: string;
     description: string;
     cuisine: string;
-    priceRange: "$" | "$$" | "$$$" | "$$$$";
+    pricePerPerson?: number;
+    priceRange?: "$" | "$$" | "$$$" | "$$$$";
     rating: number;
     reviewCount: number;
     location: string;
@@ -49,10 +50,15 @@ const RestaurantSchema = new Schema<IRestaurant>(
             required: false,
             trim: true,
         },
+        pricePerPerson: {
+            type: Number,
+            min: 0,
+            required: false,
+        },
         priceRange: {
             type: String,
             enum: ["$", "$$", "$$$", "$$$$"],
-            required: true,
+            required: false,
         },
 
         rating: { type: Number, default: 0, min: 0, max: 5 },

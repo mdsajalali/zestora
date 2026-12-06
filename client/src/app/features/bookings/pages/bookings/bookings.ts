@@ -38,7 +38,7 @@ export interface RecommendedRestaurant {
   title: string;
   cuisine: string;
   location: string;
-  priceRange: string;
+  pricePerPerson?: number;
   rating: number;
   image: string;
   badges: string[];
@@ -186,7 +186,7 @@ export class Bookings implements OnInit {
       title: r.name,
       cuisine: r.cuisine,
       location: r.location,
-      priceRange: r.priceRange,
+      pricePerPerson: typeof r.pricePerPerson === 'number' ? r.pricePerPerson : undefined,
       rating: r.rating ?? 0,
       image: r.image,
       badges,

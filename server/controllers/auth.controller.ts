@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { User } from "../models/user.model.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
+import { isSupportedImageType, saveUserProfileImage } from "../config/imageStorage.js";
 
 // Helper to generate JWT token
 const generateToken = (id: string) => {
@@ -115,5 +116,40 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });
+    }
+};
+
+// Update the authenticated user's phone number and optional profile image
+// PUT /api/auth/me
+export const updateMe = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: "Not authorized" });
+            return;
+        }
+
+        if (typeof req.body.phone !== "string") {
+            res.status(400).json({ message: "Phone number must be provided as text." });
+            return;
+        }
+
+        if (req.file && !isSupportedImageType(req.file.mimetype)) {
+            res.status(400).json({ message: "Unsupported image type. Use JPG, PNG, WEBP, or GIF." });
+            return;
+        }
+
+        req.user.phone = req.body.phone.trim();
+        if (req.file) {
+            req.user.profileImage = await saveUserProfileImage(
+                req.file,
+                req.user._id.toString(),
+            );
+        }
+
+        await req.user.save();
+        res.json(req.user);
+    } catch (error: any) {
+        console.error("Error updating user profile:", error);
+        res.status(500).json({ message: error.message || "Failed to update profile." });
     }
 };

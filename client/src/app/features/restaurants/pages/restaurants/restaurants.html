@@ -107,21 +107,19 @@
           >
             Price Range
           </h4>
-          <div class="grid grid-cols-4 gap-2">
-            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
-              <button
-                type="button"
-                (click)="togglePriceFilter(price)"
-                [class.bg-secondary]="selectedPriceRanges().includes(price)"
-                [class.text-on-primary]="selectedPriceRanges().includes(price)"
-                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
-                [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center hover:bg-secondary hover:text-on-secondary"
-              >
-                {{ price }}
-              </button>
-            }
-          </div>
+          <select
+            [ngModel]="selectedPriceRanges().length === 1 ? selectedPriceRanges()[0] : ''"
+            (ngModelChange)="onPriceRangeChange($event)"
+            name="desktopPriceRange"
+            aria-label="Filter by restaurant price range"
+            class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+          >
+            <option value="">All price ranges</option>
+            <option value="$">$ — Budget-friendly (most affordable)</option>
+            <option value="$$">$$ — Moderate (mid-range)</option>
+            <option value="$$$">$$$ — Upscale (higher-priced)</option>
+            <option value="$$$$">$$$$ — Fine dining (premium)</option>
+          </select>
         </div>
       </aside>
 
@@ -328,21 +326,19 @@
           >
             Price Range
           </h4>
-          <div class="grid grid-cols-4 gap-2">
-            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
-              <button
-                type="button"
-                (click)="togglePriceFilter(price)"
-                [class.bg-primary]="selectedPriceRanges().includes(price)"
-                [class.text-on-primary]="selectedPriceRanges().includes(price)"
-                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
-                [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
-              >
-                {{ price }}
-              </button>
-            }
-          </div>
+          <select
+            [ngModel]="selectedPriceRanges().length === 1 ? selectedPriceRanges()[0] : ''"
+            (ngModelChange)="onPriceRangeChange($event)"
+            name="mobilePriceRange"
+            aria-label="Filter by restaurant price range"
+            class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+          >
+            <option value="">All price ranges</option>
+            <option value="$">$ — Budget-friendly (most affordable)</option>
+            <option value="$$">$$ — Moderate (mid-range)</option>
+            <option value="$$$">$$$ — Upscale (higher-priced)</option>
+            <option value="$$$$">$$$$ — Fine dining (premium)</option>
+          </select>
         </div>
       </div>
 

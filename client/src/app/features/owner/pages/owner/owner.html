@@ -489,20 +489,20 @@
                     <label
                       class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                     >
-                      PRICE PER PERSON (USD) *
+                      PRICE RANGE
                     </label>
-                    <input
-                      type="number"
-                      [(ngModel)]="restaurantInfo().pricePerPerson"
-                      name="pricePerPerson"
-                      min="0"
-                      step="0.01"
-                      required
-                      placeholder="e.g. 45.00"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    <select
+                      [(ngModel)]="restaurantInfo().priceRange"
+                      name="priceRange"
+                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
                     >
+                      <option value="$">$ — Budget-friendly (most affordable)</option>
+                      <option value="$$">$$ — Moderate (mid-range)</option>
+                      <option value="$$$">$$$ — Upscale (higher-priced)</option>
+                      <option value="$$$$">$$$$ — Fine dining (premium)</option>
+                    </select>
                     <p class="text-[11px] text-on-primary-container">
-                      Enter the average price for one guest in USD.
+                      This is a relative price level, not a fixed menu price. More dollar signs mean a higher price.
                     </p>
                   </div>
 

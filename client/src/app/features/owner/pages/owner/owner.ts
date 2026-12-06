@@ -84,7 +84,7 @@ export class Owner implements OnInit {
     status: 'PENDING',
     cuisine: '',
     description: '',
-    pricePerPerson: null as number | null,
+    priceRange: '$$',
     city: '',
     capacity: 20,
     address: '',
@@ -133,9 +133,7 @@ export class Owner implements OnInit {
           status: (restaurant.status ?? 'pending').toUpperCase(),
           cuisine: restaurant.cuisine ?? '',
           description: restaurant.description ?? '',
-          pricePerPerson: typeof restaurant.pricePerPerson === 'number'
-            ? restaurant.pricePerPerson
-            : null,
+          priceRange: restaurant.priceRange ?? '$$',
           city: restaurant.location ?? '',
           capacity: restaurant.totalSeats ?? 20,
           address: restaurant.address ?? '',
@@ -319,20 +317,19 @@ export class Owner implements OnInit {
   onSaveProfile(event: Event): void {
     event.preventDefault();
     const info = this.restaurantInfo();
-    if (
-      info.pricePerPerson === null ||
-      !Number.isFinite(info.pricePerPerson) ||
-      info.pricePerPerson < 0
-    ) {
-      this.saveError.set('Please enter a valid price per person in USD.');
-      return;
-    }
+    const priceRange = info.priceRange.includes('$') && !info.priceRange.includes(' ')
+      ? info.priceRange
+      : info.priceRange.startsWith('$$$$')
+        ? '$$$$'
+        : info.priceRange.startsWith('$$$')
+          ? '$$$'
+          : '$$';
 
     const formData = new FormData();
     formData.append('name', info.name);
     formData.append('description', info.description);
     formData.append('cuisine', info.cuisine);
-    formData.append('pricePerPerson', String(info.pricePerPerson));
+    formData.append('priceRange', priceRange);
     formData.append('location', info.city);
     formData.append('address', info.address);
     formData.append('chef', info.chef);

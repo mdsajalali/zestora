@@ -41,14 +41,7 @@
           <span>•</span>
           <span>{{ item.reviewsCount }} Reviews</span>
           <span>•</span>
-          <span>
-            Price:
-            {{
-              item.pricePerPerson !== undefined
-                ? '$' + item.pricePerPerson.toFixed(2)
-                : 'Price not set'
-            }}
-          </span>
+          <span>Price: {{ item.priceRange }}</span>
         </div>
       </div>
     </div>

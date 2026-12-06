@@ -181,11 +181,7 @@
                   {{ item.cuisine }}
                 </span>
                 <div class="flex items-center gap-2 text-on-primary-container">
-                  <span class="font-medium">{{
-                    item.pricePerPerson !== undefined
-                      ? '$' + item.pricePerPerson.toFixed(2)
-                      : 'Price not set'
-                  }}</span>
+                  <span class="font-medium">{{ item.priceRange }}</span>
                   <span>•</span>
                   <div class="flex items-center gap-1 text-primary font-medium">
                     <lucide-icon

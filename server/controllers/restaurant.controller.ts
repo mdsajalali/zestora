@@ -4,7 +4,6 @@ import { Restaurant } from "../models/restaurant.model.js";
 import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
-import { parsePricePerPerson } from "../config/restaurantPrice.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 
 const updateRestaurantRating = async (restaurantId: unknown): Promise<void> => {
@@ -141,7 +140,7 @@ export const getRestaurants = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { search, minPrice, maxPrice, rating, location, cuisine, sort } = req.query;
+        const { search, priceRange, rating, location, cuisine, sort } = req.query;
 
         const queryObj: any = { status: "approved" };
 
@@ -152,20 +151,9 @@ export const getRestaurants = async (
                 { location: { $regex: search, $options: "i" } },
             ];
         }
-        const min = minPrice === undefined ? null : parsePricePerPerson(minPrice);
-        const max = maxPrice === undefined ? null : parsePricePerPerson(maxPrice);
-        if ((minPrice !== undefined && min === null) || (maxPrice !== undefined && max === null)) {
-            res.status(400).json({ message: "Please provide valid numeric price limits" });
-            return;
-        }
-        if (min !== null && max !== null && min > max) {
-            res.status(400).json({ message: "Minimum price cannot exceed maximum price" });
-            return;
-        }
-        if (min !== null || max !== null) {
-            queryObj.pricePerPerson = {};
-            if (min !== null) queryObj.pricePerPerson.$gte = min;
-            if (max !== null) queryObj.pricePerPerson.$lte = max;
+        if (priceRange) {
+            const prices = Array.isArray(priceRange) ? priceRange : [priceRange];
+            queryObj.priceRange = { $in: prices };
         }
         if (rating) {
             queryObj.rating = { $gte: parseFloat(rating as string) };
@@ -185,45 +173,13 @@ export const getRestaurants = async (
         if (sort === "rating") {
             sortOption = { rating: -1 };
         } else if (sort === "price_low") {
-            sortOption = { pricePerPerson: 1 };
+            sortOption = { priceRange: 1 };
         } else if (sort === "price_high") {
-            sortOption = { pricePerPerson: -1 };
+            sortOption = { priceRange: -1 };
         }
 
         const restaurants = await Restaurant.find(queryObj).sort(sortOption);
         res.json(restaurants);
-    } catch (error: any) {
-        console.error(error);
-        res.status(400).json({ message: error.message });
-    }
-};
-
-export const getRestaurantPriceBounds = async (
-    req: Request,
-    res: Response,
-): Promise<void> => {
-    try {
-        const [bounds] = await Restaurant.aggregate([
-            {
-                $match: {
-                    status: "approved",
-                    pricePerPerson: { $type: "number" },
-                },
-            },
-            {
-                $group: {
-                    _id: null,
-                    minPrice: { $min: "$pricePerPerson" },
-                    maxPrice: { $max: "$pricePerPerson" },
-                    count: { $sum: 1 },
-                },
-            },
-        ]);
-        res.json({
-            minPrice: bounds?.minPrice ?? 0,
-            maxPrice: bounds?.maxPrice ?? 0,
-            count: bounds?.count ?? 0,
-        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

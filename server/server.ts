@@ -10,6 +10,11 @@ import ownerRouter from "./routes/owner.route.js";
 import adminRouter from "./routes/admin.route.js";
 
 const app = express();
+const clientOrigin = process.env.CLIENT_URL?.replace(/\/+$/, "");
+
+if (!clientOrigin) {
+  throw new Error("CLIENT_URL must be configured with the frontend origin.");
+}
 
 // Connect to MongoDB
 await connectDB();
@@ -17,7 +22,7 @@ await connectDB();
 // Middleware
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: clientOrigin,
     methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
     credentials: true,
   })

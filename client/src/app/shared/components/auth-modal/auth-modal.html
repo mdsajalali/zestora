@@ -1,14 +1,17 @@
 @if (isOpen()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div 
+    <div
       class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
       (click)="closeModal()"
     ></div>
 
-    <div class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg shadow-2xl z-10 overflow-hidden animate-scaleIn">
-      
-      <div class="relative grid grid-cols-2 border-b border-outline-variant/20 text-xs font-semibold tracking-widest uppercase">
-        <button 
+    <div
+      class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg shadow-2xl z-10 overflow-hidden animate-scaleIn"
+    >
+      <div
+        class="relative grid grid-cols-2 border-b border-outline-variant/20 text-xs font-semibold tracking-widest uppercase"
+      >
+        <button
           type="button"
           (click)="switchTab('signin')"
           [class.text-primary]="activeTab() === 'signin'"
@@ -21,7 +24,7 @@
           }
         </button>
 
-        <button 
+        <button
           type="button"
           (click)="switchTab('signup')"
           [class.text-primary]="activeTab() === 'signup'"
@@ -34,8 +37,8 @@
           }
         </button>
 
-        <button 
-          type="button" 
+        <button
+          type="button"
           (click)="closeModal()"
           class="absolute right-4 top-1.5 text-on-primary-container hover:text-primary p-1.5 rounded-full hover:bg-surface-container-low transition-soft cursor-pointer z-20"
         >
@@ -44,7 +47,6 @@
       </div>
 
       <div class="p-6 sm:p-10 space-y-6 max-h-[80vh] overflow-y-auto">
-        
         <div class="text-center space-y-1.5">
           <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
             Welcome to Zestora
@@ -55,126 +57,209 @@
         </div>
 
         @if (activeTab() === 'signin') {
-          <form [formGroup]="signInForm" (ngSubmit)="onSignInSubmit()" class="space-y-4">
-            
+          <form [formGroup]="signInForm" (ngSubmit)="onSignInSubmit()" novalidate class="space-y-4">
             <div class="space-y-1.5">
-              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
-                Email Address
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
+                Email Address <span class="text-red-600" aria-hidden="true">*</span>
               </label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
                   <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
                 </div>
-                <input 
-                  type="email" 
+                <input
+                  type="email"
                   formControlName="email"
                   placeholder="you@example.com"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
               </div>
+              @if (
+                signInForm.get('email')?.touched && signInForm.get('email')?.hasError('required')
+              ) {
+                <p class="text-[11px] text-red-600">Email address is required.</p>
+              } @else if (
+                signInForm.get('email')?.touched && signInForm.get('email')?.hasError('email')
+              ) {
+                <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+              }
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
-                Password
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
+                Password <span class="text-red-600" aria-hidden="true">*</span>
               </label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
                   <lucide-icon [img]="Lock" class="w-4 h-4"></lucide-icon>
                 </div>
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   formControlName="password"
                   placeholder="••••••••"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
               </div>
+              @if (
+                signInForm.get('password')?.touched &&
+                signInForm.get('password')?.hasError('required')
+              ) {
+                <p class="text-[11px] text-red-600">Password is required.</p>
+              } @else if (
+                signInForm.get('password')?.touched &&
+                signInForm.get('password')?.hasError('minlength')
+              ) {
+                <p class="text-[11px] text-red-600">Password must be at least 6 characters.</p>
+              }
             </div>
 
-            <button 
+            <button
               type="submit"
-              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
+              [disabled]="isSigningIn()"
+              [attr.aria-busy]="isSigningIn()"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
             >
-              LOGIN
+              @if (isSigningIn()) {
+                <span
+                  class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                  aria-hidden="true"
+                ></span>
+                SIGNING IN...
+              } @else {
+                LOGIN
+              }
             </button>
           </form>
         }
 
         <!-- SIGN UP FORM -->
         @if (activeTab() === 'signup') {
-          <form [formGroup]="signUpForm" (ngSubmit)="onSignUpSubmit()" class="space-y-4">
-            
+          <form [formGroup]="signUpForm" (ngSubmit)="onSignUpSubmit()" novalidate class="space-y-4">
             <div class="space-y-1.5">
-              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
-                Full Name
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
+                Full Name <span class="text-red-600" aria-hidden="true">*</span>
               </label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
                   <lucide-icon [img]="User" class="w-4 h-4"></lucide-icon>
                 </div>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   formControlName="fullName"
-                  placeholder="Sarah Jenkins"
+                  placeholder="Sajal Ali"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
               </div>
+              @if (
+                signUpForm.get('fullName')?.touched &&
+                signUpForm.get('fullName')?.hasError('required')
+              ) {
+                <p class="text-[11px] text-red-600">Full name is required.</p>
+              } @else if (
+                signUpForm.get('fullName')?.touched &&
+                signUpForm.get('fullName')?.hasError('minlength')
+              ) {
+                <p class="text-[11px] text-red-600">Full name must be at least 2 characters.</p>
+              }
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
-                Email Address
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
+                Email Address <span class="text-red-600" aria-hidden="true">*</span>
               </label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
                   <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
                 </div>
-                <input 
-                  type="email" 
+                <input
+                  type="email"
                   formControlName="email"
                   placeholder="you@example.com"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
               </div>
+              @if (
+                signUpForm.get('email')?.touched && signUpForm.get('email')?.hasError('required')
+              ) {
+                <p class="text-[11px] text-red-600">Email address is required.</p>
+              } @else if (
+                signUpForm.get('email')?.touched && signUpForm.get('email')?.hasError('email')
+              ) {
+                <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+              }
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
                 Phone Number (Optional)
               </label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
                   <lucide-icon [img]="Phone" class="w-4 h-4"></lucide-icon>
                 </div>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   formControlName="phone"
-                  placeholder="+1 (555) 000-0000"
+                  placeholder="+880 1700-000000"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
               </div>
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block">
-                Password
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
+                Password <span class="text-red-600" aria-hidden="true">*</span>
               </label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
                   <lucide-icon [img]="Lock" class="w-4 h-4"></lucide-icon>
                 </div>
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   formControlName="password"
                   placeholder="••••••••"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
               </div>
+              @if (
+                signUpForm.get('password')?.touched &&
+                signUpForm.get('password')?.hasError('required')
+              ) {
+                <p class="text-[11px] text-red-600">Password is required.</p>
+              } @else if (
+                signUpForm.get('password')?.touched &&
+                signUpForm.get('password')?.hasError('minlength')
+              ) {
+                <p class="text-[11px] text-red-600">Password must be at least 6 characters.</p>
+              }
             </div>
 
             <div class="flex items-center gap-2 pt-1">
-              <input 
-                type="checkbox" 
+              <input
+                type="checkbox"
                 formControlName="isRestaurantOwner"
                 id="restaurantOwner"
                 [disabled]="forceOwner()"
@@ -185,19 +270,34 @@
               </label>
             </div>
 
-            <button 
+            <button
               type="submit"
-              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
+              [disabled]="isSigningUp()"
+              [attr.aria-busy]="isSigningUp()"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
             >
-              CREATE ACCOUNT
+              @if (isSigningUp()) {
+                <span
+                  class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                  aria-hidden="true"
+                ></span>
+                CREATING ACCOUNT...
+              } @else {
+                CREATE ACCOUNT
+              }
             </button>
           </form>
         }
 
         <p class="text-[11px] text-center text-on-primary-container pt-2">
-          By signing in, you agree to our <a href="/terms" class="underline hover:text-primary">Terms of Service</a>.
+          By signing in, you agree to our
+          <a
+            routerLink="/terms"
+            (click)="closeModal()"
+            class="underline hover:text-primary"
+            >Terms of Service</a
+          >.
         </p>
-
       </div>
     </div>
   </div>

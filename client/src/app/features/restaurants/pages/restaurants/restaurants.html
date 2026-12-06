@@ -166,12 +166,12 @@
                 <img
                   [routerLink]="['/restaurant', item.slug]"
                   [src]="item.image"
-                  [alt]="item.title"
+                  [alt]="item.name"
                   class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
                 />
 
                 <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
-                  @for (badge of item.badges; track badge) {
+                  @for (badge of item.tags.slice(0, 2); track badge) {
                     <span
                       class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
                     >
@@ -203,10 +203,10 @@
 
                 <div class="space-y-1.5">
                   <a
-                    [routerLink]="['/restaurant', item._id]"
+                    [routerLink]="['/restaurant', item.slug]"
                     class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
                   >
-                    {{ item.title }}
+                    {{ item.name }}
                   </a>
                   <div class="flex items-center gap-1.5 text-xs text-on-primary-container mt-2">
                     <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
@@ -223,15 +223,32 @@
                     QUICK RESERVATION
                   </span>
                   <div class="flex items-center gap-2 flex-wrap">
-                    @for (slot of item.slots; track slot.time) {
-                      <button
-                        routerLink="/restaurants/{{ item._id }}"
-                        (click)="onSlotClick(item._id, slot.time)"
-                        [class.flex-grow]="slot.isAllSlots"
-                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                    @if (item.availableSlots.length <= 4) {
+                      @for (slot of item.availableSlots; track slot) {
+                        <button
+                          [routerLink]="['/restaurant', item.slug]"
+                          (click)="onSlotClick(item._id, slot)"
+                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        >
+                          {{ slot }}
+                        </button>
+                      }
+                    } @else {
+                      @for (slot of item.availableSlots.slice(0, 3); track slot) {
+                        <button
+                          [routerLink]="['/restaurant', item.slug]"
+                          (click)="onSlotClick(item._id, slot)"
+                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        >
+                          {{ slot }}
+                        </button>
+                      }
+                      <a
+                        [routerLink]="['/restaurant', item.slug]"
+                        class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2 rounded-md transition-soft border border-secondary/30 cursor-pointer text-center"
                       >
-                        {{ slot.time }}
-                      </button>
+                        All Slots ({{ item.availableSlots.length }})
+                      </a>
                     }
                   </div>
                 </div>

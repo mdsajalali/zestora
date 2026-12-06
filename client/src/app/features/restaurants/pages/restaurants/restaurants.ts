@@ -14,22 +14,17 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
 
-export interface TimeSlot {
-  time: string;
-  isAllSlots?: boolean;
-}
-
 export interface Restaurant {
   _id: string;
   slug: string;
-  title: string;
+  name: string;
   cuisine: string;
   location: string;
   priceRange: string;
   rating: number;
   image: string;
-  badges: string[];
-  slots: TimeSlot[];
+  tags: string[];
+  availableSlots: string[];
 }
 
 @Component({

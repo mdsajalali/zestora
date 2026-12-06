@@ -10,9 +10,12 @@ import {
 import { CommonModule } from '@angular/common';
 
 import {
+  AbstractControl,
   ReactiveFormsModule,
   FormBuilder,
   FormGroup,
+  ValidationErrors,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 
@@ -29,6 +32,13 @@ import {
 
 import { ApiService } from '../../services/api-service';
 import { RouterLink } from '@angular/router';
+
+const passwordConfirmationValidator: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null =>
+  control.get('password')?.value === control.get('confirmPassword')?.value
+    ? null
+    : { passwordsDoNotMatch: true };
 
 @Component({
   selector: 'app-auth-modal',
@@ -57,14 +67,27 @@ export class AuthModal {
   readonly Eye = Eye;
   readonly EyeOff = EyeOff;
 
-  activeTab = signal<'signin' | 'signup'>('signin');
+  activeTab = signal<'signin' | 'signup' | 'forgot'>('signin');
   readonly showSignInPassword = signal(false);
   readonly showSignUpPassword = signal(false);
   readonly isSigningIn = signal(false);
   readonly isSigningUp = signal(false);
+  readonly isSendingPasswordReset = signal(false);
+  readonly isVerifyingPasswordResetOtp = signal(false);
+  readonly isUpdatingPassword = signal(false);
+  readonly passwordResetMessage = signal('');
+  readonly passwordResetError = signal('');
+  readonly passwordResetStep = signal<'email' | 'otp' | 'password' | 'complete'>('email');
+  readonly passwordResetEmail = signal('');
+  readonly passwordResetToken = signal('');
+  readonly showResetPassword = signal(false);
+  readonly showConfirmResetPassword = signal(false);
 
   signInForm: FormGroup;
   signUpForm: FormGroup;
+  forgotPasswordForm: FormGroup;
+  passwordResetOtpForm: FormGroup;
+  newPasswordForm: FormGroup;
 
   constructor(private fb: FormBuilder) {
     this.signInForm = this.fb.group({
@@ -79,6 +102,20 @@ export class AuthModal {
       password: ['', [Validators.required, Validators.minLength(6)]],
       isRestaurantOwner: [false],
     });
+
+    this.forgotPasswordForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email]],
+    });
+    this.passwordResetOtpForm = this.fb.group({
+      otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+    });
+    this.newPasswordForm = this.fb.group(
+      {
+        password: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', Validators.required],
+      },
+      { validators: passwordConfirmationValidator },
+    );
   }
 
   // Update active tab when modal opens or tab is clicked
@@ -102,8 +139,12 @@ export class AuthModal {
       password: '',
       isRestaurantOwner: false,
     });
+    this.forgotPasswordForm.reset({ email: '' });
+    this.passwordResetOtpForm.reset({ otp: '' });
+    this.newPasswordForm.reset({ password: '', confirmPassword: '' });
     this.showSignInPassword.set(false);
     this.showSignUpPassword.set(false);
+    this.resetPasswordFlow();
   }
 
   toggleSignInPassword(): void {
@@ -115,8 +156,141 @@ export class AuthModal {
   }
 
   // Switch between Sign In and Sign Up
-  switchTab(tab: 'signin' | 'signup'): void {
+  switchTab(tab: 'signin' | 'signup' | 'forgot'): void {
+    if (tab === 'forgot') {
+      this.resetPasswordFlow();
+      this.forgotPasswordForm.reset({
+        email: this.signInForm.get('email')?.value ?? '',
+      });
+    } else if (this.activeTab() === 'forgot') {
+      if (tab === 'signin' && this.passwordResetStep() === 'complete') {
+        this.signInForm.patchValue({ email: this.passwordResetEmail() });
+      }
+      this.resetPasswordFlow();
+    }
     this.activeTab.set(tab);
+  }
+
+  private resetPasswordFlow(): void {
+    this.passwordResetStep.set('email');
+    this.passwordResetEmail.set('');
+    this.passwordResetToken.set('');
+    this.passwordResetMessage.set('');
+    this.passwordResetError.set('');
+    this.passwordResetOtpForm.reset({ otp: '' });
+    this.newPasswordForm.reset({ password: '', confirmPassword: '' });
+    this.showResetPassword.set(false);
+    this.showConfirmResetPassword.set(false);
+  }
+
+  onForgotPasswordSubmit(): void {
+    if (this.isSendingPasswordReset() || this.forgotPasswordForm.invalid) {
+      this.forgotPasswordForm.markAllAsTouched();
+      return;
+    }
+
+    const email = String(this.forgotPasswordForm.get('email')?.value ?? '').trim().toLowerCase();
+    this.passwordResetEmail.set(email);
+    this.requestPasswordResetOtp(email);
+  }
+
+  resendPasswordResetOtp(): void {
+    if (!this.isSendingPasswordReset() && this.passwordResetEmail()) {
+      this.requestPasswordResetOtp(this.passwordResetEmail());
+    }
+  }
+
+  editPasswordResetEmail(): void {
+    this.passwordResetStep.set('email');
+    this.passwordResetMessage.set('');
+    this.passwordResetError.set('');
+    this.passwordResetOtpForm.reset({ otp: '' });
+  }
+
+  toggleResetPassword(): void {
+    this.showResetPassword.update(visible => !visible);
+  }
+
+  toggleConfirmResetPassword(): void {
+    this.showConfirmResetPassword.update(visible => !visible);
+  }
+
+  private requestPasswordResetOtp(email: string): void {
+    this.isSendingPasswordReset.set(true);
+    this.passwordResetMessage.set('');
+    this.passwordResetError.set('');
+
+    this.apiService.POST<{ message: string }>('/auth/forgot-password', { email })
+      .then(response => {
+        this.passwordResetMessage.set(response.data.message);
+        this.passwordResetOtpForm.reset({ otp: '' });
+        this.passwordResetStep.set('otp');
+      })
+      .catch(error => {
+        this.passwordResetError.set(
+          error.response?.data?.message ?? 'Unable to send a verification code right now. Please try again.',
+        );
+      })
+      .finally(() => this.isSendingPasswordReset.set(false));
+  }
+
+  onVerifyPasswordResetOtp(): void {
+    if (this.isVerifyingPasswordResetOtp() || this.passwordResetOtpForm.invalid) {
+      this.passwordResetOtpForm.markAllAsTouched();
+      return;
+    }
+
+    this.isVerifyingPasswordResetOtp.set(true);
+    this.passwordResetMessage.set('');
+    this.passwordResetError.set('');
+    this.apiService.POST<{ resetToken: string }>('/auth/verify-password-reset-otp', {
+      email: this.passwordResetEmail(),
+      otp: this.passwordResetOtpForm.get('otp')?.value,
+    })
+      .then(response => {
+        if (!response.data.resetToken) {
+          throw new Error('The server did not return a password reset authorization.');
+        }
+        this.passwordResetToken.set(response.data.resetToken);
+        this.passwordResetStep.set('password');
+      })
+      .catch(error => {
+        this.passwordResetError.set(
+          error.response?.data?.message ?? 'Unable to verify the code right now. Please try again.',
+        );
+      })
+      .finally(() => this.isVerifyingPasswordResetOtp.set(false));
+  }
+
+  onResetPasswordSubmit(): void {
+    if (this.isUpdatingPassword() || this.newPasswordForm.invalid) {
+      this.newPasswordForm.markAllAsTouched();
+      return;
+    }
+    if (!this.passwordResetToken()) {
+      this.passwordResetError.set('Verify your email code before choosing a new password.');
+      this.passwordResetStep.set('otp');
+      return;
+    }
+
+    this.isUpdatingPassword.set(true);
+    this.passwordResetMessage.set('');
+    this.passwordResetError.set('');
+    this.apiService.POST<{ message: string }>('/auth/reset-password', {
+      resetToken: this.passwordResetToken(),
+      password: this.newPasswordForm.get('password')?.value,
+    })
+      .then(response => {
+        this.passwordResetToken.set('');
+        this.passwordResetStep.set('complete');
+        this.passwordResetMessage.set(response.data.message);
+      })
+      .catch(error => {
+        this.passwordResetError.set(
+          error.response?.data?.message ?? 'Unable to update your password right now. Please try again.',
+        );
+      })
+      .finally(() => this.isUpdatingPassword.set(false));
   }
 
   // Close modal

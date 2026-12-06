@@ -74,6 +74,8 @@ export class Restaurants {
 
   selectedCuisine = signal<string | null>(null);
   selectedPriceRanges = signal<string[]>([]);
+  selectedGuestCount = signal<number | null>(null);
+  readonly guestQueryParams = computed(() => ({ guests: this.selectedGuestCount() }));
 
   private requestId = 0;
 
@@ -133,6 +135,7 @@ export class Restaurants {
 
       const priceRanges = params.getAll('priceRange');
       this.selectedPriceRanges.set(priceRanges);
+      this.selectedGuestCount.set(this.parseGuestCount(params.get('guests')));
 
       this.fetchRestaurants({
         search,
@@ -142,6 +145,12 @@ export class Restaurants {
         sort: params.get('sort') ?? ''
       });
     });
+  }
+
+  private parseGuestCount(value: string | null): number | null {
+    if (value === null) return null;
+    const guests = Number(value);
+    return Number.isSafeInteger(guests) && guests > 0 ? guests : null;
   }
 
 

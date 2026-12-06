@@ -47,6 +47,7 @@ export class Restaurants {
   readonly ChevronDown = ChevronDown;
 
   readonly cuisineOptions = signal<string[]>([]);
+  readonly isLoading = signal(true);
 
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
@@ -163,17 +164,20 @@ export class Restaurants {
     const url = query ? `/restaurants?${query}` : '/restaurants';
 
     const currentRequest = ++this.requestId;
+    this.isLoading.set(true);
 
     this.apiService
       .GET<Restaurant[]>(url)
       .then(response => {
         if (currentRequest !== this.requestId) return;
         this.restaurants.set(response.data ?? []);
+        this.isLoading.set(false);
       })
       .catch(error => {
         if (currentRequest !== this.requestId) return;
         console.error('Error fetching restaurants:', error);
         this.restaurants.set([]);
+        this.isLoading.set(false);
       });
   }
 

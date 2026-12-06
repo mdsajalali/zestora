@@ -12,6 +12,7 @@ import {
   CalendarDays
 } from 'lucide-angular';
 import { ApiService } from '../../../../shared/services/api-service';
+import { User } from '../../../../shared/models/user';
 
 export interface UpcomingBooking {
   id: string;
@@ -60,7 +61,7 @@ export class Bookings implements OnInit {
   readonly ArrowRight = ArrowRight;
   readonly CalendarDays = CalendarDays;
 
-  userName = signal<string>('Sajal');
+  userName = signal<string>('');
 
   upcomingBookings = signal<UpcomingBooking[]>([]);
   diningHistory = signal<HistoryBooking[]>([]);
@@ -69,8 +70,22 @@ export class Bookings implements OnInit {
   private apiService = inject(ApiService);
 
   ngOnInit(): void {
+    this.loadUserProfile();
     this.loadMyBookings();
     this.loadFeaturedRestaurants();
+  }
+
+  private loadUserProfile(): void {
+    this.apiService
+      .GET<User | { data: User }>('/auth/me')
+      .then(response => {
+        const source = response.data;
+        const user = 'data' in source ? source.data : source;
+        this.userName.set(user.name);
+      })
+      .catch(error => {
+        console.error('Error fetching user profile:', error);
+      });
   }
 
   // My bookings  (GET /bookings/my)

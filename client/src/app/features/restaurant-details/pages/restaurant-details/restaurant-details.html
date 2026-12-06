@@ -92,19 +92,25 @@
               <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
                 About the Dining Room
               </h2>
-              <p class="text-sm sm:text-base text-on-primary-container leading-7 sm:leading-8 max-w-3xl">
+              <p
+                class="text-sm sm:text-base text-on-primary-container leading-7 sm:leading-8 max-w-3xl"
+              >
                 {{ item.about }}
               </p>
             </div>
 
             @if (item.tags.length > 0) {
               <div class="space-y-2">
-                <h3 class="text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                <h3
+                  class="text-[10px] font-semibold tracking-widest text-on-primary-container uppercase"
+                >
                   Highlights
                 </h3>
                 <div class="flex flex-wrap gap-2">
                   @for (tag of item.tags; track tag) {
-                    <span class="px-3 py-1.5 rounded-full bg-secondary-container/40 border border-secondary/20 text-[11px] font-medium text-primary">
+                    <span
+                      class="px-3 py-1.5 rounded-full bg-secondary-container/40 border border-secondary/20 text-[11px] font-medium text-primary"
+                    >
                       {{ tag }}
                     </span>
                   }
@@ -113,10 +119,17 @@
             }
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
-                <lucide-icon [img]="MapPin" class="w-4 h-4 text-secondary shrink-0 mt-0.5"></lucide-icon>
+              <div
+                class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4"
+              >
+                <lucide-icon
+                  [img]="MapPin"
+                  class="w-4 h-4 text-secondary shrink-0 mt-0.5"
+                ></lucide-icon>
                 <div class="space-y-1">
-                  <span class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                  <span
+                    class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase"
+                  >
                     Address
                   </span>
                   <span class="block text-xs sm:text-sm text-primary leading-relaxed">
@@ -130,9 +143,14 @@
                   [href]="'tel:' + item.phone"
                   class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 hover:border-secondary transition-soft"
                 >
-                  <lucide-icon [img]="Users" class="w-4 h-4 text-secondary shrink-0 mt-0.5"></lucide-icon>
+                  <lucide-icon
+                    [img]="Users"
+                    class="w-4 h-4 text-secondary shrink-0 mt-0.5"
+                  ></lucide-icon>
                   <div class="space-y-1">
-                    <span class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase">
+                    <span
+                      class="block text-[10px] font-semibold tracking-widest text-on-primary-container uppercase"
+                    >
                       Reservations
                     </span>
                     <span class="block text-xs sm:text-sm text-primary leading-relaxed">
@@ -150,22 +168,22 @@
                 <h2 class="font-display text-2xl font-normal text-primary">Restaurant Gallery</h2>
                 @if (showGalleryControls()) {
                   <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    (click)="galleryPrevious()"
-                    class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
-                    aria-label="Previous gallery image"
-                  >
-                    <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="galleryNext()"
-                    class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
-                    aria-label="Next gallery image"
-                  >
-                    <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
-                  </button>
+                    <button
+                      type="button"
+                      (click)="galleryPrevious()"
+                      class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+                      aria-label="Previous gallery image"
+                    >
+                      <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="galleryNext()"
+                      class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+                      aria-label="Next gallery image"
+                    >
+                      <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
+                    </button>
                   </div>
                 }
               </div>
@@ -224,9 +242,7 @@
 
             <div class="space-y-6 pt-2">
               @if (loadingReviews()) {
-                <p class="text-xs text-on-primary-container italic py-4">
-                  Loading reviews...
-                </p>
+                <p class="text-xs text-on-primary-container italic py-4">Loading reviews...</p>
               }
               @for (review of getVisibleReviews(item.reviews); track review.id) {
                 <div
@@ -312,7 +328,7 @@
                 <label
                   class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
-                  PARTY SIZE
+                  PERSON SIZE
                 </label>
                 <div class="relative">
                   <div
@@ -331,7 +347,7 @@
                   />
                 </div>
                 <p class="text-[10px] text-on-primary-container">
-                  Enter an exact party size. Maximum: {{ getMaximumPartySize() }} guests.
+                  Enter an exact person size. Maximum: {{ getMaximumPartySize() }} guests.
                 </p>
               </div>
 
@@ -394,8 +410,12 @@
               <button
                 type="submit"
                 [disabled]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
-                [class.opacity-50]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
-                [class.cursor-not-allowed]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
+                [class.opacity-50]="
+                  loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())
+                "
+                [class.cursor-not-allowed]="
+                  loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())
+                "
                 class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
               >
                 RESERVE NOW
@@ -515,8 +535,12 @@
             >
               {{
                 submittingReview()
-                  ? (isEditingReview() ? 'Updating...' : 'Submitting...')
-                  : (isEditingReview() ? 'Update Review' : 'Submit Review')
+                  ? isEditingReview()
+                    ? 'Updating...'
+                    : 'Submitting...'
+                  : isEditingReview()
+                    ? 'Update Review'
+                    : 'Submit Review'
               }}
             </button>
           </div>

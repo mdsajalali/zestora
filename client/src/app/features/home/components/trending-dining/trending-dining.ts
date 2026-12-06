@@ -40,6 +40,7 @@ export class TrendingDining {
 
   private apiService = inject(ApiService);
   restaurants = signal<Restaurant[]>([]);
+  readonly isLoading = signal(true);
 
   ngOnInit(): void {
     this.fetchTrendingRestaurants();
@@ -53,7 +54,8 @@ export class TrendingDining {
       })
       .catch(error => {
         console.error('Error fetching trending restaurants:', error);
-      });
+      })
+      .finally(() => this.isLoading.set(false));
   }
 
   onSlotClick(restaurantId: string, slotTime: string): void {

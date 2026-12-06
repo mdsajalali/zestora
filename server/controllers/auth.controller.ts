@@ -1,9 +1,11 @@
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { User } from "../models/user.model.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { isSupportedImageType, saveUserProfileImage } from "../config/imageStorage.js";
+import { sendPasswordResetOtpEmail } from "../config/email.js";
 
 // Helper to generate JWT token
 const generateToken = (id: string) => {
@@ -101,6 +103,165 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
         console.error(error);
         res.status(400).json({ message: error.message });
     }
+};
+
+export const requestPasswordReset = async (req: Request, res: Response): Promise<void> => {
+    const email = typeof req.body.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ message: "Please enter a valid email address." });
+        return;
+    }
+
+    try {
+        const otp = randomInt(100000, 1000000).toString();
+        const otpHash = hashPasswordResetOtp(otp);
+        const updateResult = await User.updateOne(
+            { email },
+            {
+                $set: {
+                    passwordResetOtpHash: otpHash,
+                    passwordResetOtpExpires: new Date(Date.now() + 10 * 60 * 1000),
+                    passwordResetOtpAttempts: 0,
+                },
+                $unset: {
+                    passwordResetTokenHash: 1,
+                    passwordResetExpires: 1,
+                },
+            },
+        );
+
+        if (updateResult.matchedCount > 0) {
+            try {
+                await sendPasswordResetOtpEmail(email, otp);
+            } catch (error) {
+                await User.updateOne(
+                    { email, passwordResetOtpHash: otpHash },
+                    {
+                        $unset: {
+                            passwordResetOtpHash: 1,
+                            passwordResetOtpExpires: 1,
+                            passwordResetOtpAttempts: 1,
+                        },
+                    },
+                );
+                throw error;
+            }
+        }
+
+        res.json({
+            message: "If an account exists for that email, a verification code has been sent.",
+        });
+    } catch (error) {
+        console.error("Password reset code request failed:", error);
+        res.status(500).json({ message: "Unable to send a verification code right now. Please try again." });
+    }
+};
+
+export const verifyPasswordResetOtp = async (req: Request, res: Response): Promise<void> => {
+    const email = typeof req.body.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+    const otp = typeof req.body.otp === "string" ? req.body.otp.trim() : "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(otp)) {
+        res.status(400).json({ message: "The verification code is invalid or has expired." });
+        return;
+    }
+
+    try {
+        const now = new Date();
+        const resetToken = randomBytes(32).toString("hex");
+        const otpHash = hashPasswordResetOtp(otp);
+        const resetTokenHash = createHash("sha256").update(resetToken).digest("hex");
+        const user = await User.findOneAndUpdate(
+            {
+                email,
+                passwordResetOtpHash: otpHash,
+                passwordResetOtpExpires: { $gt: now },
+                passwordResetOtpAttempts: { $lt: 5 },
+            },
+            {
+                $set: {
+                    passwordResetTokenHash: resetTokenHash,
+                    passwordResetExpires: new Date(now.getTime() + 10 * 60 * 1000),
+                },
+                $unset: {
+                    passwordResetOtpHash: 1,
+                    passwordResetOtpExpires: 1,
+                    passwordResetOtpAttempts: 1,
+                },
+            },
+            { new: false },
+        );
+
+        if (!user) {
+            await User.updateOne(
+                {
+                    email,
+                    passwordResetOtpExpires: { $gt: now },
+                    passwordResetOtpAttempts: { $lt: 5 },
+                },
+                { $inc: { passwordResetOtpAttempts: 1 } },
+            );
+            res.status(400).json({ message: "The verification code is invalid or has expired." });
+            return;
+        }
+
+        res.json({ resetToken });
+    } catch (error) {
+        console.error("Password reset code verification failed:", error);
+        res.status(500).json({ message: "Unable to verify the code right now. Please try again." });
+    }
+};
+
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+    const { resetToken, password } = req.body;
+
+    if (typeof resetToken !== "string" || !/^[a-f0-9]{64}$/.test(resetToken)) {
+        res.status(400).json({ message: "Please verify your email code before resetting your password." });
+        return;
+    }
+    if (typeof password !== "string" || password.length < 8) {
+        res.status(400).json({ message: "Password must be at least 8 characters long." });
+        return;
+    }
+
+    try {
+        const tokenHash = createHash("sha256").update(resetToken).digest("hex");
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const user = await User.findOneAndUpdate(
+            {
+                passwordResetTokenHash: tokenHash,
+                passwordResetExpires: { $gt: new Date() },
+            },
+            {
+                $set: { password: hashedPassword },
+                $unset: { passwordResetTokenHash: 1, passwordResetExpires: 1 },
+            },
+            { new: false },
+        );
+
+        if (!user) {
+            res.status(400).json({ message: "Your verification has expired. Request and verify a new code." });
+            return;
+        }
+
+        res.json({ message: "Password updated. You can now sign in with your new password." });
+    } catch (error) {
+        console.error("Password reset failed:", error);
+        res.status(500).json({ message: "Unable to reset your password right now. Please try again." });
+    }
+};
+
+const hashPasswordResetOtp = (otp: string): string => {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+        throw new Error("JWT_SECRET must be configured to securely verify password reset codes.");
+    }
+    return createHmac("sha256", secret).update(otp).digest("hex");
 };
 
 // Get user profile

@@ -8,53 +8,108 @@
     <div
       class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-lg shadow-2xl z-10 overflow-hidden animate-scaleIn"
     >
-      <div
-        class="relative grid grid-cols-2 border-b border-outline-variant/20 text-xs font-semibold tracking-widest uppercase"
-      >
-        <button
-          type="button"
-          (click)="switchTab('signin')"
-          [class.text-primary]="activeTab() === 'signin'"
-          [class.text-on-primary-container]="activeTab() !== 'signin'"
-          class="py-4 text-center transition-soft cursor-pointer relative"
+      @if (activeTab() !== 'forgot') {
+        <div
+          class="relative grid grid-cols-2 border-b border-outline-variant/20 text-xs font-semibold tracking-widest uppercase"
         >
-          Sign In
-          @if (activeTab() === 'signin') {
-            <span class="absolute bottom-0 left-0 w-full h-0.5 bg-primary"></span>
-          }
-        </button>
+          <button
+            type="button"
+            (click)="switchTab('signin')"
+            [class.text-primary]="activeTab() === 'signin'"
+            [class.text-on-primary-container]="activeTab() !== 'signin'"
+            class="py-4 text-center transition-soft cursor-pointer relative"
+          >
+            Sign In
+            @if (activeTab() === 'signin') {
+              <span class="absolute bottom-0 left-0 w-full h-0.5 bg-primary"></span>
+            }
+          </button>
 
-        <button
-          type="button"
-          (click)="switchTab('signup')"
-          [class.text-primary]="activeTab() === 'signup'"
-          [class.text-on-primary-container]="activeTab() !== 'signup'"
-          class="py-4 text-center transition-soft cursor-pointer relative"
-        >
-          Sign Up
-          @if (activeTab() === 'signup') {
-            <span class="absolute bottom-0 left-0 w-full h-0.5 bg-primary"></span>
-          }
-        </button>
+          <button
+            type="button"
+            (click)="switchTab('signup')"
+            [class.text-primary]="activeTab() === 'signup'"
+            [class.text-on-primary-container]="activeTab() !== 'signup'"
+            class="py-4 text-center transition-soft cursor-pointer relative"
+          >
+            Sign Up
+            @if (activeTab() === 'signup') {
+              <span class="absolute bottom-0 left-0 w-full h-0.5 bg-primary"></span>
+            }
+          </button>
 
-        <button
-          type="button"
-          (click)="closeModal()"
-          class="absolute right-4 top-1.5 text-on-primary-container hover:text-primary p-1.5 rounded-full hover:bg-surface-container-low transition-soft cursor-pointer z-20"
-        >
-          <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
-        </button>
-      </div>
+          <button
+            type="button"
+            (click)="closeModal()"
+            aria-label="Close sign-in dialog"
+            class="absolute right-4 top-1.5 text-on-primary-container hover:text-primary p-1.5 rounded-full hover:bg-surface-container-low transition-soft cursor-pointer z-20"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+        </div>
+      } @else {
+        <div class="relative border-b border-outline-variant/20 px-6 py-4">
+          <button
+            type="button"
+            (click)="switchTab('signin')"
+            class="text-xs font-semibold tracking-wider uppercase text-secondary hover:text-primary"
+          >
+            Back to Sign In
+          </button>
+          <button
+            type="button"
+            (click)="closeModal()"
+            aria-label="Close password recovery"
+            class="absolute right-4 top-1/2 -translate-y-1/2 text-on-primary-container hover:text-primary p-1.5 rounded-full hover:bg-surface-container-low transition-soft cursor-pointer"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+        </div>
+      }
 
       <div class="p-6 sm:p-10 space-y-6 max-h-[80vh] overflow-y-auto">
-        <div class="text-center space-y-1.5">
-          <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
-            Welcome to Zestora
-          </h2>
-          <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
-            Access your exclusive reservations and curated dining profile.
-          </p>
-        </div>
+        @if (activeTab() === 'forgot') {
+          <div class="text-center space-y-1.5">
+            @if (passwordResetStep() === 'email') {
+              <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                Forgot your password?
+              </h2>
+              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+                Enter your email address and we'll send you a verification code.
+              </p>
+            } @else if (passwordResetStep() === 'otp') {
+              <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                Verify your email
+              </h2>
+              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+                Enter the six-digit code sent to {{ passwordResetEmail() }}.
+              </p>
+            } @else if (passwordResetStep() === 'password') {
+              <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                Create a new password
+              </h2>
+              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+                Choose a password with at least 8 characters.
+              </p>
+            } @else {
+              <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                Password updated
+              </h2>
+              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+                Your password has been changed. You can now sign in with it.
+              </p>
+            }
+          </div>
+        } @else {
+          <div class="text-center space-y-1.5">
+            <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+              Welcome to Zestora
+            </h2>
+            <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+              Access your exclusive reservations and curated dining profile.
+            </p>
+          </div>
+        }
 
         @if (activeTab() === 'signin') {
           <form [formGroup]="signInForm" (ngSubmit)="onSignInSubmit()" novalidate class="space-y-4">
@@ -134,6 +189,16 @@
               }
             </div>
 
+            <div class="flex justify-end -mt-2">
+              <button
+                type="button"
+                (click)="switchTab('forgot')"
+                class="text-[11px] font-medium text-secondary hover:text-primary hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+
             <button
               type="submit"
               [disabled]="isSigningIn()"
@@ -151,6 +216,248 @@
               }
             </button>
           </form>
+        }
+
+        @if (activeTab() === 'forgot') {
+          @if (passwordResetStep() === 'email') {
+          <form
+            [formGroup]="forgotPasswordForm"
+            (ngSubmit)="onForgotPasswordSubmit()"
+            novalidate
+            class="space-y-4"
+          >
+            <div class="space-y-1.5">
+              <label
+                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+              >
+                Email Address <span class="text-red-600" aria-hidden="true">*</span>
+              </label>
+              <div class="relative">
+                <div
+                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                >
+                  <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
+                </div>
+                <input
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  [ngClass]="forgotPasswordForm.get('email')?.touched && forgotPasswordForm.get('email')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
+                />
+              </div>
+              @if (
+                forgotPasswordForm.get('email')?.touched &&
+                forgotPasswordForm.get('email')?.hasError('required')
+              ) {
+                <p class="text-[11px] text-red-600">Email address is required.</p>
+              } @else if (
+                forgotPasswordForm.get('email')?.touched &&
+                forgotPasswordForm.get('email')?.hasError('email')
+              ) {
+                <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+              }
+            </div>
+
+            @if (passwordResetMessage()) {
+              <p role="status" class="text-xs text-green-700">{{ passwordResetMessage() }}</p>
+            }
+            @if (passwordResetError()) {
+              <p role="alert" class="text-xs text-red-600">{{ passwordResetError() }}</p>
+            }
+
+            <button
+              type="submit"
+              [disabled]="isSendingPasswordReset()"
+              [attr.aria-busy]="isSendingPasswordReset()"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+            >
+              @if (isSendingPasswordReset()) {
+                <span
+                  class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                  aria-hidden="true"
+                ></span>
+                SENDING CODE...
+              } @else {
+                SEND VERIFICATION CODE
+              }
+            </button>
+          </form>
+          } @else if (passwordResetStep() === 'otp') {
+            <form
+              [formGroup]="passwordResetOtpForm"
+              (ngSubmit)="onVerifyPasswordResetOtp()"
+              novalidate
+              class="space-y-4"
+            >
+              <div class="space-y-1.5">
+                <label
+                  for="password-reset-otp"
+                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                >
+                  Six-digit code <span class="text-red-600" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="password-reset-otp"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  formControlName="otp"
+                  placeholder="000000"
+                  class="w-full bg-surface-container-low border border-outline-variant/30 text-center text-lg tracking-[0.4em] text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                />
+                @if (passwordResetOtpForm.get('otp')?.touched && passwordResetOtpForm.get('otp')?.hasError('required')) {
+                  <p class="text-[11px] text-red-600">Verification code is required.</p>
+                } @else if (passwordResetOtpForm.get('otp')?.touched && passwordResetOtpForm.get('otp')?.hasError('pattern')) {
+                  <p class="text-[11px] text-red-600">Enter the six-digit code from your email.</p>
+                }
+              </div>
+
+              @if (passwordResetMessage()) {
+                <p role="status" class="text-xs text-green-700">{{ passwordResetMessage() }}</p>
+              }
+              @if (passwordResetError()) {
+                <p role="alert" class="text-xs text-red-600">{{ passwordResetError() }}</p>
+              }
+
+              <button
+                type="submit"
+                [disabled]="isVerifyingPasswordResetOtp()"
+                [attr.aria-busy]="isVerifyingPasswordResetOtp()"
+                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+              >
+                @if (isVerifyingPasswordResetOtp()) {
+                  <span
+                    class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                    aria-hidden="true"
+                  ></span>
+                  VERIFYING CODE...
+                } @else {
+                  VERIFY CODE
+                }
+              </button>
+              <div class="flex justify-between text-[11px]">
+                <button
+                  type="button"
+                  (click)="editPasswordResetEmail()"
+                  class="text-secondary hover:text-primary hover:underline"
+                >
+                  Change email
+                </button>
+                <button
+                  type="button"
+                  (click)="resendPasswordResetOtp()"
+                  [disabled]="isSendingPasswordReset()"
+                  class="text-secondary hover:text-primary hover:underline disabled:opacity-50"
+                >
+                  @if (isSendingPasswordReset()) { Sending... } @else { Resend code }
+                </button>
+              </div>
+            </form>
+          } @else if (passwordResetStep() === 'password') {
+            <form
+              [formGroup]="newPasswordForm"
+              (ngSubmit)="onResetPasswordSubmit()"
+              novalidate
+              class="space-y-4"
+            >
+              <div class="space-y-1.5">
+                <label
+                  for="reset-new-password"
+                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                >
+                  New Password <span class="text-red-600" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="reset-new-password"
+                    [type]="showResetPassword() ? 'text' : 'password'"
+                    formControlName="password"
+                    autocomplete="new-password"
+                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  />
+                  <button
+                    type="button"
+                    (click)="toggleResetPassword()"
+                    [attr.aria-label]="showResetPassword() ? 'Hide new password' : 'Show new password'"
+                    class="absolute inset-y-0 right-3 flex items-center text-on-primary-container hover:text-primary"
+                  >
+                    <lucide-icon [img]="showResetPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
+                  </button>
+                </div>
+                @if (newPasswordForm.get('password')?.touched && newPasswordForm.get('password')?.hasError('required')) {
+                  <p class="text-[11px] text-red-600">Password is required.</p>
+                } @else if (newPasswordForm.get('password')?.touched && newPasswordForm.get('password')?.hasError('minlength')) {
+                  <p class="text-[11px] text-red-600">Password must be at least 8 characters.</p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <label
+                  for="reset-confirm-password"
+                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                >
+                  Confirm Password <span class="text-red-600" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="reset-confirm-password"
+                    [type]="showConfirmResetPassword() ? 'text' : 'password'"
+                    formControlName="confirmPassword"
+                    autocomplete="new-password"
+                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                  />
+                  <button
+                    type="button"
+                    (click)="toggleConfirmResetPassword()"
+                    [attr.aria-label]="showConfirmResetPassword() ? 'Hide password confirmation' : 'Show password confirmation'"
+                    class="absolute inset-y-0 right-3 flex items-center text-on-primary-container hover:text-primary"
+                  >
+                    <lucide-icon [img]="showConfirmResetPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
+                  </button>
+                </div>
+                @if (newPasswordForm.get('confirmPassword')?.touched && newPasswordForm.get('confirmPassword')?.hasError('required')) {
+                  <p class="text-[11px] text-red-600">Please confirm your new password.</p>
+                } @else if (newPasswordForm.get('confirmPassword')?.touched && newPasswordForm.hasError('passwordsDoNotMatch')) {
+                  <p class="text-[11px] text-red-600">Passwords do not match.</p>
+                }
+              </div>
+
+              @if (passwordResetError()) {
+                <p role="alert" class="text-xs text-red-600">{{ passwordResetError() }}</p>
+              }
+
+              <button
+                type="submit"
+                [disabled]="isUpdatingPassword()"
+                [attr.aria-busy]="isUpdatingPassword()"
+                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+              >
+                @if (isUpdatingPassword()) {
+                  <span
+                    class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                    aria-hidden="true"
+                  ></span>
+                  UPDATING PASSWORD...
+                } @else {
+                  UPDATE PASSWORD
+                }
+              </button>
+            </form>
+          } @else {
+            @if (passwordResetMessage()) {
+              <p role="status" class="text-center text-xs text-green-700">{{ passwordResetMessage() }}</p>
+            }
+            <button
+              type="button"
+              (click)="switchTab('signin')"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+            >
+              BACK TO SIGN IN
+            </button>
+          }
         }
 
         <!-- SIGN UP FORM -->
@@ -318,12 +625,14 @@
           </form>
         }
 
-        <p class="text-[11px] text-center text-on-primary-container pt-2">
-          By signing in, you agree to our
-          <a routerLink="/terms" (click)="closeModal()" class="underline hover:text-primary"
-            >Terms of Service</a
-          >.
-        </p>
+        @if (activeTab() !== 'forgot') {
+          <p class="text-[11px] text-center text-on-primary-container pt-2">
+            By signing in, you agree to our
+            <a routerLink="/terms" (click)="closeModal()" class="underline hover:text-primary"
+              >Terms of Service</a
+            >.
+          </p>
+        }
       </div>
     </div>
   </div>

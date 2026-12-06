@@ -57,7 +57,7 @@ export interface AdminRestaurant {
   name: string;
   description: string;
   cuisine: string;
-  priceRange: "$" | "$$" | "$$$" | "$$$$";
+  pricePerPerson?: number;
   location: string;
   address: string;
   chef: string;
@@ -128,7 +128,7 @@ export class Admin implements OnInit {
     name: '',
     description: '',
     cuisine: '',
-    priceRange: '$$' as "$" | "$$" | "$$$" | "$$$$",
+    pricePerPerson: null as number | null,
     location: '',
     address: '',
     chef: '',
@@ -274,7 +274,7 @@ export class Admin implements OnInit {
       name: '',
       description: '',
       cuisine: '',
-      priceRange: '$$',
+      pricePerPerson: null,
       location: '',
       address: '',
       chef: '',
@@ -303,7 +303,9 @@ export class Admin implements OnInit {
       name: restaurant.name ?? '',
       description: restaurant.description ?? '',
       cuisine: restaurant.cuisine ?? '',
-      priceRange: restaurant.priceRange ?? '$$',
+      pricePerPerson: typeof restaurant.pricePerPerson === 'number'
+        ? restaurant.pricePerPerson
+        : null,
       location: restaurant.location ?? '',
       address: restaurant.address ?? '',
       chef: restaurant.chef ?? '',
@@ -378,7 +380,7 @@ export class Admin implements OnInit {
 
   saveRestaurant(): void {
     const form = this.restaurantForm();
-    if (!form.name || !form.description || !form.cuisine || !form.location || !form.address || !form.chef || !form.ownerId) {
+    if (!form.name || !form.description || !form.cuisine || form.pricePerPerson === null || !Number.isFinite(form.pricePerPerson) || form.pricePerPerson < 0 || !form.location || !form.address || !form.chef || !form.ownerId) {
       this.errorMessage.set('Please complete all required restaurant and owner fields.');
       return;
     }

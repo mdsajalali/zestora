@@ -4,6 +4,7 @@ import { Restaurant } from "../models/restaurant.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
+import { parsePricePerPerson } from "../config/restaurantPrice.js";
 
 export const getOwnerReviews = async (
     req: AuthRequest,
@@ -62,7 +63,7 @@ export const createOwnerRestaurant = async (
             name,
             description,
             cuisine,
-            priceRange,
+            pricePerPerson,
             location,
             address,
             chef,
@@ -75,11 +76,12 @@ export const createOwnerRestaurant = async (
 
         console.log("Received restaurant data:", req.body);
 
+        const parsedPricePerPerson = parsePricePerPerson(pricePerPerson);
         if (
             !name ||
             !description ||
             !cuisine ||
-            !priceRange ||
+            parsedPricePerPerson === null ||
             !location ||
             !address ||
             !chef
@@ -132,7 +134,7 @@ export const createOwnerRestaurant = async (
             name,
             description,
             cuisine,
-            priceRange,
+            pricePerPerson: parsedPricePerPerson,
             location,
             address,
             chef,
@@ -182,7 +184,7 @@ export const updateOwnerRestaurant = async (
             name,
             description,
             cuisine,
-            priceRange,
+            pricePerPerson,
             location,
             address,
             chef,
@@ -198,7 +200,14 @@ export const updateOwnerRestaurant = async (
         if (name) restaurant.name = name;
         if (description) restaurant.description = description;
         if (cuisine) restaurant.cuisine = cuisine;
-        if (priceRange) restaurant.priceRange = priceRange;
+        if (pricePerPerson !== undefined) {
+            const parsedPrice = parsePricePerPerson(pricePerPerson);
+            if (parsedPrice === null) {
+                res.status(400).json({ message: "Please enter a valid price per person" });
+                return;
+            }
+            restaurant.pricePerPerson = parsedPrice;
+        }
         if (location) restaurant.location = location;
         if (address) restaurant.address = address;
         if (chef) restaurant.chef = chef;

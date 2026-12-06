@@ -111,17 +111,11 @@ export const createOwnerRestaurant = async (
         if (uploadedFiles?.image?.[0]) {
             imageUrl = await saveRestaurantImage(
                 uploadedFiles.image[0],
-                req.get("host") || "localhost:5000",
-                req.protocol,
             );
         }
         const galleryImages: string[] = [];
         for (const file of uploadedFiles?.galleryImages ?? []) {
-            galleryImages.push(await saveRestaurantImage(
-                file,
-                req.get("host") || "localhost:5000",
-                req.protocol,
-            ));
+            galleryImages.push(await saveRestaurantImage(file));
         }
 
         // Setup parsed tags and slots
@@ -233,8 +227,6 @@ export const updateOwnerRestaurant = async (
         if (uploadedFiles?.image?.[0]) {
             restaurant.image = await saveRestaurantImage(
                 uploadedFiles.image[0],
-                req.get("host") || "localhost:5000",
-                req.protocol,
             );
         }
         if (removeCover === "true") {
@@ -255,11 +247,7 @@ export const updateOwnerRestaurant = async (
         if (uploadedFiles?.galleryImages?.length) {
             const galleryImages: string[] = [];
             for (const file of uploadedFiles.galleryImages) {
-                galleryImages.push(await saveRestaurantImage(
-                    file,
-                    req.get("host") || "localhost:5000",
-                    req.protocol,
-                ));
+                galleryImages.push(await saveRestaurantImage(file));
             }
             restaurant.galleryImages = [...(restaurant.galleryImages ?? []), ...galleryImages].slice(0, 8);
         }

@@ -73,11 +73,11 @@ export const createAdminRestaurant = async (
         } | undefined;
         let image = "";
         if (uploadedFiles?.image?.[0]) {
-            image = await saveRestaurantImage(uploadedFiles.image[0], req.get("host") || "localhost:5000", req.protocol);
+            image = await saveRestaurantImage(uploadedFiles.image[0]);
         }
         const galleryImages: string[] = [];
         for (const file of uploadedFiles?.galleryImages ?? []) {
-            galleryImages.push(await saveRestaurantImage(file, req.get("host") || "localhost:5000", req.protocol));
+            galleryImages.push(await saveRestaurantImage(file));
         }
 
         const restaurant = await Restaurant.create({
@@ -161,7 +161,7 @@ export const updateAdminRestaurant = async (
             galleryImages?: Express.Multer.File[];
         } | undefined;
         if (uploadedFiles?.image?.[0]) {
-            restaurant.image = await saveRestaurantImage(uploadedFiles.image[0], req.get("host") || "localhost:5000", req.protocol);
+            restaurant.image = await saveRestaurantImage(uploadedFiles.image[0]);
         }
         if (removeCover === "true") restaurant.image = "";
         if (removeGallery) {
@@ -173,7 +173,7 @@ export const updateAdminRestaurant = async (
             }
         }
         for (const file of uploadedFiles?.galleryImages ?? []) {
-            const url = await saveRestaurantImage(file, req.get("host") || "localhost:5000", req.protocol);
+            const url = await saveRestaurantImage(file);
             restaurant.galleryImages = [...(restaurant.galleryImages ?? []), url].slice(0, 8);
         }
 

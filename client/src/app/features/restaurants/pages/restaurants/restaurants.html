@@ -15,7 +15,7 @@
             class="w-4 h-4 text-on-primary-container shrink-0"
           ></lucide-icon>
           <input
-            type="text"
+            type="search"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
             name="searchQuery"
@@ -32,7 +32,7 @@
             class="w-4 h-4 text-on-primary-container shrink-0"
           ></lucide-icon>
           <input
-            type="text"
+            type="search"
             [ngModel]="locationQuery()"
             (ngModelChange)="locationQuery.set($event)"
             name="locationQuery"
@@ -107,21 +107,19 @@
           >
             Price Range
           </h4>
-          <div class="grid grid-cols-4 gap-2">
-            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
-              <button
-                type="button"
-                (click)="togglePriceFilter(price)"
-                [class.bg-secondary]="selectedPriceRanges().includes(price)"
-                [class.text-on-primary]="selectedPriceRanges().includes(price)"
-                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
-                [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center hover:bg-secondary hover:text-on-secondary"
-              >
-                {{ price }}
-              </button>
-            }
-          </div>
+          <select
+            [ngModel]="selectedPriceRanges().length === 1 ? selectedPriceRanges()[0] : ''"
+            (ngModelChange)="onPriceRangeChange($event)"
+            name="desktopPriceRange"
+            aria-label="Filter by restaurant price range"
+            class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+          >
+            <option value="">All price ranges</option>
+            <option value="$">$ — Budget-friendly (most affordable)</option>
+            <option value="$$">$$ — Moderate (mid-range)</option>
+            <option value="$$$">$$$ — Upscale (higher-priced)</option>
+            <option value="$$$$">$$$$ — Fine dining (premium)</option>
+          </select>
         </div>
       </aside>
 
@@ -129,12 +127,14 @@
         <div
           class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
         >
-          <p class="text-sm font-medium text-on-primary-container">
-            <span class="text-primary font-semibold"
-              >{{ filteredRestaurants().length }} Restaurants</span
-            >
-            Available
-          </p>
+          @if (!isLoading()) {
+            <p class="text-sm font-medium text-on-primary-container">
+              <span class="text-primary font-semibold"
+                >{{ filteredRestaurants().length }} Restaurants</span
+              >
+              Available
+            </p>
+          }
 
           <div class="flex items-center gap-3">
             <span
@@ -165,13 +165,14 @@
               <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
                 <img
                   [routerLink]="['/restaurant', item.slug]"
+                  [queryParams]="guestQueryParams()"
                   [src]="item.image"
-                  [alt]="item.title"
+                  [alt]="item.name"
                   class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
                 />
 
                 <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
-                  @for (badge of item.badges; track badge) {
+                  @for (badge of item.tags.slice(0, 2); track badge) {
                     <span
                       class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
                     >
@@ -203,10 +204,11 @@
 
                 <div class="space-y-1.5">
                   <a
-                    [routerLink]="['/restaurant', item._id]"
+                    [routerLink]="['/restaurant', item.slug]"
+                    [queryParams]="guestQueryParams()"
                     class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
                   >
-                    {{ item.title }}
+                    {{ item.name }}
                   </a>
                   <div class="flex items-center gap-1.5 text-xs text-on-primary-container mt-2">
                     <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
@@ -223,15 +225,35 @@
                     QUICK RESERVATION
                   </span>
                   <div class="flex items-center gap-2 flex-wrap">
-                    @for (slot of item.slots; track slot.time) {
-                      <button
-                        routerLink="/restaurants/{{ item._id }}"
-                        (click)="onSlotClick(item._id, slot.time)"
-                        [class.flex-grow]="slot.isAllSlots"
-                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                    @if (item.availableSlots.length <= 4) {
+                      @for (slot of item.availableSlots; track slot) {
+                        <button
+                          [routerLink]="['/restaurant', item.slug]"
+                          [queryParams]="guestQueryParams()"
+                          (click)="onSlotClick(item._id, slot)"
+                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        >
+                          {{ slot }}
+                        </button>
+                      }
+                    } @else {
+                      @for (slot of item.availableSlots.slice(0, 3); track slot) {
+                        <button
+                          [routerLink]="['/restaurant', item.slug]"
+                          [queryParams]="guestQueryParams()"
+                          (click)="onSlotClick(item._id, slot)"
+                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        >
+                          {{ slot }}
+                        </button>
+                      }
+                      <a
+                        [routerLink]="['/restaurant', item.slug]"
+                        [queryParams]="guestQueryParams()"
+                        class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2 rounded-md transition-soft border border-secondary/30 cursor-pointer text-center"
                       >
-                        {{ slot.time }}
-                      </button>
+                        All Slots ({{ item.availableSlots.length }})
+                      </a>
                     }
                   </div>
                 </div>
@@ -240,7 +262,7 @@
           }
         </div>
 
-        @if (filteredRestaurants().length === 0) {
+        @if (!isLoading() && filteredRestaurants().length === 0) {
           <p class="text-sm text-on-primary-container text-center py-16">
             No restaurants match your filters.
           </p>
@@ -309,21 +331,19 @@
           >
             Price Range
           </h4>
-          <div class="grid grid-cols-4 gap-2">
-            @for (price of ['$', '$$', '$$$', '$$$$']; track price) {
-              <button
-                type="button"
-                (click)="togglePriceFilter(price)"
-                [class.bg-primary]="selectedPriceRanges().includes(price)"
-                [class.text-on-primary]="selectedPriceRanges().includes(price)"
-                [class.bg-surface-container-low]="!selectedPriceRanges().includes(price)"
-                [class.text-primary]="!selectedPriceRanges().includes(price)"
-                class="py-2 text-xs font-semibold rounded-md border border-outline-variant/30 transition-soft cursor-pointer text-center"
-              >
-                {{ price }}
-              </button>
-            }
-          </div>
+          <select
+            [ngModel]="selectedPriceRanges().length === 1 ? selectedPriceRanges()[0] : ''"
+            (ngModelChange)="onPriceRangeChange($event)"
+            name="mobilePriceRange"
+            aria-label="Filter by restaurant price range"
+            class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+          >
+            <option value="">All price ranges</option>
+            <option value="$">$ — Budget-friendly (most affordable)</option>
+            <option value="$$">$$ — Moderate (mid-range)</option>
+            <option value="$$$">$$$ — Upscale (higher-priced)</option>
+            <option value="$$$$">$$$$ — Fine dining (premium)</option>
+          </select>
         </div>
       </div>
 

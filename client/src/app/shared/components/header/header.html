@@ -82,7 +82,13 @@
     </div>
 
     <div class="hidden md:flex items-center gap-6">
-      @if (isProfile()) {
+      @if (isProfileLoading()) {
+        <div
+          class="h-10 w-10 rounded-full bg-white/30 animate-pulse"
+          role="status"
+          aria-label="Loading profile"
+        ></div>
+      } @else if (isProfile()) {
         <div class="relative flex items-center">
           <button
             type="button"
@@ -93,9 +99,10 @@
             <img
               class="block h-9.5 w-9.5 rounded-full object-cover"
               [src]="
-                'https://ui-avatars.com/api/?name=' +
-                userData()?.name +
-                '&background=ffe2b8&color=4a2a10&bold=true'
+                userData()?.profileImage ||
+                ('https://ui-avatars.com/api/?name=' +
+                  userData()?.name +
+                  '&background=ffe2b8&color=4a2a10&bold=true')
               "
               [alt]="userData()?.name"
             />
@@ -116,9 +123,10 @@
                 <img
                   class="h-10 w-10 rounded-full border-2 border-white object-cover"
                   [src]="
-                    'https://ui-avatars.com/api/?name=' +
-                    userData()?.name +
-                    '&background=fff&color=4a2a10&bold=true'
+                    userData()?.profileImage ||
+                    ('https://ui-avatars.com/api/?name=' +
+                      userData()?.name +
+                      '&background=fff&color=4a2a10&bold=true')
                   "
                   [alt]="userData()?.name"
                 />

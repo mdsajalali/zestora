@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
@@ -41,6 +41,8 @@ export class Cuisines implements OnDestroy {
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
   readonly cuisines = signal<CuisineCategory[]>([]);
+  readonly isLoading = signal(true);
+  readonly useCuisineSlider = computed(() => this.cuisines().length > 5);
   cuisineCurrentSlide = signal(0);
   cuisineDots = signal<number[]>([]);
   showCuisineControls = signal(false);
@@ -76,7 +78,8 @@ export class Cuisines implements OnDestroy {
       .catch(error => {
         console.error('Error fetching cuisine categories:', error);
         this.cuisines.set([]);
-      });
+      })
+      .finally(() => this.isLoading.set(false));
   }
 
   private getCuisineIcon(cuisine: string): string {
@@ -92,13 +95,22 @@ export class Cuisines implements OnDestroy {
   private initCuisineSlider(): void {
     if (this.cuisineInitTimer) clearTimeout(this.cuisineInitTimer);
     if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler);
+    this.cuisineSlider?.destroy();
+    this.cuisineSlider = undefined;
+    this.resizeHandler = undefined;
+
+    const cuisineCount = this.cuisines().length;
+    if (cuisineCount <= 5) {
+      this.cuisineCurrentSlide.set(0);
+      this.showCuisineControls.set(false);
+      this.cuisineDots.set([]);
+      return;
+    }
 
     this.cuisineInitTimer = setTimeout(() => {
       const element = this.elementRef.nativeElement.querySelector('.cuisine-slider') as HTMLElement | null;
       if (!element) return;
 
-      this.cuisineSlider?.destroy();
-      const cuisineCount = this.cuisines().length;
       this.cuisineSlider = new KeenSlider(element, {
         loop: cuisineCount > this.getCuisinePerView(),
         drag: cuisineCount > this.getCuisinePerView(),
@@ -117,7 +129,7 @@ export class Cuisines implements OnDestroy {
           },
           '(min-width: 1024px)': {
             slides: {
-              perView: 6,
+              perView: 5,
               spacing: 16,
             },
           },
@@ -141,14 +153,14 @@ export class Cuisines implements OnDestroy {
   }
 
   private getCuisinePerView(): number {
-    if (window.innerWidth >= 1024) return 6;
+    if (window.innerWidth >= 1024) return 5;
     if (window.innerWidth >= 640) return 3;
     return 2;
   }
 
   private updateCuisineControls(cuisineCount: number): void {
     const perView = this.getCuisinePerView();
-    const hasOverflow = cuisineCount > perView;
+    const hasOverflow = cuisineCount > 5 && cuisineCount > perView;
     this.showCuisineControls.set(hasOverflow);
     if (!hasOverflow) {
       this.cuisineDots.set([]);

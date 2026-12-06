@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { Header } from './shared/components/header/header';
 import { Footer } from './shared/components/footer/footer';
 import { ApiService } from './shared/services/api-service';
+import { UserStateService } from './shared/services/user-state.service';
 import { User } from './shared/models/user';
 
 @Component({
@@ -17,8 +18,12 @@ export class App implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly apiService = inject(ApiService);
+  private readonly userState = inject(UserStateService);
 
-  readonly userData = signal<User | null>(null);
+  readonly userData = this.userState.user;
+  readonly isProfileLoading = signal(
+    typeof localStorage !== 'undefined' && !!localStorage.getItem('accessToken'),
+  );
 
   readonly isHomePage = signal(this.checkIsHome(this.router.url));
 
@@ -41,6 +46,13 @@ export class App implements OnInit {
   }
 
   loadUserProfile(): void {
+    if (!localStorage.getItem('accessToken')) {
+      this.userData.set(null);
+      this.isProfileLoading.set(false);
+      return;
+    }
+
+    this.isProfileLoading.set(true);
     this.apiService.GET<{ data?: User } | User>('/auth/me')
       .then((response) => {
         const user = 'data' in response.data ? response.data.data : response.data;
@@ -56,12 +68,14 @@ export class App implements OnInit {
         console.error('Failed to fetch user profile:', error);
         this.userData.set(null);
         localStorage.removeItem('userRole');
-      });
+      })
+      .finally(() => this.isProfileLoading.set(false));
   }
 
   logout(): void {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('userRole');
     this.userData.set(null);
+    this.isProfileLoading.set(false);
   }
 }

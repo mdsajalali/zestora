@@ -66,206 +66,287 @@
       <aside
         class="lg:col-span-3 lg:sticky lg:top-35 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6 hidden lg:block"
       >
-        <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
-          <h3 class="font-display text-lg font-semibold text-primary">Filters</h3>
-          <button
-            (click)="clearAllFilters()"
-            class="text-xs font-medium text-secondary hover:underline cursor-pointer"
-          >
-            Clear All
-          </button>
-        </div>
-
-        <div class="space-y-3">
-          <h4
-            class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
-          >
-            Cuisine
-          </h4>
-          <div class="space-y-2.5">
-            @for (cuisine of cuisineOptions(); track cuisine) {
-              <label
-                class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
-              >
-                <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
-                <input
-                  type="checkbox"
-                  [checked]="selectedCuisine() === cuisine"
-                  (change)="toggleCuisineFilter(cuisine)"
-                  class="w-4 h-4 cursor-pointer accent-secondary"
-                />
-              </label>
-            }
+        @if (isLoading()) {
+          <div class="animate-pulse space-y-6" aria-hidden="true">
+            <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
+              <div class="h-5 w-20 rounded bg-neutral-200"></div>
+              <div class="h-3 w-14 rounded bg-neutral-200"></div>
+            </div>
+            <div class="space-y-4">
+              <div class="h-3 w-16 rounded bg-neutral-200"></div>
+              @for (item of [1, 2, 3, 4, 5]; track item) {
+                <div class="flex items-center justify-between">
+                  <div
+                    class="h-3 rounded bg-neutral-200"
+                    [class.w-20]="item % 2 === 0"
+                    [class.w-28]="item % 2 !== 0"
+                  ></div>
+                  <div class="h-4 w-4 rounded border border-neutral-200"></div>
+                </div>
+              }
+            </div>
+            <div class="w-full h-px bg-outline-variant/20"></div>
+            <div class="space-y-3">
+              <div class="h-3 w-24 rounded bg-neutral-200"></div>
+              <div class="h-10 w-full rounded-lg bg-neutral-200"></div>
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="flex items-center justify-between pb-4 border-b border-outline-variant/20">
+            <h3 class="font-display text-lg font-semibold text-primary">Filters</h3>
+            <button
+              (click)="clearAllFilters()"
+              class="text-xs font-medium text-secondary hover:underline cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
 
-        <div class="w-full h-px bg-outline-variant/20"></div>
+          <div class="space-y-3">
+            <h4
+              class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
+            >
+              Cuisine
+            </h4>
+            <div class="space-y-2.5">
+              @for (cuisine of cuisineOptions(); track cuisine) {
+                <label
+                  class="flex items-center justify-between text-xs text-on-surface cursor-pointer group"
+                >
+                  <span class="group-hover:text-secondary transition-soft">{{ cuisine }}</span>
+                  <input
+                    type="checkbox"
+                    [checked]="selectedCuisine() === cuisine"
+                    (change)="toggleCuisineFilter(cuisine)"
+                    class="w-4 h-4 cursor-pointer accent-secondary"
+                  />
+                </label>
+              }
+            </div>
+          </div>
 
-        <div class="space-y-3">
-          <h4
-            class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
-          >
-            Price Range
-          </h4>
-          <select
-            [ngModel]="selectedPriceRanges().length === 1 ? selectedPriceRanges()[0] : ''"
-            (ngModelChange)="onPriceRangeChange($event)"
-            name="desktopPriceRange"
-            aria-label="Filter by restaurant price range"
-            class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-          >
-            <option value="">All price ranges</option>
-            <option value="$">$ — Budget-friendly (most affordable)</option>
-            <option value="$$">$$ — Moderate (mid-range)</option>
-            <option value="$$$">$$$ — Upscale (higher-priced)</option>
-            <option value="$$$$">$$$$ — Fine dining (premium)</option>
-          </select>
-        </div>
+          <div class="w-full h-px bg-outline-variant/20"></div>
+
+          <div class="space-y-3">
+            <h4
+              class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body"
+            >
+              Price Range
+            </h4>
+            <select
+              [ngModel]="selectedPriceRanges().length === 1 ? selectedPriceRanges()[0] : ''"
+              (ngModelChange)="onPriceRangeChange($event)"
+              name="desktopPriceRange"
+              aria-label="Filter by restaurant price range"
+              class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+            >
+              <option value="">All price ranges</option>
+              <option value="$">$ — Budget-friendly (most affordable)</option>
+              <option value="$$">$$ — Moderate (mid-range)</option>
+              <option value="$$$">$$$ — Upscale (higher-priced)</option>
+              <option value="$$$$">$$$$ — Fine dining (premium)</option>
+            </select>
+          </div>
+        }
       </aside>
 
       <main class="lg:col-span-9 space-y-8">
-        <div
-          class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
-        >
-          @if (!isLoading()) {
+        @if (isLoading()) {
+          <div class="space-y-8 animate-pulse" role="status" aria-label="Loading restaurants">
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
+              aria-hidden="true"
+            >
+              <div class="h-4 w-36 rounded bg-neutral-200"></div>
+              <div class="flex items-center gap-3">
+                <div class="h-3 w-16 rounded bg-neutral-200"></div>
+                <div class="h-9 w-44 rounded-lg bg-neutral-200"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8" aria-hidden="true">
+              @for (card of [1, 2, 3, 4]; track card) {
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm flex flex-col"
+                >
+                  <div class="relative w-full aspect-16/10 overflow-hidden bg-neutral-200">
+                    <div class="absolute bottom-3 left-3 flex items-center gap-1.5">
+                      <div class="h-5 w-16 rounded bg-neutral-300"></div>
+                      <div class="h-5 w-20 rounded bg-neutral-300"></div>
+                    </div>
+                  </div>
+                  <div class="p-6 flex flex-col grow space-y-5">
+                    <div class="flex items-center justify-between">
+                      <div class="h-3 w-24 rounded bg-neutral-200"></div>
+                      <div class="flex items-center gap-2">
+                        <div class="h-3 w-10 rounded bg-neutral-200"></div>
+                        <div class="h-1 w-1 rounded-full bg-neutral-200"></div>
+                        <div class="h-3.5 w-10 rounded bg-neutral-200"></div>
+                      </div>
+                    </div>
+                    <div class="space-y-2">
+                      <div class="h-6 w-3/4 rounded bg-neutral-200"></div>
+                      <div class="flex items-center gap-1.5">
+                        <div class="h-3.5 w-3.5 shrink-0 rounded-full bg-neutral-200"></div>
+                        <div class="h-3 w-2/3 rounded bg-neutral-200"></div>
+                      </div>
+                    </div>
+                    <div class="w-full h-px bg-outline-variant/20"></div>
+                    <div class="space-y-2.5 mt-auto">
+                      <div class="h-3 w-32 rounded bg-neutral-200"></div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <div class="h-9 w-16 rounded-md bg-neutral-200"></div>
+                        <div class="h-9 w-16 rounded-md bg-neutral-200"></div>
+                        <div class="h-9 w-16 rounded-md bg-neutral-200"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <div
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20"
+          >
             <p class="text-sm font-medium text-on-primary-container">
               <span class="text-primary font-semibold"
                 >{{ filteredRestaurants().length }} Restaurants</span
               >
               Available
             </p>
-          }
 
-          <div class="flex items-center gap-3">
-            <span
-              class="text-xs font-semibold uppercase tracking-wider text-on-primary-container font-body"
-              >SORT BY:</span
-            >
-            <div class="relative">
-              <select
-                [ngModel]="selectedSort()"
-                (ngModelChange)="onSortChange($event)"
-                name="selectedSort"
-                class="bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer pr-8"
+            <div class="flex items-center gap-3">
+              <span
+                class="text-xs font-semibold uppercase tracking-wider text-on-primary-container font-body"
+                >SORT BY:</span
               >
-                <option value="Default (Newest)">Default (Newest)</option>
-                <option value="Rating (High to Low)">Rating (High to Low)</option>
-                <option value="Price (Low to High)">Price (Low to High)</option>
-                <option value="Price (High to Low)">Price (High to Low)</option>
-              </select>
+              <div class="relative">
+                <select
+                  [ngModel]="selectedSort()"
+                  (ngModelChange)="onSortChange($event)"
+                  name="selectedSort"
+                  class="bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium px-3.5 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer pr-8"
+                >
+                  <option value="Default (Newest)">Default (Newest)</option>
+                  <option value="Rating (High to Low)">Rating (High to Low)</option>
+                  <option value="Price (Low to High)">Price (Low to High)</option>
+                  <option value="Price (High to Low)">Price (High to Low)</option>
+                  <option value="Most Available Slots">Most Available Slots</option>
+                </select>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          @for (item of filteredRestaurants(); track item._id) {
-            <div
-              class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
-            >
-              <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
-                <img
-                  [routerLink]="['/restaurant', item.slug]"
-                  [queryParams]="guestQueryParams()"
-                  [src]="item.image"
-                  [alt]="item.name"
-                  class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
-                />
-
-                <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
-                  @for (badge of item.tags.slice(0, 2); track badge) {
-                    <span
-                      class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
-                    >
-                      {{ badge }}
-                    </span>
-                  }
-                </div>
-              </div>
-
-              <div class="p-6 flex flex-col grow space-y-5">
-                <div class="flex items-center justify-between text-xs">
-                  <span
-                    class="font-semibold uppercase tracking-wider text-on-primary-container font-body"
-                  >
-                    {{ item.cuisine }}
-                  </span>
-                  <div class="flex items-center gap-2 text-on-primary-container">
-                    <span class="font-medium">{{ item.priceRange }}</span>
-                    <span>•</span>
-                    <div class="flex items-center gap-1 text-primary font-medium">
-                      <lucide-icon
-                        [img]="Star"
-                        class="w-3.5 h-3.5 fill-primary text-primary"
-                      ></lucide-icon>
-                      <span>{{ item.rating.toFixed(1) }}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="space-y-1.5">
-                  <a
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            @for (item of filteredRestaurants(); track item._id) {
+              <div
+                class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
+              >
+                <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
+                  <img
                     [routerLink]="['/restaurant', item.slug]"
                     [queryParams]="guestQueryParams()"
-                    class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
-                  >
-                    {{ item.name }}
-                  </a>
-                  <div class="flex items-center gap-1.5 text-xs text-on-primary-container mt-2">
-                    <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
-                    <span>{{ item.location }}</span>
-                  </div>
-                </div>
+                    [src]="item.image"
+                    [alt]="item.name"
+                    class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
+                  />
 
-                <div class="w-full h-px bg-outline-variant/20"></div>
-
-                <div class="space-y-2.5 mt-auto">
-                  <span
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
-                  >
-                    QUICK RESERVATION
-                  </span>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    @if (item.availableSlots.length <= 4) {
-                      @for (slot of item.availableSlots; track slot) {
-                        <button
-                          [routerLink]="['/restaurant', item.slug]"
-                          [queryParams]="guestQueryParams()"
-                          (click)="onSlotClick(item._id, slot)"
-                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
-                        >
-                          {{ slot }}
-                        </button>
-                      }
-                    } @else {
-                      @for (slot of item.availableSlots.slice(0, 3); track slot) {
-                        <button
-                          [routerLink]="['/restaurant', item.slug]"
-                          [queryParams]="guestQueryParams()"
-                          (click)="onSlotClick(item._id, slot)"
-                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
-                        >
-                          {{ slot }}
-                        </button>
-                      }
-                      <a
-                        [routerLink]="['/restaurant', item.slug]"
-                        [queryParams]="guestQueryParams()"
-                        class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2 rounded-md transition-soft border border-secondary/30 cursor-pointer text-center"
+                  <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
+                    @for (badge of item.tags.slice(0, 2); track badge) {
+                      <span
+                        class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
                       >
-                        All Slots ({{ item.availableSlots.length }})
-                      </a>
+                        {{ badge }}
+                      </span>
                     }
                   </div>
                 </div>
-              </div>
-            </div>
-          }
-        </div>
 
-        @if (!isLoading() && filteredRestaurants().length === 0) {
-          <p class="text-sm text-on-primary-container text-center py-16">
-            No restaurants match your filters.
-          </p>
+                <div class="p-6 flex flex-col grow space-y-5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span
+                      class="font-semibold uppercase tracking-wider text-on-primary-container font-body"
+                    >
+                      {{ item.cuisine }}
+                    </span>
+                    <div class="flex items-center gap-2 text-on-primary-container">
+                      <span class="font-medium">{{ item.priceRange }}</span>
+                      <span>•</span>
+                      <div class="flex items-center gap-1 text-primary font-medium">
+                        <lucide-icon
+                          [img]="Star"
+                          class="w-3.5 h-3.5 fill-primary text-primary"
+                        ></lucide-icon>
+                        <span>{{ item.rating.toFixed(1) }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <a
+                      [routerLink]="['/restaurant', item.slug]"
+                      [queryParams]="guestQueryParams()"
+                      class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
+                    >
+                      {{ item.name }}
+                    </a>
+                    <div class="flex items-center gap-1.5 text-xs text-on-primary-container mt-2">
+                      <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
+                      <span>{{ item.location }}</span>
+                    </div>
+                  </div>
+
+                  <div class="w-full h-px bg-outline-variant/20"></div>
+
+                  <div class="space-y-2.5 mt-auto">
+                    <span
+                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
+                    >
+                      QUICK RESERVATION
+                    </span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      @if (item.availableSlots.length <= 4) {
+                        @for (slot of item.availableSlots; track slot) {
+                          <button
+                            [routerLink]="['/restaurant', item.slug]"
+                            [queryParams]="guestQueryParams()"
+                            (click)="onSlotClick(item._id, slot)"
+                            class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                          >
+                            {{ slot }}
+                          </button>
+                        }
+                      } @else {
+                        @for (slot of item.availableSlots.slice(0, 3); track slot) {
+                          <button
+                            [routerLink]="['/restaurant', item.slug]"
+                            [queryParams]="guestQueryParams()"
+                            (click)="onSlotClick(item._id, slot)"
+                            class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                          >
+                            {{ slot }}
+                          </button>
+                        }
+                        <a
+                          [routerLink]="['/restaurant', item.slug]"
+                          [queryParams]="guestQueryParams()"
+                          class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2 rounded-md transition-soft border border-secondary/30 cursor-pointer text-center"
+                        >
+                          All Slots ({{ item.availableSlots.length }})
+                        </a>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (filteredRestaurants().length === 0) {
+            <p class="text-sm text-on-primary-container text-center py-16">
+              No restaurants match your filters.
+            </p>
+          }
         }
       </main>
     </div>

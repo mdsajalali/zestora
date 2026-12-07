@@ -34,7 +34,7 @@ export const routes: Routes = [
     },
     {
         path: 'owner',
-        loadComponent: () => import('./features/owner/pages/owner/owner').then(m => m.Owner),
+        loadChildren: () => import('./features/owner/owner.routes').then(m => m.OWNER_ROUTES),
         canActivate: [routeGuard],
         data: { roles: ['owner'] },
         title: 'Zestora | Owner Dashboard'

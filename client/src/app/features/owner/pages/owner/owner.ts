@@ -1,18 +1,12 @@
 import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import {
   LucideAngularModule,
   Calendar,
   Settings,
-  Users,
-  Clock,
-  Upload,
-  Check,
-  X,
   Star
 } from 'lucide-angular';
-import { Router } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
 
 export interface Reservation {
@@ -41,7 +35,7 @@ interface GalleryItem {
 @Component({
   selector: 'app-owner',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, RouterOutlet],
   templateUrl: './owner.html',
   styleUrl: './owner.css',
 })
@@ -51,11 +45,6 @@ export class Owner implements OnInit {
 
   readonly Calendar = Calendar;
   readonly Settings = Settings;
-  readonly Users = Users;
-  readonly Clock = Clock;
-  readonly Upload = Upload;
-  readonly Check = Check;
-  readonly X = X;
   readonly Star = Star;
 
   activeTab = signal<'bookings' | 'profile' | 'reviews'>('bookings');
@@ -108,6 +97,10 @@ export class Owner implements OnInit {
   bookingsCount = computed(() => this.reservations().filter(r => r.status === 'CONFIRMED').length);
 
   ngOnInit(): void {
+    const currentSection = this.router.url.split(/[?#]/, 1)[0].split('/').pop();
+    if (currentSection === 'bookings' || currentSection === 'reviews' || currentSection === 'profile') {
+      this.activeTab.set(currentSection);
+    }
     this.fetchOwnerData();
   }
 
@@ -121,11 +114,11 @@ export class Owner implements OnInit {
         const restaurant = response.data;
         this.ownerRestaurant.set(restaurant);
         if (!restaurant) {
-          this.activeTab.set('profile');
+          this.switchTab('profile');
           return;
         }
         if (restaurant.status !== 'approved') {
-          this.activeTab.set('profile');
+          this.switchTab('profile');
         }
 
         this.restaurantInfo.set({
@@ -241,6 +234,11 @@ export class Owner implements OnInit {
 
   switchTab(tab: 'bookings' | 'profile' | 'reviews'): void {
     this.activeTab.set(tab);
+    void this.router.navigate(['/owner', tab]);
+  }
+
+  isActiveTab(tab: 'bookings' | 'profile' | 'reviews'): boolean {
+    return this.router.url.split(/[?#]/, 1)[0].endsWith(`/${tab}`);
   }
 
   toggleSlot(slot: string): void {
@@ -368,11 +366,6 @@ export class Owner implements OnInit {
       console.error('Error saving owner restaurant:', error);
       this.saveError.set(error?.response?.data?.message || 'Failed to save restaurant profile');
     }).finally(() => this.saving.set(false));
-  }
-
-  onSignOut(): void {
-    localStorage.removeItem('accessToken');
-    this.router.navigate(['/']);
   }
 
   onImageSelected(event: Event): void {

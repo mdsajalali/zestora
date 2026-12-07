@@ -62,10 +62,13 @@ export class Bookings implements OnInit {
   readonly CalendarDays = CalendarDays;
 
   userName = signal<string>('');
+  loadingProfile = signal<boolean>(true);
 
   upcomingBookings = signal<UpcomingBooking[]>([]);
   diningHistory = signal<HistoryBooking[]>([]);
   recommendedRestaurants = signal<RecommendedRestaurant[]>([]);
+  loadingBookings = signal<boolean>(true);
+  loadingRecommendations = signal<boolean>(true);
 
   private apiService = inject(ApiService);
 
@@ -85,11 +88,13 @@ export class Bookings implements OnInit {
       })
       .catch(error => {
         console.error('Error fetching user profile:', error);
-      });
+      })
+      .finally(() => this.loadingProfile.set(false));
   }
 
   // My bookings  (GET /bookings/my)
   private loadMyBookings(): void {
+    this.loadingBookings.set(true);
     this.apiService
       .GET('/bookings/my')
       .then((response: any) => {
@@ -139,7 +144,8 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching my bookings:', error);
-      });
+      })
+      .finally(() => this.loadingBookings.set(false));
   }
 
   private getBookingDateTime(isoDate: string, time: string): Date {
@@ -164,6 +170,7 @@ export class Bookings implements OnInit {
   }
 
   private loadFeaturedRestaurants(): void {
+    this.loadingRecommendations.set(true);
     this.apiService
       .GET('/restaurants/featured')
       .then((response: any) => {
@@ -172,7 +179,8 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching recommended restaurants:', error);
-      });
+      })
+      .finally(() => this.loadingRecommendations.set(false));
   }
 
   private mapRestaurant(r: any): RecommendedRestaurant {

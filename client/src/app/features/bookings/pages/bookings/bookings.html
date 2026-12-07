@@ -2,7 +2,16 @@
   <div class="max-w-7xl mx-auto space-y-12">
     <div class="space-y-1">
       <h1 class="font-display text-3xl sm:text-4xl font-normal text-primary">
-        Welcome back, {{ userName() }}
+        Welcome back,
+        @if (loadingProfile()) {
+          <span
+            class="inline-block h-8 sm:h-10 w-32 sm:w-40 align-middle rounded bg-neutral-200 animate-pulse"
+            role="status"
+            aria-label="Loading your name"
+          ></span>
+        } @else {
+          {{ userName() }}
+        }
       </h1>
       <p class="text-xs sm:text-sm text-on-primary-container">
         Manage your upcoming dining experiences.
@@ -12,7 +21,32 @@
     <section class="space-y-4">
       <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">Upcoming Bookings</h2>
 
-      @if (upcomingBookings().length > 0) {
+      @if (loadingBookings()) {
+        <div class="space-y-4 animate-pulse" role="status" aria-label="Loading upcoming bookings">
+          @for (booking of [1, 2]; track booking) {
+            <div
+              class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6"
+              aria-hidden="true"
+            >
+              <div class="flex items-center gap-5 w-full md:w-auto">
+                <div class="w-20 h-20 rounded-xl bg-neutral-200 shrink-0"></div>
+                <div class="space-y-2">
+                  <div class="h-5 w-40 rounded bg-neutral-200"></div>
+                  <div class="h-3 w-32 rounded bg-neutral-200"></div>
+                </div>
+              </div>
+              <div
+                class="flex flex-wrap items-center gap-3 w-full md:w-auto bg-surface-container-low p-3 rounded-xl border border-outline-variant/20"
+              >
+                <div class="h-7 w-24 rounded bg-neutral-200"></div>
+                <div class="h-7 w-20 rounded bg-neutral-200"></div>
+                <div class="h-7 w-20 rounded bg-neutral-200"></div>
+              </div>
+              <div class="h-10 w-full md:w-28 rounded-lg bg-neutral-200"></div>
+            </div>
+          }
+        </div>
+      } @else if (upcomingBookings().length > 0) {
         <div class="space-y-4">
           @for (booking of upcomingBookings(); track booking.id) {
             <div
@@ -108,23 +142,40 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
-              @for (history of diningHistory(); track history.id) {
-                <tr class="hover:bg-surface-container-low/50 transition-soft">
-                  <td class="py-4 px-6 font-medium text-primary">{{ history.restaurant }}</td>
-                  <td class="py-4 px-6 text-on-primary-container">{{ history.dateTime }}</td>
-                  <td class="py-4 px-6 text-on-primary-container">{{ history.party }}</td>
-                  <td class="py-4 px-6">
-                    <span
-                      [class.bg-success-container]="history.status === 'CONFIRMED'"
-                      [class.text-success]="history.status === 'CONFIRMED'"
-                      [class.bg-error-container]="history.status === 'CANCELLED'"
-                      [class.text-error]="history.status === 'CANCELLED'"
-                      class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm shadow-sm inline-block"
-                    >
-                      {{ history.status }}
-                    </span>
-                  </td>
-                </tr>
+              @if (loadingBookings()) {
+                @for (row of [1, 2]; track row) {
+                  <tr class="animate-pulse" aria-hidden="true">
+                    <td class="py-4 px-6">
+                      <div class="h-4 w-36 max-w-full rounded bg-neutral-200"></div>
+                    </td>
+                    <td class="py-4 px-6">
+                      <div class="h-4 w-32 max-w-full rounded bg-neutral-200"></div>
+                    </td>
+                    <td class="py-4 px-6"><div class="h-4 w-16 rounded bg-neutral-200"></div></td>
+                    <td class="py-4 px-6">
+                      <div class="h-5 w-20 rounded-sm bg-neutral-200"></div>
+                    </td>
+                  </tr>
+                }
+              } @else {
+                @for (history of diningHistory(); track history.id) {
+                  <tr class="hover:bg-surface-container-low/50 transition-soft">
+                    <td class="py-4 px-6 font-medium text-primary">{{ history.restaurant }}</td>
+                    <td class="py-4 px-6 text-on-primary-container">{{ history.dateTime }}</td>
+                    <td class="py-4 px-6 text-on-primary-container">{{ history.party }}</td>
+                    <td class="py-4 px-6">
+                      <span
+                        [class.bg-success-container]="history.status === 'CONFIRMED'"
+                        [class.text-success]="history.status === 'CONFIRMED'"
+                        [class.bg-error-container]="history.status === 'CANCELLED'"
+                        [class.text-error]="history.status === 'CANCELLED'"
+                        class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm shadow-sm inline-block"
+                      >
+                        {{ history.status }}
+                      </span>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -149,106 +200,158 @@
         </a>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        @for (item of recommendedRestaurants().slice(0, 3); track item._id) {
+      @if (loadingRecommendations()) {
+        <div role="status" aria-label="Loading recommended restaurants">
           <div
-            class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-pulse"
+            aria-hidden="true"
           >
-            <!-- Image Container -->
-            <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
-              <img
-                routerLink="/restaurant/{{ item.slug }}"
-                [src]="item.image"
-                [alt]="item.title"
-                class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
-              />
-              <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
-                @for (badge of item.badges; track badge) {
-                  <span
-                    class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
-                  >
-                    {{ badge }}
-                  </span>
-                }
-              </div>
-            </div>
+            @for (card of [1, 2, 3]; track card) {
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl overflow-hidden ambient-shadow flex flex-col"
+              >
+                <div class="relative w-full aspect-16/10 overflow-hidden bg-neutral-200">
+                  <div class="absolute bottom-3 left-3 flex items-center gap-1.5">
+                    <div class="h-5 w-16 rounded bg-neutral-300"></div>
+                    <div class="h-5 w-20 rounded bg-neutral-300"></div>
+                  </div>
+                </div>
 
-            <div class="p-6 flex flex-col grow space-y-5">
-              <div class="flex items-center justify-between text-xs">
-                <span
-                  class="font-semibold uppercase tracking-wider text-on-primary-container font-body"
-                >
-                  {{ item.cuisine }}
-                </span>
-                <div class="flex items-center gap-2 text-on-primary-container">
-                  <span class="font-medium">{{ item.priceRange }}</span>
-                  <span>•</span>
-                  <div class="flex items-center gap-1 text-primary font-medium">
-                    <lucide-icon
-                      [img]="Star"
-                      class="w-3.5 h-3.5 fill-primary text-primary"
-                    ></lucide-icon>
-                    <span>{{ item.rating.toFixed(1) }}</span>
+                <div class="p-6 flex flex-col grow space-y-5">
+                  <div class="flex items-center justify-between">
+                    <div class="h-3 w-24 rounded bg-neutral-200"></div>
+                    <div class="flex items-center gap-2">
+                      <div class="h-3 w-10 rounded bg-neutral-200"></div>
+                      <div class="h-1 w-1 rounded-full bg-neutral-200"></div>
+                      <div class="h-3.5 w-10 rounded bg-neutral-200"></div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="h-6 w-3/4 rounded bg-neutral-200"></div>
+                    <div class="flex items-center gap-1.5">
+                      <div class="h-3.5 w-3.5 shrink-0 rounded-full bg-neutral-200"></div>
+                      <div class="h-3 w-2/3 rounded bg-neutral-200"></div>
+                    </div>
+                  </div>
+
+                  <div class="w-full h-px bg-outline-variant/20"></div>
+
+                  <div class="space-y-2.5 mt-auto">
+                    <div class="h-3 w-32 rounded bg-neutral-200"></div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <div class="h-10 w-20 rounded-lg bg-neutral-200"></div>
+                      <div class="h-10 w-20 rounded-lg bg-neutral-200"></div>
+                      <div class="h-10 w-20 rounded-lg bg-neutral-200"></div>
+                    </div>
                   </div>
                 </div>
               </div>
-
-              <div class="space-y-1.5">
-                <a
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          @for (item of recommendedRestaurants().slice(0, 3); track item._id) {
+            <div
+              class="group bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col"
+            >
+              <!-- Image Container -->
+              <div class="relative w-full aspect-16/10 overflow-hidden bg-surface-container-low">
+                <img
                   routerLink="/restaurant/{{ item.slug }}"
-                  class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
-                >
-                  {{ item.title }}
-                </a>
-                <div class="flex items-center gap-1.5 text-xs text-on-primary-container">
-                  <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
-                  <span>{{ item.location }}</span>
-                </div>
-              </div>
-
-              <div class="w-full h-px bg-outline-variant/20"></div>
-
-              <div class="space-y-2.5 mt-auto">
-                <span
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
-                >
-                  QUICK RESERVATION
-                </span>
-                <div class="flex items-center gap-2 flex-wrap">
-                  @if (item.availableSlots.length <= 4) {
-                    @for (slot of item.availableSlots; track slot) {
-                      <button
-                        [routerLink]="['/restaurant', item.slug]"
-                        (click)="onSlotClick(item._id, slot)"
-                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
-                      >
-                        {{ slot }}
-                      </button>
-                    }
-                  } @else {
-                    @for (slot of item.availableSlots.slice(0, 3); track slot) {
-                      <button
-                        [routerLink]="['/restaurant', item.slug]"
-                        (click)="onSlotClick(item._id, slot)"
-                        class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
-                      >
-                        {{ slot }}
-                      </button>
-                    }
-
-                    <button
-                      [routerLink]="['/restaurant', item.slug]"
-                      class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2.5 rounded-lg transition-soft border border-secondary/30 cursor-pointer text-center"
+                  [src]="item.image"
+                  [alt]="item.title"
+                  class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-pointer"
+                />
+                <div class="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap z-10">
+                  @for (badge of item.badges; track badge) {
+                    <span
+                      class="bg-primary text-on-primary text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-sm shadow"
                     >
-                      All Slots ({{ item.availableSlots.length }})
-                    </button>
+                      {{ badge }}
+                    </span>
                   }
                 </div>
               </div>
+
+              <div class="p-6 flex flex-col grow space-y-5">
+                <div class="flex items-center justify-between text-xs">
+                  <span
+                    class="font-semibold uppercase tracking-wider text-on-primary-container font-body"
+                  >
+                    {{ item.cuisine }}
+                  </span>
+                  <div class="flex items-center gap-2 text-on-primary-container">
+                    <span class="font-medium">{{ item.priceRange }}</span>
+                    <span>•</span>
+                    <div class="flex items-center gap-1 text-primary font-medium">
+                      <lucide-icon
+                        [img]="Star"
+                        class="w-3.5 h-3.5 fill-primary text-primary"
+                      ></lucide-icon>
+                      <span>{{ item.rating.toFixed(1) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <a
+                    routerLink="/restaurant/{{ item.slug }}"
+                    class="font-display text-xl font-normal text-primary group-hover:text-secondary transition-soft"
+                  >
+                    {{ item.title }}
+                  </a>
+                  <div class="flex items-center gap-1.5 text-xs text-on-primary-container">
+                    <lucide-icon [img]="MapPin" class="w-3.5 h-3.5 stroke-[1.75]"></lucide-icon>
+                    <span>{{ item.location }}</span>
+                  </div>
+                </div>
+
+                <div class="w-full h-px bg-outline-variant/20"></div>
+
+                <div class="space-y-2.5 mt-auto">
+                  <span
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
+                  >
+                    QUICK RESERVATION
+                  </span>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    @if (item.availableSlots.length <= 4) {
+                      @for (slot of item.availableSlots; track slot) {
+                        <button
+                          [routerLink]="['/restaurant', item.slug]"
+                          (click)="onSlotClick(item._id, slot)"
+                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        >
+                          {{ slot }}
+                        </button>
+                      }
+                    } @else {
+                      @for (slot of item.availableSlots.slice(0, 3); track slot) {
+                        <button
+                          [routerLink]="['/restaurant', item.slug]"
+                          (click)="onSlotClick(item._id, slot)"
+                          class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                        >
+                          {{ slot }}
+                        </button>
+                      }
+
+                      <button
+                        [routerLink]="['/restaurant', item.slug]"
+                        class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2.5 rounded-lg transition-soft border border-secondary/30 cursor-pointer text-center"
+                      >
+                        All Slots ({{ item.availableSlots.length }})
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
     </section>
   </div>
 </div>

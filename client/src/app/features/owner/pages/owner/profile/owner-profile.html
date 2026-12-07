@@ -1,418 +1,416 @@
 <!-- TAB 2: UPDATE PROFILE & CAPACITY FORM -->
-            <div
-              class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-8 animate-fadeIn"
+<div
+  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-8 animate-fadeIn"
+>
+  <h2
+    class="font-display text-xl sm:text-2xl font-normal text-primary border-b border-outline-variant/20 pb-4"
+  >
+    Update Profile & Capacity
+  </h2>
+
+  <form (submit)="owner.onSaveProfile($event)" class="space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          RESTAURANT NAME
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="owner.restaurantInfo().name"
+          name="name"
+          placeholder="Enter restaurant name"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          CUISINE TYPE
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="owner.restaurantInfo().cuisine"
+          name="cuisine"
+          placeholder="e.g. Italian, Japanese, Mediterranean"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <label
+        class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+      >
+        DESCRIPTION
+      </label>
+      <textarea
+        [(ngModel)]="owner.restaurantInfo().description"
+        name="description"
+        rows="3"
+        placeholder="Describe your restaurant, atmosphere, and specialties"
+        class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary resize-none"
+      ></textarea>
+    </div>
+
+    <div class="space-y-2">
+      <label
+        class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+      >
+        RESTAURANT COVER IMAGE
+      </label>
+      <div
+        class="border border-outline-variant/30 rounded-xl p-6 bg-surface-container-low flex flex-col sm:flex-row items-center gap-6"
+      >
+        @if (owner.restaurantInfo().coverImage) {
+          <div class="relative group w-36 h-20 shrink-0">
+            <img
+              [src]="owner.restaurantInfo().coverImage"
+              alt="Cover Preview"
+              class="w-full h-full rounded-lg object-cover border border-outline-variant/20 shadow-sm"
+            />
+            <button
+              type="button"
+              (click)="owner.removeCover()"
+              class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center shadow-md cursor-pointer"
+              [attr.aria-label]="'Remove cover image'"
             >
-              <h2
-                class="font-display text-xl sm:text-2xl font-normal text-primary border-b border-outline-variant/20 pb-4"
-              >
-                Update Profile & Capacity
-              </h2>
+              <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
+            </button>
+          </div>
+        } @else {
+          <div
+            class="w-36 h-20 rounded-lg border border-outline-variant/20 bg-surface-container-highest animate-pulse shrink-0"
+            aria-label="No cover image uploaded"
+          ></div>
+        }
+        <div class="space-y-3 w-full sm:w-auto text-center sm:text-left">
+          <p class="text-xs text-on-primary-container">
+            Upload a high-resolution banner photo for your restaurant page. Supports JPG, PNG.
+          </p>
+          <label
+            class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
+          >
+            <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
+            <span>UPLOAD IMAGE</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              class="hidden"
+              (change)="owner.onImageSelected($event)"
+            />
+          </label>
+        </div>
+      </div>
+    </div>
 
-              <form (submit)="owner.onSaveProfile($event)" class="space-y-6">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      RESTAURANT NAME
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="owner.restaurantInfo().name"
-                      name="name"
-                      placeholder="Enter restaurant name"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      CUISINE TYPE
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="owner.restaurantInfo().cuisine"
-                      name="cuisine"
-                      placeholder="e.g. Italian, Japanese, Mediterranean"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    DESCRIPTION
-                  </label>
-                  <textarea
-                    [(ngModel)]="owner.restaurantInfo().description"
-                    name="description"
-                    rows="3"
-                    placeholder="Describe your restaurant, atmosphere, and specialties"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary resize-none"
-                  ></textarea>
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    RESTAURANT COVER IMAGE
-                  </label>
-                  <div
-                    class="border border-outline-variant/30 rounded-xl p-6 bg-surface-container-low flex flex-col sm:flex-row items-center gap-6"
-                  >
-                    @if (owner.restaurantInfo().coverImage) {
-                      <div class="relative group w-36 h-20 shrink-0">
-                        <img
-                          [src]="owner.restaurantInfo().coverImage"
-                          alt="Cover Preview"
-                          class="w-full h-full rounded-lg object-cover border border-outline-variant/20 shadow-sm"
-                        />
-                        <button
-                          type="button"
-                          (click)="owner.removeCover()"
-                          class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center shadow-md cursor-pointer"
-                          [attr.aria-label]="'Remove cover image'"
-                        >
-                          <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
-                        </button>
-                      </div>
-                    } @else {
-                      <div
-                        class="w-36 h-20 rounded-lg border border-outline-variant/20 bg-surface-container-highest animate-pulse shrink-0"
-                        aria-label="No cover image uploaded"
-                      ></div>
-                    }
-                    <div class="space-y-3 w-full sm:w-auto text-center sm:text-left">
-                      <p class="text-xs text-on-primary-container">
-                        Upload a high-resolution banner photo for your restaurant page. Supports
-                        JPG, PNG.
-                      </p>
-                      <label
-                        class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
-                      >
-                        <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
-                        <span>UPLOAD IMAGE</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png"
-                          class="hidden"
-                          (change)="owner.onImageSelected($event)"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    RESTAURANT GALLERY
-                  </label>
-                  <div
-                    class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-4"
-                  >
-                    @if (owner.galleryPreviews().length > 0) {
-                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        @for (item of owner.galleryItems(); track item.preview; let index = $index) {
-                          <div class="relative group">
-                            <img
-                              [src]="item.preview"
-                              alt="Restaurant gallery preview"
-                              class="w-full h-24 rounded-lg object-cover border border-outline-variant/20"
-                            />
-                            <button
-                              type="button"
-                              (click)="owner.removeGalleryItem(index)"
-                              class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center shadow-md cursor-pointer"
-                              [attr.aria-label]="'Remove gallery image'"
-                            >
-                              <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
-                            </button>
-                          </div>
-                        }
-                      </div>
-                    }
-                    <label
-                      class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
-                    >
-                      <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
-                      <span>UPLOAD GALLERY IMAGES</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        multiple
-                        class="hidden"
-                        (change)="owner.onGalleryImagesSelected($event)"
-                      />
-                    </label>
-                    <p class="text-[11px] text-on-primary-container">
-                      Select up to 8 JPG, PNG, or WEBP images. Gallery images are saved with the
-                      restaurant.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      PRICE RANGE
-                    </label>
-                    <select
-                      [(ngModel)]="owner.restaurantInfo().priceRange"
-                      name="priceRange"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                    >
-                      <option value="$">$ — Budget-friendly (most affordable)</option>
-                      <option value="$$">$$ — Moderate (mid-range)</option>
-                      <option value="$$$">$$$ — Upscale (higher-priced)</option>
-                      <option value="$$$$">$$$$ — Fine dining (premium)</option>
-                    </select>
-                    <p class="text-[11px] text-on-primary-container">
-                      This is a relative price level, not a fixed menu price. More dollar signs mean
-                      a higher price.
-                    </p>
-                  </div>
-
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      LOCATION (CITY)
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="owner.restaurantInfo().city"
-                      name="city"
-                      placeholder="Enter city or location"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      TOTAL CAPACITY (SEATS)
-                    </label>
-                    <input
-                      type="number"
-                      [(ngModel)]="owner.restaurantInfo().capacity"
-                      name="capacity"
-                      min="1"
-                      placeholder="e.g. 80"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      ADDRESS
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="owner.restaurantInfo().address"
-                      name="address"
-                      placeholder="Enter full street address"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      EXECUTIVE CHEF
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="owner.restaurantInfo().chef"
-                      name="chef"
-                      placeholder="Enter executive chef name"
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      OPENING HOURS
-                    </label>
-                    <div class="flex items-center gap-2">
-                      <input
-                        type="time"
-                        [ngModel]="owner.openingStart()"
-                        (ngModelChange)="owner.openingStart.set($event)"
-                        name="openingStart"
-                        aria-label="Opening start time"
-                        class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-3 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                      />
-                      <span class="text-xs text-on-primary-container">to</span>
-                      <input
-                        type="time"
-                        [ngModel]="owner.openingEnd()"
-                        (ngModelChange)="owner.openingEnd.set($event)"
-                        name="openingEnd"
-                        aria-label="Opening end time"
-                        class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-3 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                      />
-                    </div>
-                  </div>
-
-                  <div class="space-y-2">
-                    <label
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                    >
-                      PHONE
-                    </label>
-                    <input
-                      type="tel"
-                      [(ngModel)]="owner.restaurantInfo().phone"
-                      name="phone"
-                      placeholder="+880..."
-                      class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                  </div>
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    TAGS
-                  </label>
-                  <div class="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="text"
-                      [ngModel]="owner.tagInput()"
-                      (ngModelChange)="owner.tagInput.set($event)"
-                      name="tagInput"
-                      placeholder="Add a tag, e.g. Romantic"
-                      (keydown.enter)="$event.preventDefault(); owner.addTag()"
-                      class="flex-1 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                    />
-                    <button
-                      type="button"
-                      (click)="owner.addTag()"
-                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary cursor-pointer"
-                    >
-                      Add Tag
-                    </button>
-                  </div>
-                  @if (owner.getTags().length > 0) {
-                    <div class="flex flex-wrap gap-2 pt-1">
-                      @for (tag of owner.getTags(); track tag) {
-                        <span
-                          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary"
-                        >
-                          {{ tag }}
-                          <button
-                            type="button"
-                            (click)="owner.removeTag(tag)"
-                            class="text-error hover:opacity-70 cursor-pointer"
-                            [attr.aria-label]="'Remove ' + tag"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      }
-                    </div>
-                  }
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-                  >
-                    AVAILABLE SLOTS
-                  </label>
-                  <p class="text-xs text-error">Add custom slot</p>
-                  <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    @for (slot of owner.timeSlots(); track slot) {
-                      <button
-                        type="button"
-                        (click)="owner.toggleSlot(slot)"
-                        [class.bg-primary]="owner.selectedSlots().includes(slot)"
-                        [class.text-on-primary]="owner.selectedSlots().includes(slot)"
-                        [class.bg-surface-container-low]="!owner.selectedSlots().includes(slot)"
-                        [class.text-primary]="!owner.selectedSlots().includes(slot)"
-                        class="py-2.5 text-xs font-semibold hover:bg-secondary hover:text-white rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
-                      >
-                        {{ slot }}
-                      </button>
-                    }
-                  </div>
-                  <div class="flex flex-col sm:flex-row gap-2 pt-2">
-                    <input
-                      type="time"
-                      [ngModel]="owner.customSlotInput()"
-                      (ngModelChange)="owner.customSlotInput.set($event)"
-                      name="customSlot"
-                      class="flex-1 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                    />
-                    <button
-                      type="button"
-                      (click)="owner.addCustomSlot()"
-                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary cursor-pointer"
-                    >
-                      Add Custom Slot
-                    </button>
-                  </div>
-                  @if (owner.selectedSlots().length > 0) {
-                    <div class="flex flex-wrap gap-2 pt-1">
-                      @for (slot of owner.selectedSlots(); track slot) {
-                        @if (!owner.timeSlots().includes(slot)) {
-                          <span
-                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary"
-                          >
-                            {{ slot }}
-                            <button
-                              type="button"
-                              (click)="owner.removeCustomSlot(slot)"
-                              class="text-error hover:opacity-70 cursor-pointer"
-                              [attr.aria-label]="'Remove slot ' + slot"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        }
-                      }
-                    </div>
-                  }
-                </div>
-
+    <div class="space-y-2">
+      <label
+        class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+      >
+        RESTAURANT GALLERY
+      </label>
+      <div
+        class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-4"
+      >
+        @if (owner.galleryPreviews().length > 0) {
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            @for (item of owner.galleryItems(); track item.preview; let index = $index) {
+              <div class="relative group">
+                <img
+                  [src]="item.preview"
+                  alt="Restaurant gallery preview"
+                  class="w-full h-24 rounded-lg object-cover border border-outline-variant/20"
+                />
                 <button
-                  type="submit"
-                  [disabled]="owner.saving()"
-                  class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-4"
+                  type="button"
+                  (click)="owner.removeGalleryItem(index)"
+                  class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center shadow-md cursor-pointer"
+                  [attr.aria-label]="'Remove gallery image'"
                 >
-                  {{
-                    owner.saving()
-                      ? 'SAVING...'
-                      : owner.ownerRestaurant()
-                        ? 'UPDATE RESTAURANT'
-                        : 'REGISTER RESTAURANT'
-                  }}
+                  <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
                 </button>
-                @if (owner.saveMessage()) {
-                  <p class="text-xs text-center text-secondary">{{ owner.saveMessage() }}</p>
-                }
-                @if (owner.saveError()) {
-                  <p class="text-xs text-center text-error">{{ owner.saveError() }}</p>
-                }
-              </form>
-            </div>
+              </div>
+            }
+          </div>
+        }
+        <label
+          class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/30 text-primary px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider hover:border-secondary transition-soft cursor-pointer shadow-sm"
+        >
+          <lucide-icon [img]="Upload" class="w-4 h-4"></lucide-icon>
+          <span>UPLOAD GALLERY IMAGES</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            class="hidden"
+            (change)="owner.onGalleryImagesSelected($event)"
+          />
+        </label>
+        <p class="text-[11px] text-on-primary-container">
+          Select up to 8 JPG, PNG, or WEBP images. Gallery images are saved with the restaurant.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          PRICE RANGE
+        </label>
+        <select
+          [(ngModel)]="owner.restaurantInfo().priceRange"
+          name="priceRange"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+        >
+          <option value="$">$ — Budget-friendly (most affordable)</option>
+          <option value="$$">$$ — Moderate (mid-range)</option>
+          <option value="$$$">$$$ — Upscale (higher-priced)</option>
+          <option value="$$$$">$$$$ — Fine dining (premium)</option>
+        </select>
+        <p class="text-[11px] text-on-primary-container">
+          This is a relative price level, not a fixed menu price. More dollar signs mean a higher
+          price.
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          LOCATION (CITY)
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="owner.restaurantInfo().city"
+          name="city"
+          placeholder="Enter city or location"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          TOTAL CAPACITY (SEATS)
+        </label>
+        <input
+          type="number"
+          [(ngModel)]="owner.restaurantInfo().capacity"
+          name="capacity"
+          min="1"
+          placeholder="e.g. 80"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          ADDRESS
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="owner.restaurantInfo().address"
+          name="address"
+          placeholder="Enter full street address"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          EXECUTIVE CHEF
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="owner.restaurantInfo().chef"
+          name="chef"
+          placeholder="Enter executive chef name"
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          OPENING HOURS
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            type="time"
+            [ngModel]="owner.openingStart()"
+            (ngModelChange)="owner.openingStart.set($event)"
+            name="openingStart"
+            aria-label="Opening start time"
+            class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-3 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+          />
+          <span class="text-xs text-on-primary-container">to</span>
+          <input
+            type="time"
+            [ngModel]="owner.openingEnd()"
+            (ngModelChange)="owner.openingEnd.set($event)"
+            name="openingEnd"
+            aria-label="Opening end time"
+            class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-3 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label
+          class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+        >
+          PHONE
+        </label>
+        <input
+          type="tel"
+          [(ngModel)]="owner.restaurantInfo().phone"
+          name="phone"
+          placeholder="+880..."
+          class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <label
+        class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+      >
+        TAGS
+      </label>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          [ngModel]="owner.tagInput()"
+          (ngModelChange)="owner.tagInput.set($event)"
+          name="tagInput"
+          placeholder="Add a tag, e.g. Romantic"
+          (keydown.enter)="$event.preventDefault(); owner.addTag()"
+          class="flex-1 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+        />
+        <button
+          type="button"
+          (click)="owner.addTag()"
+          class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary cursor-pointer"
+        >
+          Add Tag
+        </button>
+      </div>
+      @if (owner.getTags().length > 0) {
+        <div class="flex flex-wrap gap-2 pt-1">
+          @for (tag of owner.getTags(); track tag) {
+            <span
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary"
+            >
+              {{ tag }}
+              <button
+                type="button"
+                (click)="owner.removeTag(tag)"
+                class="text-error hover:opacity-70 cursor-pointer"
+                [attr.aria-label]="'Remove ' + tag"
+              >
+                ×
+              </button>
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="space-y-2">
+      <label
+        class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+      >
+        AVAILABLE SLOTS
+      </label>
+      <p class="text-xs text-on-primary-container italic">Add custom slot</p>
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        @for (slot of owner.timeSlots(); track slot) {
+          <button
+            type="button"
+            (click)="owner.toggleSlot(slot)"
+            [class.bg-primary]="owner.selectedSlots().includes(slot)"
+            [class.text-on-primary]="owner.selectedSlots().includes(slot)"
+            [class.bg-surface-container-low]="!owner.selectedSlots().includes(slot)"
+            [class.text-primary]="!owner.selectedSlots().includes(slot)"
+            class="py-2.5 text-xs font-semibold hover:bg-secondary hover:text-white rounded-lg border border-outline-variant/30 transition-soft cursor-pointer text-center"
+          >
+            {{ slot }}
+          </button>
+        }
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2 pt-2">
+        <input
+          type="time"
+          [ngModel]="owner.customSlotInput()"
+          (ngModelChange)="owner.customSlotInput.set($event)"
+          name="customSlot"
+          class="flex-1 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+        />
+        <button
+          type="button"
+          (click)="owner.addCustomSlot()"
+          class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary cursor-pointer"
+        >
+          Add Custom Slot
+        </button>
+      </div>
+      @if (owner.selectedSlots().length > 0) {
+        <div class="flex flex-wrap gap-2 pt-1">
+          @for (slot of owner.selectedSlots(); track slot) {
+            @if (!owner.timeSlots().includes(slot)) {
+              <span
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary"
+              >
+                {{ slot }}
+                <button
+                  type="button"
+                  (click)="owner.removeCustomSlot(slot)"
+                  class="text-error hover:opacity-70 cursor-pointer"
+                  [attr.aria-label]="'Remove slot ' + slot"
+                >
+                  ×
+                </button>
+              </span>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <button
+      type="submit"
+      [disabled]="owner.saving()"
+      class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-4"
+    >
+      {{
+        owner.saving()
+          ? 'SAVING...'
+          : owner.ownerRestaurant()
+            ? 'UPDATE RESTAURANT'
+            : 'REGISTER RESTAURANT'
+      }}
+    </button>
+    @if (owner.saveMessage()) {
+      <p class="text-xs text-center text-secondary">{{ owner.saveMessage() }}</p>
+    }
+    @if (owner.saveError()) {
+      <p class="text-xs text-center text-error">{{ owner.saveError() }}</p>
+    }
+  </form>
+</div>

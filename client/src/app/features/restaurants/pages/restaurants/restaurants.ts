@@ -52,12 +52,14 @@ export class Restaurants {
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
     'Price (Low to High)': 'price_low',
-    'Price (High to Low)': 'price_high'
+    'Price (High to Low)': 'price_high',
+    'Most Available Slots': 'availability'
   };
   private readonly paramToSort: Record<string, string> = {
     rating: 'Rating (High to Low)',
     price_low: 'Price (Low to High)',
-    price_high: 'Price (High to Low)'
+    price_high: 'Price (High to Low)',
+    availability: 'Most Available Slots'
   };
 
   restaurants = signal<Restaurant[]>([]);

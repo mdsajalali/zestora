@@ -113,6 +113,11 @@
 
         @if (activeTab() === 'signin') {
           <form [formGroup]="signInForm" (ngSubmit)="onSignInSubmit()" novalidate class="space-y-4">
+            @if (signInError()) {
+              <p role="alert" class="rounded-lg bg-error-container px-3 py-2 text-xs text-error">
+                {{ signInError() }}
+              </p>
+            }
             <div class="space-y-1.5">
               <label
                 class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
@@ -514,6 +519,11 @@
         <!-- SIGN UP FORM -->
         @if (activeTab() === 'signup') {
           <form [formGroup]="signUpForm" (ngSubmit)="onSignUpSubmit()" novalidate class="space-y-4">
+            @if (signUpError()) {
+              <p role="alert" class="rounded-lg bg-error-container px-3 py-2 text-xs text-error">
+                {{ signUpError() }}
+              </p>
+            }
             <div class="space-y-1.5">
               <label
                 class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"

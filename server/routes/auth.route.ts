@@ -4,6 +4,7 @@ import {
     getMe,
     loginUser,
     registerUser,
+    becomeRestaurantOwner,
     requestPasswordReset,
     resetPassword,
     verifyPasswordResetOtp,
@@ -30,6 +31,7 @@ const passwordResetLimiter = rateLimit({
 
 authRouter.post("/register", registerUser);
 authRouter.post("/login", loginUser);
+authRouter.post("/become-owner", protect, becomeRestaurantOwner);
 authRouter.post("/forgot-password", passwordResetRequestLimiter, requestPasswordReset);
 authRouter.post("/verify-password-reset-otp", passwordResetLimiter, verifyPasswordResetOtp);
 authRouter.post("/reset-password", passwordResetLimiter, resetPassword);

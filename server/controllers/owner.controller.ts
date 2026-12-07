@@ -195,7 +195,27 @@ export const updateOwnerRestaurant = async (
             removeGallery,
         } = req.body;
 
-        if (name) restaurant.name = name;
+        if (name !== undefined) {
+            const nextName = String(name).trim();
+            const nextSlug = nextName
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/(^-|-$)+/g, "");
+            if (!nextSlug) {
+                res.status(400).json({ message: "Restaurant name must contain letters or numbers" });
+                return;
+            }
+            const slugExists = await Restaurant.findOne({
+                _id: { $ne: restaurant._id },
+                slug: nextSlug,
+            });
+            if (slugExists) {
+                res.status(409).json({ message: "A restaurant with this name already exists" });
+                return;
+            }
+            restaurant.name = nextName;
+            restaurant.slug = nextSlug;
+        }
         if (description) restaurant.description = description;
         if (cuisine) restaurant.cuisine = cuisine;
         if (priceRange) restaurant.priceRange = priceRange;
@@ -252,6 +272,7 @@ export const updateOwnerRestaurant = async (
             restaurant.galleryImages = [...(restaurant.galleryImages ?? []), ...galleryImages].slice(0, 8);
         }
 
+        restaurant.status = "pending";
         const updated = await restaurant.save();
         res.json(updated);
     } catch (error: any) {

@@ -22,8 +22,45 @@
     </div>
 
     @if (loading()) {
-      <div class="min-h-[40vh] flex items-center justify-center">
-        <p class="text-sm text-on-primary-container">Loading Owner Dashboard...</p>
+      <div class="min-h-[70vh] flex items-center justify-center px-4">
+        <div
+          class="w-full max-w-150 bg-white rounded-md border border-neutral-200/70 shadow-[0_2px_18px_rgba(0,0,0,0.03)] px-6 py-10 sm:px-12 sm:py-12 text-center animate-pulse"
+          role="status"
+          aria-label="Loading restaurant approval status"
+        >
+          <div aria-hidden="true">
+            <div class="mx-auto w-11 h-11 rounded-full bg-neutral-200"></div>
+            <div class="mt-6 h-8 w-64 max-w-full mx-auto rounded bg-neutral-200"></div>
+            <div class="mt-4 max-w-md mx-auto space-y-2">
+              <div class="h-3 w-full rounded bg-neutral-200"></div>
+              <div class="h-3 w-4/5 mx-auto rounded bg-neutral-200"></div>
+            </div>
+            <div
+              class="mt-7 bg-[#fbfbfb] border border-neutral-200/60 rounded p-5 sm:p-6 text-left space-y-4"
+            >
+              <div class="flex items-center gap-2">
+                <div class="h-3 w-16 rounded bg-neutral-200"></div>
+                <div class="h-3 w-28 rounded bg-neutral-200"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="h-3 w-16 rounded bg-neutral-200"></div>
+                <div class="h-3 w-32 rounded bg-neutral-200"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="h-3 w-16 rounded bg-neutral-200"></div>
+                <div class="h-3 w-20 rounded bg-neutral-200"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="h-3 w-12 rounded bg-neutral-200"></div>
+                <div class="h-5 w-16 rounded bg-neutral-200"></div>
+              </div>
+            </div>
+            <div class="mt-7 max-w-md mx-auto space-y-2">
+              <div class="h-3 w-full rounded bg-neutral-200"></div>
+              <div class="h-3 w-3/4 mx-auto rounded bg-neutral-200"></div>
+            </div>
+          </div>
+        </div>
       </div>
     } @else if (ownerRestaurant()?.status === 'pending') {
       <div class="min-h-[70vh] flex items-center justify-center px-4">
@@ -42,8 +79,8 @@
           </h1>
           <p class="mt-4 text-xs sm:text-[13px] text-neutral-500 leading-relaxed max-w-md mx-auto">
             Your restaurant profile and latest changes for
-            <span class="font-medium text-neutral-900">{{ restaurantInfo().name }}</span
-            > are currently under review by our admin team.
+            <span class="font-medium text-neutral-900">{{ restaurantInfo().name }}</span> are
+            currently under review by our admin team.
           </p>
           <div class="mt-7 bg-[#fbfbfb] border border-neutral-200/60 rounded p-5 sm:p-6 text-left">
             <div class="space-y-3 text-xs sm:text-[13px] text-neutral-600">
@@ -442,7 +479,9 @@
                   >
                     RESTAURANT GALLERY
                   </label>
-                  <div class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-4">
+                  <div
+                    class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-4"
+                  >
                     @if (galleryPreviews().length > 0) {
                       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         @for (item of galleryItems(); track item.preview; let index = $index) {
@@ -478,7 +517,8 @@
                       />
                     </label>
                     <p class="text-[11px] text-on-primary-container">
-                      Select up to 8 JPG, PNG, or WEBP images. Gallery images are saved with the restaurant.
+                      Select up to 8 JPG, PNG, or WEBP images. Gallery images are saved with the
+                      restaurant.
                     </p>
                   </div>
                 </div>
@@ -501,7 +541,8 @@
                       <option value="$$$$">$$$$ — Fine dining (premium)</option>
                     </select>
                     <p class="text-[11px] text-on-primary-container">
-                      This is a relative price level, not a fixed menu price. More dollar signs mean a higher price.
+                      This is a relative price level, not a fixed menu price. More dollar signs mean
+                      a higher price.
                     </p>
                   </div>
 
@@ -611,7 +652,6 @@
                       class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                   </div>
-
                 </div>
 
                 <div class="space-y-2">
@@ -641,7 +681,9 @@
                   @if (getTags().length > 0) {
                     <div class="flex flex-wrap gap-2 pt-1">
                       @for (tag of getTags(); track tag) {
-                        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary">
+                        <span
+                          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary"
+                        >
                           {{ tag }}
                           <button
                             type="button"
@@ -699,7 +741,9 @@
                     <div class="flex flex-wrap gap-2 pt-1">
                       @for (slot of selectedSlots(); track slot) {
                         @if (!timeSlots().includes(slot)) {
-                          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary">
+                          <span
+                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30 text-xs text-primary"
+                          >
                             {{ slot }}
                             <button
                               type="button"

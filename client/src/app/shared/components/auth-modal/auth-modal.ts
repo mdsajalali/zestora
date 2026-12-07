@@ -31,7 +31,7 @@ import {
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 const passwordConfirmationValidator: ValidatorFn = (
   control: AbstractControl,
@@ -58,6 +58,7 @@ export class AuthModal {
   readonly authenticated = output<void>();
 
   private apiService = inject(ApiService);
+  private readonly router = inject(Router);
 
   readonly X = X;
   readonly Mail = Mail;
@@ -72,6 +73,8 @@ export class AuthModal {
   readonly showSignUpPassword = signal(false);
   readonly isSigningIn = signal(false);
   readonly isSigningUp = signal(false);
+  readonly signInError = signal('');
+  readonly signUpError = signal('');
   readonly isSendingPasswordReset = signal(false);
   readonly isVerifyingPasswordResetOtp = signal(false);
   readonly isUpdatingPassword = signal(false);
@@ -122,6 +125,8 @@ export class AuthModal {
   ngOnChanges(): void {
     if (this.isOpen()) {
       this.activeTab.set(this.initialMode());
+      this.signInError.set('');
+      this.signUpError.set('');
       if (this.forceOwner()) {
         this.signUpForm.patchValue({ isRestaurantOwner: true });
       }
@@ -144,6 +149,8 @@ export class AuthModal {
     this.newPasswordForm.reset({ password: '', confirmPassword: '' });
     this.showSignInPassword.set(false);
     this.showSignUpPassword.set(false);
+    this.signInError.set('');
+    this.signUpError.set('');
     this.resetPasswordFlow();
   }
 
@@ -157,6 +164,8 @@ export class AuthModal {
 
   // Switch between Sign In and Sign Up
   switchTab(tab: 'signin' | 'signup' | 'forgot'): void {
+    this.signInError.set('');
+    this.signUpError.set('');
     if (tab === 'forgot') {
       this.resetPasswordFlow();
       this.forgotPasswordForm.reset({
@@ -313,10 +322,7 @@ export class AuthModal {
     this.isSigningIn.set(true);
 
     this.apiService.POST('/auth/login', payload)
-      .then((response: any) => {
-        console.log('--- Login Success ---');
-        console.log(response.data);
-
+      .then(async (response: any) => {
         // Save authentication token
         const token = response.data.token;
 
@@ -327,16 +333,24 @@ export class AuthModal {
           localStorage.setItem('userRole', response.data.role);
         }
 
-        if (this.forceOwner() && response.data.role === 'owner') {
+        if (this.forceOwner()) {
+          if (response.data.role !== 'owner') {
+            const ownerResponse = await this.apiService.POST<{ role: string }>(
+              '/auth/become-owner',
+              {},
+            );
+            localStorage.setItem('userRole', ownerResponse.data.role);
+          }
           this.authenticated.emit();
-          window.location.href = 'http://localhost:4201';
+          void this.router.navigateByUrl('/owner/profile');
           return;
         }
         this.authenticated.emit();
       })
       .catch((error) => {
-        console.error('--- Login Error ---');
-        console.error(error.response?.data || error.message);
+        this.signInError.set(
+          error.response?.data?.message || 'Unable to sign in. Please check your details and try again.',
+        );
       })
       .finally(() => this.isSigningIn.set(false));
   }
@@ -362,12 +376,10 @@ export class AuthModal {
       role: formValue.isRestaurantOwner ? 'owner' : 'user',
     };
     this.isSigningUp.set(true);
+    this.signUpError.set('');
 
     this.apiService.POST('/auth/register', payload)
       .then((response: any) => {
-        console.log('--- Signup Success ---');
-        console.log(response.data);
-
         if (response.data.token) {
           localStorage.setItem('accessToken', response.data.token);
         }
@@ -377,7 +389,7 @@ export class AuthModal {
 
         if (this.forceOwner() && response.data.role === 'owner') {
           this.authenticated.emit();
-          window.location.href = 'http://localhost:4201';
+          void this.router.navigateByUrl('/owner/profile');
           return;
         }
 
@@ -391,8 +403,16 @@ export class AuthModal {
         this.activeTab.set('signin');
       })
       .catch((error) => {
-        console.error('--- Signup Error ---');
-        console.error(error.response?.data || error.message);
+        const message = error.response?.data?.message || 'Unable to create your account. Please try again.';
+        if (this.forceOwner() && message.toLowerCase().includes('already exists')) {
+          this.signInForm.patchValue({ email: formValue.email });
+          this.activeTab.set('signin');
+          this.signInError.set(
+            'An account already uses this email. Sign in with it to continue your restaurant owner application.',
+          );
+          return;
+        }
+        this.signUpError.set(message);
       })
       .finally(() => this.isSigningUp.set(false));
   }

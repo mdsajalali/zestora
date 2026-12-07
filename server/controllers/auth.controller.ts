@@ -105,6 +105,31 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
     }
 };
 
+export const becomeRestaurantOwner = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    if (!req.user) {
+        res.status(401).json({ message: "Please sign in to apply as a restaurant owner." });
+        return;
+    }
+
+    if (req.user.role === "admin") {
+        res.status(403).json({ message: "Admin accounts cannot apply for restaurant owner access." });
+        return;
+    }
+
+    if (req.user.role === "user") {
+        req.user.role = "owner";
+        await req.user.save();
+    }
+
+    res.json({
+        role: req.user.role,
+        message: "Owner access is ready. Submit your restaurant profile for admin approval.",
+    });
+};
+
 export const requestPasswordReset = async (req: Request, res: Response): Promise<void> => {
     const email = typeof req.body.email === "string"
         ? req.body.email.trim().toLowerCase()

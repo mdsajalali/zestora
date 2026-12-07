@@ -178,7 +178,20 @@ export const getRestaurants = async (
             sortOption = { priceRange: -1 };
         }
 
-        const restaurants = await Restaurant.find(queryObj).sort(sortOption);
+        const restaurants = sort === "availability"
+            ? await Restaurant.aggregate([
+                { $match: queryObj },
+                {
+                    $addFields: {
+                        availableSlotCount: {
+                            $size: { $ifNull: ["$availableSlots", []] },
+                        },
+                    },
+                },
+                { $sort: { availableSlotCount: -1, createdAt: -1 } },
+                { $project: { availableSlotCount: 0 } },
+            ])
+            : await Restaurant.find(queryObj).sort(sortOption);
         res.json(restaurants);
     } catch (error: any) {
         console.error(error);

@@ -52,7 +52,7 @@
           <button
             type="button"
             (click)="switchTab('signin')"
-            class="text-xs font-semibold tracking-wider uppercase text-secondary hover:text-primary"
+            class="text-xs font-semibold tracking-wider uppercase text-secondary hover:text-primary cursor-pointer"
           >
             Back to Sign In
           </button>
@@ -130,7 +130,11 @@
                   formControlName="email"
                   placeholder="you@example.com"
                   class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  [ngClass]="signInForm.get('email')?.touched && signInForm.get('email')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
+                  [ngClass]="
+                    signInForm.get('email')?.touched && signInForm.get('email')?.invalid
+                      ? 'border-red-500'
+                      : 'border-outline-variant/30'
+                  "
                 />
               </div>
               @if (
@@ -161,7 +165,11 @@
                   formControlName="password"
                   placeholder="••••••••"
                   class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  [ngClass]="signInForm.get('password')?.touched && signInForm.get('password')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
+                  [ngClass]="
+                    signInForm.get('password')?.touched && signInForm.get('password')?.invalid
+                      ? 'border-red-500'
+                      : 'border-outline-variant/30'
+                  "
                 />
                 <button
                   type="button"
@@ -193,7 +201,7 @@
               <button
                 type="button"
                 (click)="switchTab('forgot')"
-                class="text-[11px] font-medium text-secondary hover:text-primary hover:underline"
+                class="text-[11px] font-medium text-secondary hover:text-primary hover:underline cursor-pointer"
               >
                 Forgot password?
               </button>
@@ -220,70 +228,75 @@
 
         @if (activeTab() === 'forgot') {
           @if (passwordResetStep() === 'email') {
-          <form
-            [formGroup]="forgotPasswordForm"
-            (ngSubmit)="onForgotPasswordSubmit()"
-            novalidate
-            class="space-y-4"
-          >
-            <div class="space-y-1.5">
-              <label
-                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
-              >
-                Email Address <span class="text-red-600" aria-hidden="true">*</span>
-              </label>
-              <div class="relative">
-                <div
-                  class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
-                >
-                  <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
-                </div>
-                <input
-                  type="email"
-                  formControlName="email"
-                  autocomplete="email"
-                  placeholder="you@example.com"
-                  class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  [ngClass]="forgotPasswordForm.get('email')?.touched && forgotPasswordForm.get('email')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
-                />
-              </div>
-              @if (
-                forgotPasswordForm.get('email')?.touched &&
-                forgotPasswordForm.get('email')?.hasError('required')
-              ) {
-                <p class="text-[11px] text-red-600">Email address is required.</p>
-              } @else if (
-                forgotPasswordForm.get('email')?.touched &&
-                forgotPasswordForm.get('email')?.hasError('email')
-              ) {
-                <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
-              }
-            </div>
-
-            @if (passwordResetMessage()) {
-              <p role="status" class="text-xs text-green-700">{{ passwordResetMessage() }}</p>
-            }
-            @if (passwordResetError()) {
-              <p role="alert" class="text-xs text-red-600">{{ passwordResetError() }}</p>
-            }
-
-            <button
-              type="submit"
-              [disabled]="isSendingPasswordReset()"
-              [attr.aria-busy]="isSendingPasswordReset()"
-              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+            <form
+              [formGroup]="forgotPasswordForm"
+              (ngSubmit)="onForgotPasswordSubmit()"
+              novalidate
+              class="space-y-4"
             >
-              @if (isSendingPasswordReset()) {
-                <span
-                  class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
-                  aria-hidden="true"
-                ></span>
-                SENDING CODE...
-              } @else {
-                SEND VERIFICATION CODE
+              <div class="space-y-1.5">
+                <label
+                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                >
+                  Email Address <span class="text-red-600" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                  <div
+                    class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                  >
+                    <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
+                  </div>
+                  <input
+                    type="email"
+                    formControlName="email"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
+                    [ngClass]="
+                      forgotPasswordForm.get('email')?.touched &&
+                      forgotPasswordForm.get('email')?.invalid
+                        ? 'border-red-500'
+                        : 'border-outline-variant/30'
+                    "
+                  />
+                </div>
+                @if (
+                  forgotPasswordForm.get('email')?.touched &&
+                  forgotPasswordForm.get('email')?.hasError('required')
+                ) {
+                  <p class="text-[11px] text-red-600">Email address is required.</p>
+                } @else if (
+                  forgotPasswordForm.get('email')?.touched &&
+                  forgotPasswordForm.get('email')?.hasError('email')
+                ) {
+                  <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+                }
+              </div>
+
+              @if (passwordResetMessage()) {
+                <p role="status" class="text-xs text-green-700">{{ passwordResetMessage() }}</p>
               }
-            </button>
-          </form>
+              @if (passwordResetError()) {
+                <p role="alert" class="text-xs text-red-600">{{ passwordResetError() }}</p>
+              }
+
+              <button
+                type="submit"
+                [disabled]="isSendingPasswordReset()"
+                [attr.aria-busy]="isSendingPasswordReset()"
+                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+              >
+                @if (isSendingPasswordReset()) {
+                  <span
+                    class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                    aria-hidden="true"
+                  ></span>
+                  SENDING CODE...
+                } @else {
+                  SEND VERIFICATION CODE
+                }
+              </button>
+            </form>
           } @else if (passwordResetStep() === 'otp') {
             <form
               [formGroup]="passwordResetOtpForm"
@@ -308,9 +321,15 @@
                   placeholder="000000"
                   class="w-full bg-surface-container-low border border-outline-variant/30 text-center text-lg tracking-[0.4em] text-on-surface px-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                 />
-                @if (passwordResetOtpForm.get('otp')?.touched && passwordResetOtpForm.get('otp')?.hasError('required')) {
+                @if (
+                  passwordResetOtpForm.get('otp')?.touched &&
+                  passwordResetOtpForm.get('otp')?.hasError('required')
+                ) {
                   <p class="text-[11px] text-red-600">Verification code is required.</p>
-                } @else if (passwordResetOtpForm.get('otp')?.touched && passwordResetOtpForm.get('otp')?.hasError('pattern')) {
+                } @else if (
+                  passwordResetOtpForm.get('otp')?.touched &&
+                  passwordResetOtpForm.get('otp')?.hasError('pattern')
+                ) {
                   <p class="text-[11px] text-red-600">Enter the six-digit code from your email.</p>
                 }
               </div>
@@ -342,7 +361,7 @@
                 <button
                   type="button"
                   (click)="editPasswordResetEmail()"
-                  class="text-secondary hover:text-primary hover:underline"
+                  class="text-secondary hover:text-primary hover:underline cursor-pointer"
                 >
                   Change email
                 </button>
@@ -350,9 +369,13 @@
                   type="button"
                   (click)="resendPasswordResetOtp()"
                   [disabled]="isSendingPasswordReset()"
-                  class="text-secondary hover:text-primary hover:underline disabled:opacity-50"
+                  class="text-secondary hover:text-primary hover:underline disabled:opacity-50 cursor-pointer"
                 >
-                  @if (isSendingPasswordReset()) { Sending... } @else { Resend code }
+                  @if (isSendingPasswordReset()) {
+                    Sending...
+                  } @else {
+                    Resend code
+                  }
                 </button>
               </div>
             </form>
@@ -376,20 +399,32 @@
                     [type]="showResetPassword() ? 'text' : 'password'"
                     formControlName="password"
                     autocomplete="new-password"
+                    placeholder="••••••••"
                     class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                   />
                   <button
                     type="button"
                     (click)="toggleResetPassword()"
-                    [attr.aria-label]="showResetPassword() ? 'Hide new password' : 'Show new password'"
+                    [attr.aria-label]="
+                      showResetPassword() ? 'Hide new password' : 'Show new password'
+                    "
                     class="absolute inset-y-0 right-3 flex items-center text-on-primary-container hover:text-primary"
                   >
-                    <lucide-icon [img]="showResetPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
+                    <lucide-icon
+                      [img]="showResetPassword() ? EyeOff : Eye"
+                      class="w-4 h-4 cursor-pointer"
+                    ></lucide-icon>
                   </button>
                 </div>
-                @if (newPasswordForm.get('password')?.touched && newPasswordForm.get('password')?.hasError('required')) {
+                @if (
+                  newPasswordForm.get('password')?.touched &&
+                  newPasswordForm.get('password')?.hasError('required')
+                ) {
                   <p class="text-[11px] text-red-600">Password is required.</p>
-                } @else if (newPasswordForm.get('password')?.touched && newPasswordForm.get('password')?.hasError('minlength')) {
+                } @else if (
+                  newPasswordForm.get('password')?.touched &&
+                  newPasswordForm.get('password')?.hasError('minlength')
+                ) {
                   <p class="text-[11px] text-red-600">Password must be at least 8 characters.</p>
                 }
               </div>
@@ -407,20 +442,34 @@
                     [type]="showConfirmResetPassword() ? 'text' : 'password'"
                     formControlName="confirmPassword"
                     autocomplete="new-password"
+                    placeholder="••••••••"
                     class="w-full bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface px-4 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
                   />
                   <button
                     type="button"
                     (click)="toggleConfirmResetPassword()"
-                    [attr.aria-label]="showConfirmResetPassword() ? 'Hide password confirmation' : 'Show password confirmation'"
+                    [attr.aria-label]="
+                      showConfirmResetPassword()
+                        ? 'Hide password confirmation'
+                        : 'Show password confirmation'
+                    "
                     class="absolute inset-y-0 right-3 flex items-center text-on-primary-container hover:text-primary"
                   >
-                    <lucide-icon [img]="showConfirmResetPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
+                    <lucide-icon
+                      [img]="showConfirmResetPassword() ? EyeOff : Eye"
+                      class="w-4 h-4 cursor-pointer"
+                    ></lucide-icon>
                   </button>
                 </div>
-                @if (newPasswordForm.get('confirmPassword')?.touched && newPasswordForm.get('confirmPassword')?.hasError('required')) {
+                @if (
+                  newPasswordForm.get('confirmPassword')?.touched &&
+                  newPasswordForm.get('confirmPassword')?.hasError('required')
+                ) {
                   <p class="text-[11px] text-red-600">Please confirm your new password.</p>
-                } @else if (newPasswordForm.get('confirmPassword')?.touched && newPasswordForm.hasError('passwordsDoNotMatch')) {
+                } @else if (
+                  newPasswordForm.get('confirmPassword')?.touched &&
+                  newPasswordForm.hasError('passwordsDoNotMatch')
+                ) {
                   <p class="text-[11px] text-red-600">Passwords do not match.</p>
                 }
               </div>
@@ -448,7 +497,9 @@
             </form>
           } @else {
             @if (passwordResetMessage()) {
-              <p role="status" class="text-center text-xs text-green-700">{{ passwordResetMessage() }}</p>
+              <p role="status" class="text-center text-xs text-green-700">
+                {{ passwordResetMessage() }}
+              </p>
             }
             <button
               type="button"
@@ -480,7 +531,11 @@
                   formControlName="fullName"
                   placeholder="Sajal Ali"
                   class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  [ngClass]="signUpForm.get('fullName')?.touched && signUpForm.get('fullName')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
+                  [ngClass]="
+                    signUpForm.get('fullName')?.touched && signUpForm.get('fullName')?.invalid
+                      ? 'border-red-500'
+                      : 'border-outline-variant/30'
+                  "
                 />
               </div>
               @if (
@@ -513,7 +568,11 @@
                   formControlName="email"
                   placeholder="you@example.com"
                   class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  [ngClass]="signUpForm.get('email')?.touched && signUpForm.get('email')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
+                  [ngClass]="
+                    signUpForm.get('email')?.touched && signUpForm.get('email')?.invalid
+                      ? 'border-red-500'
+                      : 'border-outline-variant/30'
+                  "
                 />
               </div>
               @if (
@@ -565,7 +624,11 @@
                   formControlName="password"
                   placeholder="••••••••"
                   class="w-full bg-surface-container-low border text-xs text-on-surface pl-10 pr-11 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary"
-                  [ngClass]="signUpForm.get('password')?.touched && signUpForm.get('password')?.invalid ? 'border-red-500' : 'border-outline-variant/30'"
+                  [ngClass]="
+                    signUpForm.get('password')?.touched && signUpForm.get('password')?.invalid
+                      ? 'border-red-500'
+                      : 'border-outline-variant/30'
+                  "
                 />
                 <button
                   type="button"

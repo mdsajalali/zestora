@@ -42,6 +42,11 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
+    if (new URLSearchParams(window.location.search).get('signedOut') === '1') {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('userRole');
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    }
     this.loadUserProfile();
   }
 
@@ -73,9 +78,13 @@ export class App implements OnInit {
   }
 
   logout(): void {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('userRole');
-    this.userData.set(null);
-    this.isProfileLoading.set(false);
+    this.apiService.POST('/auth/logout', {})
+      .then(() => {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('userRole');
+        this.userData.set(null);
+        this.isProfileLoading.set(false);
+      })
+      .catch(error => console.error('Failed to sign out:', error));
   }
 }

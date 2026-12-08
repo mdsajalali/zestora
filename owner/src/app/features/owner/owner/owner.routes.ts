@@ -1,10 +1,13 @@
 import { Routes } from '@angular/router';
 import { Owner } from './pages/owner/owner';
+import { portalRoleGuard } from '../../../shared/guards/portal-role-guard';
 
 export const OWNER_ROUTES: Routes = [
   {
     path: '',
     component: Owner,
+    canActivate: [portalRoleGuard],
+    data: { role: 'owner' },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'bookings' },
       {

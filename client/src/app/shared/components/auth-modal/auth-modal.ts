@@ -31,7 +31,8 @@ import {
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 const passwordConfirmationValidator: ValidatorFn = (
   control: AbstractControl,
@@ -58,7 +59,6 @@ export class AuthModal {
   readonly authenticated = output<void>();
 
   private apiService = inject(ApiService);
-  private readonly router = inject(Router);
 
   readonly X = X;
   readonly Mail = Mail;
@@ -342,10 +342,13 @@ export class AuthModal {
             localStorage.setItem('userRole', ownerResponse.data.role);
           }
           this.authenticated.emit();
-          void this.router.navigateByUrl('/owner/profile');
+          this.redirectToPortal('owner');
           return;
         }
         this.authenticated.emit();
+        if (response.data.role === 'owner' || response.data.role === 'admin') {
+          this.redirectToPortal(response.data.role);
+        }
       })
       .catch((error) => {
         this.signInError.set(
@@ -389,7 +392,13 @@ export class AuthModal {
 
         if (this.forceOwner() && response.data.role === 'owner') {
           this.authenticated.emit();
-          void this.router.navigateByUrl('/owner/profile');
+          this.redirectToPortal('owner');
+          return;
+        }
+
+        if (response.data.role === 'owner' || response.data.role === 'admin') {
+          this.authenticated.emit();
+          this.redirectToPortal(response.data.role);
           return;
         }
 
@@ -415,5 +424,17 @@ export class AuthModal {
         this.signUpError.set(message);
       })
       .finally(() => this.isSigningUp.set(false));
+  }
+
+  private redirectToPortal(role: 'owner' | 'admin'): void {
+    const destination = environment.portalOrigins[role];
+    if (!destination) {
+      const message = `The ${role} portal URL is not configured for this environment.`;
+      this.signInError.set(message);
+      this.signUpError.set(message);
+      return;
+    }
+
+    window.location.assign(destination);
   }
 }

@@ -16,18 +16,11 @@
         </div>
       </div>
 
-      <button 
-        type="button"
-        (click)="onSignOut()"
-        class="bg-error-container/60 text-error hover:bg-error hover:text-on-error px-5 py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap w-fit shadow-sm"
-      >
-        SIGN OUT
-      </button>
     </div>
 
     <div class="flex flex-col lg:flex-row items-start gap-6">
       
-      <div class="w-full lg:w-72 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-2 shadow-sm space-y-1.5 shrink-0">
+      <aside class="w-full lg:w-72 min-h-72 lg:min-h-[65vh] flex flex-col bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-2 shadow-sm space-y-1.5 shrink-0">
         
         <button 
           type="button"
@@ -81,7 +74,15 @@
           <span>Restaurants ({{ adminRestaurants().length }})</span>
         </button>
 
-      </div>
+        <button
+          type="button"
+          (click)="onSignOut()"
+          class="mt-auto w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 transition-soft cursor-pointer text-left"
+        >
+          <lucide-icon [img]="LogOut" class="w-4 h-4"></lucide-icon>
+          <span>Sign Out</span>
+        </button>
+      </aside>
 
       @if (activeTab() === 'restaurants') {
         <div class="w-full space-y-4 animate-fadeIn">

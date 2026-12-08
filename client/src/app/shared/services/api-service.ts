@@ -11,6 +11,7 @@ export class ApiService {
 
   private readonly axiosInstance = axios.create({
     baseURL: this.globalApi,
+    withCredentials: true,
     headers: {
       'Content-Type': 'application/json',
     },

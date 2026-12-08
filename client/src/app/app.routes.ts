@@ -33,20 +33,6 @@ export const routes: Routes = [
         title: 'Zestora | Confirm Booking'
     },
     {
-        path: 'owner',
-        loadChildren: () => import('./features/owner/owner.routes').then(m => m.OWNER_ROUTES),
-        canActivate: [routeGuard],
-        data: { roles: ['owner'] },
-        title: 'Zestora | Owner Dashboard'
-    },
-    {
-        path: 'admin',
-        loadComponent: () => import('./features/admin/pages/admin/admin').then(m => m.Admin),
-        canActivate: [routeGuard],
-        data: { roles: ['admin'] },
-        title: 'Zestora | Admin Dashboard'
-    },
-    {
         path: 'profile',
         loadComponent: () => import('./features/profile/pages/profile/profile').then(m => m.Profile),
         canActivate: [routeGuard],

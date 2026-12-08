@@ -6,45 +6,48 @@ export interface AuthRequest extends Request {
     user?: IUser;
 }
 
+const getCookieToken = (req: Request): string | undefined => {
+    const cookie = req.headers.cookie
+        ?.split(";")
+        .map((part) => part.trim())
+        .find((part) => part.startsWith("accessToken="));
+
+    const token = cookie?.slice("accessToken=".length);
+    return token || undefined;
+};
+
 // Middleware to protect routes and ensure the user is authenticated
 export const protect = async (
     req: AuthRequest,
     res: Response,
     next: NextFunction,
 ) => {
-    let token: string | undefined;
-
-    if (
-        req.headers.authorization &&
-        req.headers.authorization.startsWith("Bearer")
-    ) {
-        try {
-            token = req.headers.authorization.split(" ")[1];
-
-            const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as {
-                id: string;
-            };
-
-            const user = await User.findById(decoded.id).select("-password");
-
-            if (!user) {
-                res.status(401).json({ message: "Not authorized, user not found" });
-                return;
-            }
-
-            req.user = user;
-            next();
-            return;
-        } catch (error) {
-            console.error(error);
-            res.status(401).json({ message: "Not authorized, token failed" });
-            return;
-        }
-    }
-
+    const authorization = req.headers.authorization;
+    const bearerToken = authorization?.startsWith("Bearer ")
+        ? authorization.slice("Bearer ".length)
+        : undefined;
+    const token = bearerToken || getCookieToken(req);
     if (!token) {
         res.status(401).json({ message: "Not authorized, no token" });
         return;
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as {
+            id: string;
+        };
+        const user = await User.findById(decoded.id).select("-password");
+
+        if (!user) {
+            res.status(401).json({ message: "Not authorized, user not found" });
+            return;
+        }
+
+        req.user = user;
+        next();
+    } catch (error) {
+        console.error(error);
+        res.status(401).json({ message: "Not authorized, token failed" });
     }
 };
 

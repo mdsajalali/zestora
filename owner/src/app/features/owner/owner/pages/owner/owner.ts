@@ -4,10 +4,12 @@ import {
   LucideAngularModule,
   Calendar,
   Settings,
-  Star
+  Star,
+  LogOut
 } from 'lucide-angular';
-import { Router, RouterOutlet } from '@angular/router';
-import { ApiService } from '../../../../shared/services/api-service';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { ApiService } from '../../../../../shared/services/api-service';
+import { environment } from '../../../../../../environments/environment';
 
 export interface Reservation {
   id: string;
@@ -42,10 +44,12 @@ interface GalleryItem {
 export class Owner implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly Calendar = Calendar;
   readonly Settings = Settings;
   readonly Star = Star;
+  readonly LogOut = LogOut;
 
   activeTab = signal<'bookings' | 'profile' | 'reviews'>('bookings');
   loading = signal<boolean>(true);
@@ -234,7 +238,20 @@ export class Owner implements OnInit {
 
   switchTab(tab: 'bookings' | 'profile' | 'reviews'): void {
     this.activeTab.set(tab);
-    void this.router.navigate(['/owner', tab]);
+    void this.router.navigate([tab], { relativeTo: this.route });
+  }
+
+  async onSignOut(): Promise<void> {
+    try {
+      await this.apiService.POST('/auth/logout', {});
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('userRole');
+      const clientPortal = environment.portalOrigins.client;
+      if (clientPortal) window.location.assign(`${clientPortal}/?signedOut=1`);
+    } catch (error: any) {
+      console.error('Failed to sign out:', error);
+      this.saveError.set(error?.response?.data?.message || 'Unable to sign out. Please try again.');
+    }
   }
 
   isActiveTab(tab: 'bookings' | 'profile' | 'reviews'): boolean {

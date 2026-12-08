@@ -109,7 +109,7 @@
 
           @if (profile.role === 'owner') {
             <a
-              routerLink="/owner"
+              [href]="ownerPortalUrl"
               class="w-full sm:w-auto inline-flex items-center justify-center bg-black text-white text-[11px] font-semibold uppercase tracking-[0.16em] px-6 py-3.5 hover:bg-neutral-800 active:bg-neutral-950 transition-colors whitespace-nowrap"
             >
               <svg

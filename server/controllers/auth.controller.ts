@@ -12,6 +12,19 @@ const generateToken = (id: string) => {
     return jwt.sign({ id }, process.env.JWT_SECRET as string, { expiresIn: "30d" });
 };
 
+const authCookieOptions = () => ({
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" as const : "lax" as const,
+    path: "/",
+    ...(process.env.AUTH_COOKIE_DOMAIN ? { domain: process.env.AUTH_COOKIE_DOMAIN } : {}),
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+});
+
+const setAuthCookie = (res: Response, token: string): void => {
+    res.cookie("accessToken", token, authCookieOptions());
+};
+
 // Register a new user
 // POST  /api/auth/register
 export const registerUser = async (req: Request, res: Response): Promise<void> => {
@@ -45,13 +58,15 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
         });
 
         if (user) {
+            const token = generateToken(user._id.toString());
+            setAuthCookie(res, token);
             res.status(201).json({
                 _id: user._id,
                 name: user.name,
                 email: user.email,
                 phone: user.phone,
                 role: user.role,
-                token: generateToken(user._id.toString())
+                token
             });
         } else {
             res.status(400).json({ message: "Invalid user data" });
@@ -90,19 +105,27 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
+        const token = generateToken(user._id.toString());
+        setAuthCookie(res, token);
         res.json({
             _id: user._id,
             name: user.name,
             email: user.email,
             phone: user.phone,
             role: user.role,
-            token: generateToken(user._id.toString())
+            token
         });
 
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });
     }
+};
+
+export const logoutUser = (_req: Request, res: Response): void => {
+    const { maxAge: _maxAge, ...options } = authCookieOptions();
+    res.clearCookie("accessToken", options);
+    res.json({ message: "Signed out successfully." });
 };
 
 export const becomeRestaurantOwner = async (

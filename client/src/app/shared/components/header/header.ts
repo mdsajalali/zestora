@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { LucideAngularModule, Menu, X } from 'lucide-angular';
 import { AuthModal } from '../auth-modal/auth-modal';
 import { User } from '../../models/user';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-header',
@@ -31,6 +32,8 @@ export class Header {
   readonly authModalInitialMode = signal<'signin' | 'signup'>('signin');
   readonly isProfileMenuOpen = signal<boolean>(false);
   readonly isProfile = computed(() => this.userData() !== null);
+  readonly ownerPortalUrl = environment.portalOrigins.owner;
+  readonly adminPortalUrl = environment.portalOrigins.admin;
 
   readonly isHomePage = signal<boolean>(this.checkIsHome(this.router.url));
   readonly isScrolled = signal<boolean>(false);

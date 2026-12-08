@@ -10,10 +10,38 @@ import ownerRouter from "./routes/owner.route.js";
 import adminRouter from "./routes/admin.route.js";
 
 const app = express();
-const clientOrigin = process.env.CLIENT_URL?.replace(/\/+$/, "");
+const normalizeOrigin = (origin: string): string => origin.trim().replace(/\/+$/, "");
+const configuredOrigins = [
+  ...(process.env.CLIENT_URL ?? "").split(","),
+  process.env.OWNER_CLIENT_URL ?? "",
+  process.env.ADMIN_CLIENT_URL ?? "",
+]
+  .map(normalizeOrigin)
+  .filter(Boolean);
+const allowedOrigins = new Set(configuredOrigins);
 
-if (!clientOrigin) {
-  throw new Error("CLIENT_URL must be configured with the frontend origin.");
+if (process.env.NODE_ENV !== "production") {
+  [
+    "http://localhost:4200",
+    "http://localhost:4201",
+    "http://localhost:4202",
+  ].forEach((origin) => allowedOrigins.add(origin));
+}
+
+if (
+  process.env.NODE_ENV === "production" &&
+  (!process.env.CLIENT_URL?.trim() ||
+    !process.env.OWNER_CLIENT_URL?.trim() ||
+    !process.env.ADMIN_CLIENT_URL?.trim() ||
+    !process.env.AUTH_COOKIE_DOMAIN?.trim())
+) {
+  throw new Error(
+    "Production requires CLIENT_URL, OWNER_CLIENT_URL, ADMIN_CLIENT_URL, and AUTH_COOKIE_DOMAIN.",
+  );
+}
+
+if (allowedOrigins.size === 0) {
+  throw new Error("Configure CLIENT_URL with at least one frontend origin.");
 }
 
 // Connect to MongoDB
@@ -22,13 +50,37 @@ await connectDB();
 // Middleware
 app.use(
   cors({
-    origin: clientOrigin,
+    origin: (origin, callback) => {
+      callback(null, !origin || allowedOrigins.has(normalizeOrigin(origin)));
+    },
     methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
     credentials: true,
   })
 );
 
 app.use(express.json());
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    next();
+    return;
+  }
+
+  const hasCookieToken = req.headers.cookie
+    ?.split(";")
+    .some((part) => part.trim().startsWith("accessToken="));
+  if (!hasCookieToken) {
+    next();
+    return;
+  }
+
+  const origin = req.get("origin");
+  if (origin && allowedOrigins.has(normalizeOrigin(origin))) {
+    next();
+    return;
+  }
+
+  res.status(403).json({ message: "Request origin is not allowed." });
+});
 app.use("/uploads", express.static(uploadsDirectory));
 
 const port = process.env.PORT;

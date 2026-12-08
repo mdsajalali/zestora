@@ -306,6 +306,13 @@
             You will receive full booking access as soon as your restaurant status is marked as
             APPROVED.
           </p>
+          <button
+            type="button"
+            (click)="onSignOut()"
+            class="mt-6 px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 cursor-pointer"
+          >
+            Sign Out
+          </button>
         </div>
       </div>
     } @else {
@@ -380,6 +387,14 @@
                 <span>Profile Details</span>
               </button>
             </nav>
+            <button
+              type="button"
+              (click)="onSignOut()"
+              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 transition-soft cursor-pointer text-left"
+            >
+              <lucide-icon [img]="LogOut" class="w-4 h-4"></lucide-icon>
+              <span>Sign Out</span>
+            </button>
           </aside>
         }
 

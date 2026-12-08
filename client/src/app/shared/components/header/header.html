@@ -56,7 +56,7 @@
         </a>
         <!-- @if (userData()?.role === 'owner') {
           <a
-            routerLink="/owner"
+            [href]="ownerPortalUrl"
             routerLinkActive="font-semibold text-secondary"
             class="relative py-2 text-on-primary/80 hover:text-on-primary transition-soft group"
           >
@@ -68,7 +68,7 @@
         }
         @if (userData()?.role === 'admin') {
           <a
-            routerLink="/admin"
+            [href]="adminPortalUrl"
             routerLinkActive="font-semibold text-secondary"
             class="relative py-2 text-on-primary/80 hover:text-on-primary transition-soft group"
           >
@@ -163,7 +163,7 @@
                 <!-- Show Dashboard link only if role is owner -->
                 @if (userData()?.role === 'owner') {
                   <a
-                    routerLink="/owner"
+                    [href]="ownerPortalUrl"
                     (click)="closeProfileMenu()"
                     class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#4a2a10] transition hover:translate-x-0.5 hover:bg-[#ffe9c7] hover:text-[#b4540a]"
                   >
@@ -185,7 +185,7 @@
                   </a>
                 } @else if (userData()?.role === 'admin') {
                   <a
-                    routerLink="/admin"
+                    [href]="adminPortalUrl"
                     (click)="closeProfileMenu()"
                     class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#4a2a10] transition hover:translate-x-0.5 hover:bg-[#ffe9c7] hover:text-[#b4540a]"
                   >
@@ -297,7 +297,7 @@
         </a>
         @if (userData()?.role === 'owner') {
           <a
-            routerLink="/owner"
+            [href]="ownerPortalUrl"
             (click)="closeMobileMenu()"
             class="text-base text-on-primary/90 hover:text-secondary py-1"
           >
@@ -306,7 +306,7 @@
         }
         @if (userData()?.role === 'admin') {
           <a
-            routerLink="/admin"
+            [href]="adminPortalUrl"
             (click)="closeMobileMenu()"
             class="text-base text-on-primary/90 hover:text-secondary py-1"
           >

@@ -5,6 +5,7 @@ import { ApiService } from '../../../../shared/services/api-service';
 import { User } from '../../../../shared/models/user';
 import { RouterLink } from '@angular/router';
 import { UserStateService } from '../../../../shared/services/user-state.service';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-profile',
@@ -29,6 +30,7 @@ export class Profile implements OnInit, OnDestroy {
     phone: [''],
   });
   selectedProfileImage: File | null = null;
+  readonly ownerPortalUrl = environment.portalOrigins.owner;
 
   ngOnInit(): void {
     this.fetchProfile();

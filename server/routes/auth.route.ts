@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import {
     getMe,
     loginUser,
+    logoutUser,
     registerUser,
     becomeRestaurantOwner,
     requestPasswordReset,
@@ -31,6 +32,7 @@ const passwordResetLimiter = rateLimit({
 
 authRouter.post("/register", registerUser);
 authRouter.post("/login", loginUser);
+authRouter.post("/logout", logoutUser);
 authRouter.post("/become-owner", protect, becomeRestaurantOwner);
 authRouter.post("/forgot-password", passwordResetRequestLimiter, requestPasswordReset);
 authRouter.post("/verify-password-reset-otp", passwordResetLimiter, verifyPasswordResetOtp);

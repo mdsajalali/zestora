@@ -14,10 +14,11 @@ import {
   Plus,
   Edit,
   Trash2,
-  Eye
+  Eye,
+  LogOut
 } from 'lucide-angular';
-import { Router } from '@angular/router';
-import { ApiService } from '../../../../shared/services/api-service';
+import { ApiService } from '../../../../../shared/services/api-service';
+import { environment } from '../../../../../../environments/environment';
 
 export interface PendingRequest {
   id: string;
@@ -95,7 +96,6 @@ export interface AdminOwner {
 })
 export class Admin implements OnInit {
   private readonly apiService = inject(ApiService);
-  private readonly router = inject(Router);
 
   readonly ShieldCheck = ShieldCheck;
   readonly CheckCircle2 = CheckCircle2;
@@ -109,6 +109,7 @@ export class Admin implements OnInit {
   readonly Edit = Edit;
   readonly Trash2 = Trash2;
   readonly Eye = Eye;
+  readonly LogOut = LogOut;
 
   activeTab = signal<'approvals' | 'restaurants' | 'analytics' | 'cuisines'>('approvals');
   loading = signal<boolean>(true);
@@ -428,8 +429,16 @@ export class Admin implements OnInit {
       .finally(() => this.actionLoading.set(null));
   }
 
-  onSignOut(): void {
-    localStorage.removeItem('accessToken');
-    this.router.navigate(['/']);
+  async onSignOut(): Promise<void> {
+    try {
+      await this.apiService.POST('/auth/logout', {});
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('userRole');
+      const clientPortal = environment.portalOrigins.client;
+      if (clientPortal) window.location.assign(`${clientPortal}/?signedOut=1`);
+    } catch (error: any) {
+      console.error('Failed to sign out:', error);
+      this.errorMessage.set(error?.response?.data?.message || 'Unable to sign out. Please try again.');
+    }
   }
 }

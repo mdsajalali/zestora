@@ -1,78 +1,133 @@
-# Restaurant App
+# Zestora
 
-A MEAN stack (MongoDB, Express, Angular, Node.js) restaurant platform with separate apps for customers, restaurant owners, and admins.
+Zestora is a restaurant discovery and reservation website. It helps diners
+find a place to eat, understand what each restaurant offers, and reserve an
+available time. Restaurant owners manage their listings and reservations, while
+administrators review partner applications and oversee the platform.
 
-## Project Structure
+Zestora focuses on restaurant discovery and reservations. It is not a food
+delivery or online food-ordering service.
 
-```
+## The problem Zestora solves
+
+Choosing a restaurant and arranging a visit can mean searching across different
+sources for location, cuisine, price range, reviews, and availability. Zestora
+brings that information and the reservation flow together:
+
+- Diners can browse and filter restaurant listings, review details and ratings,
+  and check available reservation slots.
+- Restaurants can present their details, photos, cuisine, price range, and
+  availability in one listing.
+- Owners can manage their restaurant information and view bookings and reviews.
+- Administrators can review restaurant applications and manage published
+  listings.
+
+## How it works
+
+1. A diner creates an account or signs in, then browses restaurants by details
+   such as cuisine, location, and price range.
+2. The diner opens a restaurant listing, checks its information and available
+   times, and makes a table reservation.
+3. The diner can return to the customer portal to manage their bookings and
+   profile.
+4. A restaurant owner registers or updates a restaurant listing and manages its
+   details and availability. New or changed listings may require administrator
+   approval before they are published.
+5. Administrators review restaurant applications, approve or reject listings,
+   manage restaurants, and view platform statistics.
+
+## User portals
+
+| Role | Portal | Main capabilities |
+|---|---|---|
+| Diner (`user`) | Client | Discover restaurants, view details and ratings, reserve tables, manage bookings and profile |
+| Restaurant owner (`owner`) | Owner | Manage restaurant listing, images and availability; review bookings and guest feedback |
+| Administrator (`admin`) | Admin | Review partner applications, manage restaurants and cuisines, view analytics |
+
+Access to owner and admin features is role-protected in both the Angular
+applications and the API. Owner applications may require administrator approval
+before the restaurant can accept bookings.
+
+## Project structure
+
+```text
 zestora/
-├── server/   # Node + Express + MongoDB REST API
-├── client/   # Angular app for customers
-├── owner/    # Angular app for restaurant owners
-└── admin/    # Angular app for administrators
+├── client/   # Angular customer discovery and reservation portal
+├── owner/    # Angular restaurant-owner portal
+├── admin/    # Angular administrator portal
+└── server/   # Express REST API and MongoDB models
 ```
 
-## Tech Stack
+The three portals are separate Angular applications. Moving between their
+different origins performs a browser navigation; within each portal, Angular
+routes handle navigation between sections.
 
-- **MongoDB** with Mongoose
-- **Express.js** and **Node.js**
-- **Angular**
-- **JWT** authentication with role-based access (`client`, `owner`, `admin`)
+## Technology
 
-| App    | URL                     |
-|--------|-------------------------|
-| Server | http://localhost:5000   |
-| Client | http://localhost:4200   |
-| Owner  | http://localhost:4201   |
-| Admin  | http://localhost:4202   |
+- **Frontend:** Angular
+- **Backend:** Node.js and Express
+- **Database:** MongoDB with Mongoose
+- **Authentication:** JWT-based authentication, HTTP-only cookies, and
+  server-side role checks
 
 ## Run locally
 
-Start the API from `server` with `npm run dev`. Start each Angular application in a
-separate terminal with `npm start` from its directory:
+Install dependencies in each app directory, then run each application in its
+own terminal:
 
-| App | Port |
-|-----|------|
-| Client | 4200 |
-| Owner | 4201 |
-| Admin | 4202 |
+| App | Commands | Local URL |
+|---|---|---|
+| API | `cd server`, `npm install`, `npm run dev` | `http://localhost:5000` |
+| Client | `cd client`, `npm install`, `npm start` | `http://localhost:4200` |
+| Owner | `cd owner`, `npm install`, `npm start` | `http://localhost:4201` |
+| Admin | `cd admin`, `npm install`, `npm start` | `http://localhost:4202` |
 
-The local Angular environments use these origins and the API at
-`http://localhost:5000/api`. The server allows these three localhost origins in
-development. Sign-in sets an HTTP-only session cookie so the role-specific
-portal can verify the session across the three local ports. Its API routes still
-enforce owner/admin roles; the portal route guard is an additional UI gate.
+Configure the server's private `server/.env` with its database, JWT, and any
+other required service settings. Do not commit credentials or `.env` files.
+The development frontend environments point to
+`http://localhost:5000/api`; the API allows the three localhost portal origins.
 
-For production, set `portalOrigins` in each app's `src/environments/environment.ts`
-to the real client, owner, and admin origins. Set the server's `CLIENT_URL` to
-the client origin and `OWNER_CLIENT_URL` and `ADMIN_CLIENT_URL` to the other two
-origins. Use an API host under the same site as the portals and set
-`AUTH_COOKIE_DOMAIN` to the shared parent domain (for example, `.example.com`);
-production cookies require HTTPS. The server requires all four production
-settings before starting. The production portal origins are intentionally unset
-until the deployment domains are known.
+Password reset email requires `GMAIL_USER` and `GMAIL_APP_PASSWORD` in the
+server environment. Use a Gmail App Password rather than the account password.
+Reset codes expire after 10 minutes.
 
-## API Routes
+## Production deployment
 
-| Route          | Access            |
-|----------------|-------------------|
-| `/api/auth/*`  | Public            |
-| `/api/client/*`| Customers         |
-| `/api/owner/*` | Restaurant owners |
-| `/api/admin/*` | Admins            |
+The production portal and API URLs are:
 
-## Roles
+| App | URL |
+|---|---|
+| Client | `https://zestora-web.vercel.app` |
+| Owner | `https://zestora-owner.vercel.app` |
+| Admin | `https://zestora-admin.vercel.app` |
+| API | `https://zestora-api.vercel.app` |
 
-- **Client:** browse restaurants, place orders, manage profile
-- **Owner:** manage restaurant profile, menu, and incoming orders
-- **Admin:** manage users, restaurants, and view reports
+The production Angular environments use the API at
+`https://zestora-api.vercel.app/api`. The server's CORS allowlist includes the
+three portal origins. Set these environment variables in the API deployment to
+keep its origin configuration explicit:
 
-## Gmail password reset setup
+```env
+CLIENT_URL=https://zestora-web.vercel.app
+OWNER_CLIENT_URL=https://zestora-owner.vercel.app
+ADMIN_CLIENT_URL=https://zestora-admin.vercel.app
+```
 
-1. Enable 2-Step Verification on the Gmail account used to send reset emails.
-2. Create a Google App Password for the Zestora server. Do not use the normal Gmail password.
-3. From the `server` directory, copy `.env.example` to `.env` and set `GMAIL_USER` and `GMAIL_APP_PASSWORD`. Keep the `.env` file private; it is ignored by Git.
-4. Ensure the frontend origins are configured as described above, then restart the server.
+Leave `AUTH_COOKIE_DOMAIN` unset when using the default `vercel.app` hostnames.
+These portals are on separate sites, so some browsers may restrict the
+cross-site authentication cookie. For more reliable shared sign-in, use custom
+domains under the same parent domain for the portals and API, then configure the
+cookie domain for that parent.
 
-Password reset codes expire after 10 minutes and allow up to five verification attempts. After a successful code check, the reset authorization expires after 10 minutes and can be used once. Gmail SMTP is free for development and low-volume use, subject to Google's sending limits.
- 
+Each frontend directory has its own `vercel.json`. Configure each Vercel
+frontend project to use its matching directory as the project root.
+
+## API route groups
+
+| Route prefix | Purpose |
+|---|---|
+| `/api/auth/*` | Registration, sign-in, account profile, and password recovery |
+| `/api/restaurants/*` | Restaurant discovery, details, and cuisine summaries |
+| `/api/bookings/*` | Diner reservations and booking management |
+| `/api/owner/*` | Owner restaurant, booking, and review features |
+| `/api/admin/*` | Restaurant administration, approvals, and platform statistics |

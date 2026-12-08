@@ -5,7 +5,8 @@ import {
   Calendar,
   Settings,
   Star,
-  LogOut
+  LogOut,
+  User
 } from 'lucide-angular';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { ApiService } from '../../../../../shared/services/api-service';
@@ -34,9 +35,10 @@ interface GalleryItem {
   existingUrl?: string;
 }
 
-interface OwnerAccount {
+export interface OwnerAccount {
   name: string;
   email: string;
+  phone?: string;
   profileImage?: string;
 }
 
@@ -56,8 +58,9 @@ export class Owner implements OnInit {
   readonly Settings = Settings;
   readonly Star = Star;
   readonly LogOut = LogOut;
+  readonly User = User;
 
-  activeTab = signal<'bookings' | 'profile' | 'reviews'>('bookings');
+  activeTab = signal<'bookings' | 'profile' | 'restaurant-profile' | 'reviews'>('bookings');
   loading = signal<boolean>(true);
   ownerAccount = signal<OwnerAccount | null>(null);
   ownerRestaurant = signal<any>(null);
@@ -109,7 +112,12 @@ export class Owner implements OnInit {
 
   ngOnInit(): void {
     const currentSection = this.router.url.split(/[?#]/, 1)[0].split('/').pop();
-    if (currentSection === 'bookings' || currentSection === 'reviews' || currentSection === 'profile') {
+    if (
+      currentSection === 'bookings' ||
+      currentSection === 'reviews' ||
+      currentSection === 'profile' ||
+      currentSection === 'restaurant-profile'
+    ) {
       this.activeTab.set(currentSection);
     }
     this.fetchOwnerAccount();
@@ -140,11 +148,15 @@ export class Owner implements OnInit {
         const restaurant = response.data;
         this.ownerRestaurant.set(restaurant);
         if (!restaurant) {
-          this.switchTab('profile');
+          if (this.activeTab() !== 'profile') this.switchTab('restaurant-profile');
           return;
         }
-        if (restaurant.status !== 'approved' && restaurant.status !== 'pending') {
-          this.switchTab('profile');
+        if (
+          restaurant.status !== 'approved' &&
+          restaurant.status !== 'pending' &&
+          this.activeTab() !== 'profile'
+        ) {
+          this.switchTab('restaurant-profile');
         }
 
         this.restaurantInfo.set({
@@ -258,7 +270,7 @@ export class Owner implements OnInit {
     this.openingEnd.set(to24Hour(match[3], match[4]));
   }
 
-  switchTab(tab: 'bookings' | 'profile' | 'reviews'): void {
+  switchTab(tab: 'bookings' | 'profile' | 'restaurant-profile' | 'reviews'): void {
     this.activeTab.set(tab);
     void this.router.navigate([tab], { relativeTo: this.route });
   }
@@ -276,7 +288,7 @@ export class Owner implements OnInit {
     }
   }
 
-  isActiveTab(tab: 'bookings' | 'profile' | 'reviews'): boolean {
+  isActiveTab(tab: 'bookings' | 'profile' | 'restaurant-profile' | 'reviews'): boolean {
     return this.router.url.split(/[?#]/, 1)[0].endsWith(`/${tab}`);
   }
 

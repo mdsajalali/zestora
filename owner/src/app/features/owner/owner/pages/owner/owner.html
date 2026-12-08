@@ -1,5 +1,5 @@
 <div class="min-h-screen bg-surface text-on-surface">
-  <div class="p-4 lg:ml-72" [class.lg:ml-72]="ownerRestaurant()?.status === 'approved'">
+  <div class="p-4" [class.lg:ml-72]="ownerRestaurant()?.status === 'approved'">
     <div>
       <div
         class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-6"
@@ -29,7 +29,7 @@
         </button>
       </div>
 
-      @if (loading()) {
+      @if (loading() && activeTab() !== 'profile') {
         @if (ownerRestaurant()?.status === 'pending') {
           <div class="min-h-[70vh] flex items-center justify-center px-4">
             <div
@@ -71,7 +71,7 @@
               </div>
             </div>
           </div>
-        } @else if (activeTab() === 'profile' || !ownerRestaurant()) {
+        } @else if (activeTab() === 'restaurant-profile' || !ownerRestaurant()) {
           <div
             class="flex flex-col lg:flex-row gap-8 items-start animate-pulse"
             role="status"
@@ -271,7 +271,11 @@
             </main>
           </div>
         }
-      } @else if (ownerRestaurant()?.status === 'pending' && !isActiveTab('profile')) {
+      } @else if (
+        ownerRestaurant()?.status === 'pending' &&
+        !isActiveTab('profile') &&
+        !isActiveTab('restaurant-profile')
+      ) {
         <div class="min-h-[70vh] flex items-center justify-center px-4">
           <div
             class="w-full max-w-150 bg-white rounded-md border border-neutral-200/70 shadow-[0_2px_18px_rgba(0,0,0,0.03)] px-6 py-10 sm:px-12 sm:py-12 text-center"
@@ -392,6 +396,19 @@
 
                 <button
                   type="button"
+                  (click)="switchTab('restaurant-profile')"
+                  [class.bg-primary]="isActiveTab('restaurant-profile')"
+                  [class.text-on-primary]="isActiveTab('restaurant-profile')"
+                  [class.hover:bg-surface-container-low]="!isActiveTab('restaurant-profile')"
+                  [class.text-primary]="!isActiveTab('restaurant-profile')"
+                  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+                >
+                  <lucide-icon [img]="Settings" class="w-4 h-4"></lucide-icon>
+                  <span>Profile Details</span>
+                </button>
+
+                <button
+                  type="button"
                   (click)="switchTab('profile')"
                   [class.bg-primary]="isActiveTab('profile')"
                   [class.text-on-primary]="isActiveTab('profile')"
@@ -399,8 +416,8 @@
                   [class.text-primary]="!isActiveTab('profile')"
                   class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
                 >
-                  <lucide-icon [img]="Settings" class="w-4 h-4"></lucide-icon>
-                  <span>Profile Details</span>
+                  <lucide-icon [img]="User" class="w-4 h-4"></lucide-icon>
+                  <span>Profile</span>
                 </button>
               </nav>
               <button

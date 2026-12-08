@@ -23,6 +23,11 @@ export const OWNER_ROUTES: Routes = [
       {
         path: 'profile',
         loadComponent: () =>
+          import('./pages/owner/profile/owner-account-profile').then((module) => module.OwnerAccountProfile),
+      },
+      {
+        path: 'restaurant-profile',
+        loadComponent: () =>
           import('./pages/owner/profile/owner-profile').then((module) => module.OwnerProfile),
       },
     ],

@@ -79,8 +79,10 @@ export class Owner implements OnInit {
   saveError = signal<string>('');
   loadingBookings = signal<boolean>(false);
   bookingsError = signal<string>('');
+  bookingsLoaded = signal(false);
   reviews = signal<OwnerReview[]>([]);
   loadingReviews = signal<boolean>(false);
+  reviewsLoaded = signal(false);
 
   restaurantInfo = signal({
     name: '',
@@ -120,7 +122,7 @@ export class Owner implements OnInit {
     ) {
       this.activeTab.set(currentSection);
     }
-    this.fetchOwnerAccount();
+    if (this.activeTab() !== 'profile') this.fetchOwnerAccount();
     this.fetchOwnerData();
   }
 
@@ -187,10 +189,6 @@ export class Owner implements OnInit {
         this.removedGalleryUrls.set([]);
         this.setOpeningHours(restaurant.openingHours);
 
-        if (restaurant.status === 'approved') {
-          this.fetchOwnerBookings();
-          this.fetchOwnerReviews();
-        }
       })
       .catch(error => {
         console.error('Error fetching owner restaurant:', error);
@@ -200,7 +198,9 @@ export class Owner implements OnInit {
       .finally(() => this.loading.set(false));
   }
 
-  private fetchOwnerBookings(): void {
+  fetchOwnerBookings(): void {
+    if (this.ownerRestaurant()?.status !== 'approved') return;
+
     this.loadingBookings.set(true);
     this.bookingsError.set('');
     this.reservations.set([]);
@@ -219,6 +219,7 @@ export class Owner implements OnInit {
               ? 'COMPLETED'
               : 'CONFIRMED',
         })));
+        this.bookingsLoaded.set(true);
       })
       .catch(error => {
         console.error('Error fetching owner bookings:', error);
@@ -229,7 +230,9 @@ export class Owner implements OnInit {
       .finally(() => this.loadingBookings.set(false));
   }
 
-  private fetchOwnerReviews(): void {
+  fetchOwnerReviews(): void {
+    if (this.ownerRestaurant()?.status !== 'approved') return;
+
     this.loadingReviews.set(true);
     this.apiService.GET<any[]>('/owner/reviews')
       .then(response => {
@@ -241,6 +244,7 @@ export class Owner implements OnInit {
           comment: review.comment,
           date: this.formatDate(review.createdAt),
         })));
+        this.reviewsLoaded.set(true);
       })
       .catch(error => {
         console.error('Error fetching owner reviews:', error);

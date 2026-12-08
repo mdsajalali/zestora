@@ -62,7 +62,12 @@
               class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
             >
               <lucide-icon [img]="Check" class="w-4 h-4"></lucide-icon>
-              <span>Approvals ({{ pendingCount() }} Pending)</span>
+              <span>
+                Approvals
+                @if (restaurantsLoaded()) {
+                  ({{ pendingCount() }} Pending)
+                }
+              </span>
             </button>
 
             <button
@@ -88,7 +93,12 @@
               class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
             >
               <lucide-icon [img]="Utensils" class="w-4 h-4"></lucide-icon>
-              <span>Cuisines ({{ cuisines().length }})</span>
+              <span>
+                Cuisines
+                @if (cuisinesLoaded()) {
+                  ({{ cuisines().length }})
+                }
+              </span>
             </button>
 
             <button
@@ -101,7 +111,12 @@
               class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
             >
               <lucide-icon [img]="Utensils" class="w-4 h-4"></lucide-icon>
-              <span>Restaurants ({{ adminRestaurants().length }})</span>
+              <span>
+                Restaurants
+                @if (restaurantsLoaded()) {
+                  ({{ adminRestaurants().length }})
+                }
+              </span>
             </button>
 
             <button

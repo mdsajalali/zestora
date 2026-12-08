@@ -24,6 +24,14 @@ export class OwnerAccountProfile implements OnInit {
   private selectedImage: File | null = null;
 
   ngOnInit(): void {
+    const ownerAccount = this.owner.ownerAccount();
+    if (ownerAccount) {
+      this.account.set(ownerAccount);
+      this.phone.set(ownerAccount.phone ?? '');
+      this.loading.set(false);
+      return;
+    }
+
     this.apiService.GET<OwnerAccount>('/auth/me')
       .then(response => {
         this.account.set(response.data);

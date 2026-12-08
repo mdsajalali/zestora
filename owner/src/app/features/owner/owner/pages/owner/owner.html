@@ -378,7 +378,12 @@
                   class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
                 >
                   <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
-                  <span>Bookings ({{ bookingsCount() }})</span>
+                  <span>
+                    Bookings
+                    @if (bookingsLoaded()) {
+                      ({{ bookingsCount() }})
+                    }
+                  </span>
                 </button>
 
                 <button
@@ -391,7 +396,12 @@
                   class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
                 >
                   <lucide-icon [img]="Star" class="w-4 h-4"></lucide-icon>
-                  <span>Reviews ({{ reviews().length }})</span>
+                  <span>
+                    Reviews
+                    @if (reviewsLoaded()) {
+                      ({{ reviews().length }})
+                    }
+                  </span>
                 </button>
 
                 <button

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, Calendar, Clock, Users } from 'lucide-angular';
 import { Owner } from '../owner';
@@ -10,9 +10,13 @@ import { Owner } from '../owner';
   templateUrl: './owner-bookings.html',
   styleUrl: './owner-bookings.css',
 })
-export class OwnerBookings {
+export class OwnerBookings implements OnInit {
   readonly owner = inject(Owner);
   readonly Calendar = Calendar;
   readonly Clock = Clock;
   readonly Users = Users;
+
+  ngOnInit(): void {
+    this.owner.fetchOwnerBookings();
+  }
 }

@@ -140,6 +140,8 @@ export class Admin implements OnInit {
   loading = signal<boolean>(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
+  restaurantsLoaded = signal(false);
+  cuisinesLoaded = signal(false);
 
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
@@ -195,10 +197,9 @@ export class Admin implements OnInit {
         const section = params.get('section');
         if (isAdminSection(section)) {
           this.activeTab.set(section);
+          this.fetchAdminData(section);
         }
       });
-    this.fetchAdminData();
-    this.fetchAdminProfile();
   }
 
   profileInitial(): string {
@@ -206,6 +207,8 @@ export class Admin implements OnInit {
   }
 
   private fetchAdminProfile(): void {
+    this.profileLoading.set(true);
+    this.profileError.set('');
     this.apiService.GET<AdminProfile>('/auth/me')
       .then(response => {
         this.adminProfile.set(response.data);
@@ -269,66 +272,95 @@ export class Admin implements OnInit {
       .finally(() => this.profileSaving.set(false));
   }
 
-  private fetchAdminData(): void {
+  private fetchAdminData(section: AdminSection): void {
+    if (section === 'profile') {
+      this.fetchAdminProfile();
+      return;
+    }
+
     this.loading.set(true);
     this.errorMessage.set('');
 
-    Promise.all([
-      this.apiService.GET<any[]>('/admin/restaurants'),
-      this.apiService.GET<any>('/admin/stats'),
-      this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts'),
-      this.apiService.GET<AdminOwner[]>('/admin/owners'),
-    ]).then(([restaurantsResponse, statsResponse, cuisinesResponse, ownersResponse]) => {
-      const restaurants = Array.isArray(restaurantsResponse.data)
-        ? restaurantsResponse.data
-        : [];
-      this.adminRestaurants.set(restaurants as AdminRestaurant[]);
-      this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
+    if (section === 'approvals' || section === 'restaurants') {
+      const ownersRequest = section === 'restaurants'
+        ? this.apiService.GET<AdminOwner[]>('/admin/owners')
+        : Promise.resolve(null);
 
-      this.pendingRequests.set(restaurants
-        .filter((restaurant: any) => restaurant.status === 'pending')
-        .map((restaurant: any) => ({
-          id: restaurant._id,
-          name: restaurant.name,
-          description: restaurant.description ?? '',
-          cuisine: restaurant.cuisine ?? '',
-          city: restaurant.location ?? '',
-          capacity: `${restaurant.totalSeats ?? 0} seats`,
-          ownerName: restaurant.owner?.name ?? 'Unknown owner',
-          ownerEmail: restaurant.owner?.email ?? '',
-        })));
+      Promise.all([
+        this.apiService.GET<any[]>('/admin/restaurants'),
+        ownersRequest,
+      ]).then(([restaurantsResponse, ownersResponse]) => {
+        const restaurants = Array.isArray(restaurantsResponse.data)
+          ? restaurantsResponse.data
+          : [];
+        this.adminRestaurants.set(restaurants as AdminRestaurant[]);
+        this.restaurantsLoaded.set(true);
+        if (ownersResponse) {
+          this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
+        }
 
-      this.establishments.set(restaurants
-        .filter((restaurant: any) => restaurant.status !== 'pending')
-        .map((restaurant: any) => ({
-          id: restaurant._id,
-          establishment: restaurant.name,
-          cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
-          ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
-          status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
-        })));
+        this.pendingRequests.set(restaurants
+          .filter((restaurant: any) => restaurant.status === 'pending')
+          .map((restaurant: any) => ({
+            id: restaurant._id,
+            name: restaurant.name,
+            description: restaurant.description ?? '',
+            cuisine: restaurant.cuisine ?? '',
+            city: restaurant.location ?? '',
+            capacity: `${restaurant.totalSeats ?? 0} seats`,
+            ownerName: restaurant.owner?.name ?? 'Unknown owner',
+            ownerEmail: restaurant.owner?.email ?? '',
+          })));
 
-      const statsData = statsResponse.data ?? {};
-      this.stats.set({
-        activeDiners: statsData.users?.totalUsers ?? 0,
-        partners: statsData.users?.totalOwners ?? 0,
-        venues: statsData.restaurants?.total ?? 0,
-        bookings: statsData.bookings?.total ?? 0,
-      });
+        this.establishments.set(restaurants
+          .filter((restaurant: any) => restaurant.status !== 'pending')
+          .map((restaurant: any) => ({
+            id: restaurant._id,
+            establishment: restaurant.name,
+            cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
+            ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
+            status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
+          })));
+      }).catch(error => {
+        console.error('Error fetching admin restaurants:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
+      }).finally(() => this.loading.set(false));
+      return;
+    }
 
-      this.recentBookings.set((statsData.latestBookings ?? []).map((booking: any) => ({
-        refCode: booking._id,
-        dinerName: booking.user?.name ?? 'Unknown diner',
-        dinerEmail: booking.user?.email ?? '',
-        restaurant: booking.restaurant?.name ?? '',
-        details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-        status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
-      })));
-      this.cuisines.set(Array.isArray(cuisinesResponse.data) ? cuisinesResponse.data : []);
-    }).catch(error => {
-      console.error('Error fetching admin data:', error);
-      this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch admin data');
-    }).finally(() => this.loading.set(false));
+    if (section === 'analytics') {
+      this.apiService.GET<any>('/admin/stats')
+        .then(response => {
+          const statsData = response.data ?? {};
+          this.stats.set({
+            activeDiners: statsData.users?.totalUsers ?? 0,
+            partners: statsData.users?.totalOwners ?? 0,
+            venues: statsData.restaurants?.total ?? 0,
+            bookings: statsData.bookings?.total ?? 0,
+          });
+          this.recentBookings.set((statsData.latestBookings ?? []).map((booking: any) => ({
+            refCode: booking._id,
+            dinerName: booking.user?.name ?? 'Unknown diner',
+            dinerEmail: booking.user?.email ?? '',
+            restaurant: booking.restaurant?.name ?? '',
+            details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+            status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
+          })));
+        }).catch(error => {
+          console.error('Error fetching admin analytics:', error);
+          this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch analytics');
+        }).finally(() => this.loading.set(false));
+      return;
+    }
+
+    this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts')
+      .then(response => {
+        this.cuisines.set(Array.isArray(response.data) ? response.data : []);
+        this.cuisinesLoaded.set(true);
+      }).catch(error => {
+        console.error('Error fetching restaurant cuisines:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch cuisines');
+      }).finally(() => this.loading.set(false));
   }
 
   private formatDate(value: string): string {
@@ -359,7 +391,7 @@ export class Admin implements OnInit {
   ): void {
     this.actionLoading.set(id);
     this.apiService.PUT<any>(`/admin/restaurants/${id}/approve`, { status })
-      .then(() => this.fetchAdminData())
+      .then(() => this.fetchAdminData(this.activeTab()))
       .catch(error => {
         console.error('Error updating restaurant status:', error);
         this.errorMessage.set(error?.response?.data?.message || 'Failed to update restaurant status');
@@ -512,7 +544,7 @@ export class Admin implements OnInit {
     request.then(() => {
       this.isRestaurantModalOpen.set(false);
       this.selectedRestaurant.set(null);
-      this.fetchAdminData();
+      this.fetchAdminData(this.activeTab());
     }).catch(error => {
       this.errorMessage.set(error?.response?.data?.message || 'Failed to save restaurant');
     }).finally(() => this.actionLoading.set(null));
@@ -524,7 +556,7 @@ export class Admin implements OnInit {
     this.apiService.DELETE<any>(`/admin/restaurants/${restaurant._id}`)
       .then(() => {
         if (this.selectedRestaurant()?._id === restaurant._id) this.isRestaurantDetailsOpen.set(false);
-        this.fetchAdminData();
+        this.fetchAdminData(this.activeTab());
       })
       .catch(error => {
         this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');

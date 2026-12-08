@@ -11,10 +11,19 @@ import adminRouter from "./routes/admin.route.js";
 
 const app = express();
 const normalizeOrigin = (origin: string): string => origin.trim().replace(/\/+$/, "");
+const productionOrigins =
+  process.env.NODE_ENV === "production"
+    ? [
+        "https://zestora-web.vercel.app",
+        "https://zestora-owner.vercel.app",
+        "https://zestora-admin.vercel.app",
+      ]
+    : [];
 const configuredOrigins = [
   ...(process.env.CLIENT_URL ?? "").split(","),
   process.env.OWNER_CLIENT_URL ?? "",
   process.env.ADMIN_CLIENT_URL ?? "",
+  ...productionOrigins,
 ]
   .map(normalizeOrigin)
   .filter(Boolean);
@@ -26,18 +35,6 @@ if (process.env.NODE_ENV !== "production") {
     "http://localhost:4201",
     "http://localhost:4202",
   ].forEach((origin) => allowedOrigins.add(origin));
-}
-
-if (
-  process.env.NODE_ENV === "production" &&
-  (!process.env.CLIENT_URL?.trim() ||
-    !process.env.OWNER_CLIENT_URL?.trim() ||
-    !process.env.ADMIN_CLIENT_URL?.trim() ||
-    !process.env.AUTH_COOKIE_DOMAIN?.trim())
-) {
-  throw new Error(
-    "Production requires CLIENT_URL, OWNER_CLIENT_URL, ADMIN_CLIENT_URL, and AUTH_COOKIE_DOMAIN.",
-  );
 }
 
 if (allowedOrigins.size === 0) {

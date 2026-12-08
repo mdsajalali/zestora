@@ -10,6 +10,8 @@ import {
     resetPassword,
     verifyPasswordResetOtp,
     updateMe,
+    createPortalHandoff,
+    exchangePortalHandoff,
 } from "../controllers/auth.controller.js";
 import { protect } from "../middlewares/auth.middleware.js";
 import upload from "../config/multer.js";
@@ -29,10 +31,19 @@ const passwordResetLimiter = rateLimit({
     legacyHeaders: false,
     message: { message: "Too many attempts. Please try again in 15 minutes." },
 });
+const portalHandoffExchangeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many portal verification attempts. Please try again later." },
+});
 
 authRouter.post("/register", registerUser);
 authRouter.post("/login", loginUser);
 authRouter.post("/logout", logoutUser);
+authRouter.post("/portal-handoff", protect, createPortalHandoff);
+authRouter.post("/portal-handoff/exchange", portalHandoffExchangeLimiter, exchangePortalHandoff);
 authRouter.post("/become-owner", protect, becomeRestaurantOwner);
 authRouter.post("/forgot-password", passwordResetRequestLimiter, requestPasswordReset);
 authRouter.post("/verify-password-reset-otp", passwordResetLimiter, verifyPasswordResetOtp);

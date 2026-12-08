@@ -341,14 +341,13 @@ export class AuthModal {
             );
             localStorage.setItem('userRole', ownerResponse.data.role);
           }
-          this.authenticated.emit();
-          this.redirectToPortal('owner');
+          await this.redirectToPortal('owner');
           return;
         }
-        this.authenticated.emit();
         if (response.data.role === 'owner' || response.data.role === 'admin') {
-          this.redirectToPortal(response.data.role);
+          await this.redirectToPortal(response.data.role);
         } else {
+          this.authenticated.emit();
           sessionStorage.removeItem('returnUrl');
         }
       })
@@ -384,7 +383,7 @@ export class AuthModal {
     this.signUpError.set('');
 
     this.apiService.POST('/auth/register', payload)
-      .then((response: any) => {
+      .then(async (response: any) => {
         if (response.data.token) {
           localStorage.setItem('accessToken', response.data.token);
         }
@@ -393,14 +392,12 @@ export class AuthModal {
         }
 
         if (this.forceOwner() && response.data.role === 'owner') {
-          this.authenticated.emit();
-          this.redirectToPortal('owner');
+          await this.redirectToPortal('owner');
           return;
         }
 
         if (response.data.role === 'owner' || response.data.role === 'admin') {
-          this.authenticated.emit();
-          this.redirectToPortal(response.data.role);
+          await this.redirectToPortal(response.data.role);
           return;
         }
 
@@ -428,7 +425,7 @@ export class AuthModal {
       .finally(() => this.isSigningUp.set(false));
   }
 
-  private redirectToPortal(role: 'owner' | 'admin'): void {
+  private async redirectToPortal(role: 'owner' | 'admin'): Promise<void> {
     const destination = environment.portalOrigins[role];
     if (!destination) {
       const message = `The ${role} portal URL is not configured for this environment.`;
@@ -437,22 +434,44 @@ export class AuthModal {
       return;
     }
 
+    const target = new URL(destination);
     const returnUrl = sessionStorage.getItem('returnUrl');
-    sessionStorage.removeItem('returnUrl');
     if (returnUrl) {
       try {
-        const target = new URL(returnUrl);
-        if (target.origin === new URL(destination).origin) {
-          window.location.assign(
-            `${target.origin}${target.pathname}${target.search}${target.hash}`,
-          );
-          return;
+        const returnTarget = new URL(returnUrl);
+        if (returnTarget.origin === target.origin) {
+          target.pathname = returnTarget.pathname;
+          target.search = returnTarget.search;
         }
       } catch {
         console.warn('Ignoring an invalid portal return URL.');
       }
     }
 
-    window.location.assign(destination);
+    if (!environment.production) {
+      sessionStorage.removeItem('returnUrl');
+      window.location.assign(target.href);
+      return;
+    }
+
+    try {
+      const response = await this.apiService.POST<{ code: string }>(
+        '/auth/portal-handoff',
+        { role },
+      );
+      if (!/^[a-f0-9]{64}$/.test(response.data.code)) {
+        throw new Error('The server returned an invalid portal handoff code.');
+      }
+
+      sessionStorage.removeItem('returnUrl');
+      target.hash = `portalHandoff=${response.data.code}`;
+      window.location.assign(target.href);
+    } catch (error: any) {
+      console.error('Unable to create portal sign-in handoff:', error);
+      const message = error?.response?.data?.message
+        || 'Unable to open your portal. Please try again.';
+      this.signInError.set(message);
+      this.signUpError.set(message);
+    }
   }
 }

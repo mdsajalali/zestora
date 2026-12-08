@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { User } from "../models/user.model.js";
+import { PortalHandoff } from "../models/portal-handoff.model.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { isSupportedImageType, saveUserProfileImage } from "../config/imageStorage.js";
 import { sendPasswordResetOtpEmail } from "../config/email.js";
@@ -119,6 +120,71 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });
+    }
+};
+
+export const createPortalHandoff = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    if (!req.user) {
+        res.status(401).json({ message: "Not authorized" });
+        return;
+    }
+
+    const role = req.body?.role;
+    if ((role !== "owner" && role !== "admin") || req.user.role !== role) {
+        res.status(403).json({ message: "You cannot access that portal." });
+        return;
+    }
+
+    try {
+        const code = randomBytes(32).toString("hex");
+        await PortalHandoff.create({
+            tokenHash: createHash("sha256").update(code).digest("hex"),
+            userId: req.user._id,
+            role,
+            expiresAt: new Date(Date.now() + 60 * 1000),
+        });
+        res.status(201).json({ code });
+    } catch (error) {
+        console.error("Failed to create portal handoff:", error);
+        res.status(500).json({ message: "Unable to open the requested portal." });
+    }
+};
+
+export const exchangePortalHandoff = async (
+    req: Request,
+    res: Response,
+): Promise<void> => {
+    const code = req.body?.code;
+    if (typeof code !== "string" || !/^[a-f0-9]{64}$/.test(code)) {
+        res.status(400).json({ message: "Invalid or expired portal handoff." });
+        return;
+    }
+
+    try {
+        const handoff = await PortalHandoff.findOneAndDelete({
+            tokenHash: createHash("sha256").update(code).digest("hex"),
+            expiresAt: { $gt: new Date() },
+        });
+        if (!handoff) {
+            res.status(401).json({ message: "Invalid or expired portal handoff." });
+            return;
+        }
+
+        const user = await User.findById(handoff.userId).select("-password");
+        if (!user || user.role !== handoff.role) {
+            res.status(401).json({ message: "Portal access is no longer available." });
+            return;
+        }
+
+        const token = generateToken(user._id.toString());
+        setAuthCookie(res, token);
+        res.json({ token, role: user.role });
+    } catch (error) {
+        console.error("Failed to exchange portal handoff:", error);
+        res.status(500).json({ message: "Unable to verify portal access." });
     }
 };
 

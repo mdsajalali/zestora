@@ -348,6 +348,8 @@ export class AuthModal {
         this.authenticated.emit();
         if (response.data.role === 'owner' || response.data.role === 'admin') {
           this.redirectToPortal(response.data.role);
+        } else {
+          sessionStorage.removeItem('returnUrl');
         }
       })
       .catch((error) => {
@@ -433,6 +435,22 @@ export class AuthModal {
       this.signInError.set(message);
       this.signUpError.set(message);
       return;
+    }
+
+    const returnUrl = sessionStorage.getItem('returnUrl');
+    sessionStorage.removeItem('returnUrl');
+    if (returnUrl) {
+      try {
+        const target = new URL(returnUrl);
+        if (target.origin === new URL(destination).origin) {
+          window.location.assign(
+            `${target.origin}${target.pathname}${target.search}${target.hash}`,
+          );
+          return;
+        }
+      } catch {
+        console.warn('Ignoring an invalid portal return URL.');
+      }
     }
 
     window.location.assign(destination);

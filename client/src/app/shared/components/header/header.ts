@@ -47,6 +47,7 @@ export class Header {
       .pipe(takeUntilDestroyed())
       .subscribe(params => {
         if (params.get('auth') === 'signin') {
+          this.storeReturnUrl(params.get('returnUrl'));
           this.openAuthModal('signin');
         }
       });
@@ -107,9 +108,43 @@ export class Header {
     this.authenticated.emit();
     this.closeAuthModal();
     const returnUrl = sessionStorage.getItem('returnUrl');
-    if (returnUrl) {
+    if (!returnUrl) return;
+
+    let target: URL;
+    try {
+      target = new URL(returnUrl);
+    } catch {
       sessionStorage.removeItem('returnUrl');
-      this.router.navigateByUrl(returnUrl);
+      return;
+    }
+
+    if (target.origin !== window.location.origin) return;
+
+    sessionStorage.removeItem('returnUrl');
+    void this.router.navigateByUrl(`${target.pathname}${target.search}${target.hash}`);
+  }
+
+  private storeReturnUrl(returnUrl: string | null): void {
+    if (!returnUrl) {
+      sessionStorage.removeItem('returnUrl');
+      return;
+    }
+
+    let target: URL;
+    try {
+      target = new URL(returnUrl);
+    } catch {
+      sessionStorage.removeItem('returnUrl');
+      return;
+    }
+
+    const allowedOrigins = Object.values(environment.portalOrigins)
+      .filter(Boolean)
+      .map(origin => new URL(origin).origin);
+    if (allowedOrigins.includes(target.origin)) {
+      sessionStorage.setItem('returnUrl', target.href);
+    } else {
+      sessionStorage.removeItem('returnUrl');
     }
   }
 

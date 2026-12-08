@@ -89,10 +89,17 @@ export interface AdminOwner {
   role: "owner" | "user";
 }
 
-type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines';
+type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'profile';
 
 const isAdminSection = (value: string | null): value is AdminSection =>
-  value === 'approvals' || value === 'restaurants' || value === 'analytics' || value === 'cuisines';
+  value === 'approvals' || value === 'restaurants' || value === 'analytics' || value === 'cuisines' || value === 'profile';
+
+interface AdminProfile {
+  name: string;
+  email: string;
+  phone?: string;
+  profileImage?: string;
+}
 
 @Component({
   selector: 'app-admin',
@@ -122,6 +129,14 @@ export class Admin implements OnInit {
   readonly LogOut = LogOut;
 
   activeTab = signal<AdminSection>('approvals');
+  adminProfile = signal<AdminProfile | null>(null);
+  profilePhone = signal('');
+  profileImagePreview = signal('');
+  profileError = signal('');
+  profileMessage = signal('');
+  profileLoading = signal(true);
+  profileSaving = signal(false);
+  private selectedProfileImage: File | null = null;
   loading = signal<boolean>(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
@@ -183,6 +198,75 @@ export class Admin implements OnInit {
         }
       });
     this.fetchAdminData();
+    this.fetchAdminProfile();
+  }
+
+  profileInitial(): string {
+    return this.adminProfile()?.name?.trim().charAt(0).toUpperCase() || 'A';
+  }
+
+  private fetchAdminProfile(): void {
+    this.apiService.GET<AdminProfile>('/auth/me')
+      .then(response => {
+        this.adminProfile.set(response.data);
+        this.profilePhone.set(response.data.phone ?? '');
+      })
+      .catch(error => {
+        console.error('Error fetching admin profile:', error);
+        this.profileError.set(error?.response?.data?.message || 'Unable to load your profile.');
+      })
+      .finally(() => this.profileLoading.set(false));
+  }
+
+  onProfileImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      this.profileError.set('Choose a JPG, PNG, WEBP, or GIF image.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.profileError.set('Profile images must be 5 MB or smaller.');
+      input.value = '';
+      return;
+    }
+
+    this.profileError.set('');
+    this.profileMessage.set('');
+    this.selectedProfileImage = file;
+    const reader = new FileReader();
+    reader.onload = () => this.profileImagePreview.set(String(reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  saveProfile(): void {
+    if (this.profileSaving() || !this.adminProfile()) return;
+
+    const formData = new FormData();
+    formData.append('phone', this.profilePhone());
+    if (this.selectedProfileImage) {
+      formData.append('profileImage', this.selectedProfileImage);
+    }
+
+    this.profileSaving.set(true);
+    this.profileError.set('');
+    this.profileMessage.set('');
+    this.apiService.PUT<AdminProfile>('/auth/me', formData)
+      .then(response => {
+        this.adminProfile.set(response.data);
+        this.profilePhone.set(response.data.phone ?? '');
+        this.profileImagePreview.set('');
+        this.selectedProfileImage = null;
+        this.profileMessage.set('Profile updated successfully.');
+      })
+      .catch(error => {
+        console.error('Error updating admin profile:', error);
+        this.profileError.set(error?.response?.data?.message || 'Unable to update your profile.');
+      })
+      .finally(() => this.profileSaving.set(false));
   }
 
   private fetchAdminData(): void {

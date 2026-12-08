@@ -34,6 +34,12 @@ interface GalleryItem {
   existingUrl?: string;
 }
 
+interface OwnerAccount {
+  name: string;
+  email: string;
+  profileImage?: string;
+}
+
 @Component({
   selector: 'app-owner',
   standalone: true,
@@ -53,6 +59,7 @@ export class Owner implements OnInit {
 
   activeTab = signal<'bookings' | 'profile' | 'reviews'>('bookings');
   loading = signal<boolean>(true);
+  ownerAccount = signal<OwnerAccount | null>(null);
   ownerRestaurant = signal<any>(null);
   selectedImage: File | null = null;
   removeCoverImage = signal<boolean>(false);
@@ -105,7 +112,22 @@ export class Owner implements OnInit {
     if (currentSection === 'bookings' || currentSection === 'reviews' || currentSection === 'profile') {
       this.activeTab.set(currentSection);
     }
+    this.fetchOwnerAccount();
     this.fetchOwnerData();
+  }
+
+  private fetchOwnerAccount(): void {
+    this.apiService.GET<OwnerAccount>('/auth/me')
+      .then(response => this.ownerAccount.set(response.data))
+      .catch(error => console.error('Error fetching owner account:', error));
+  }
+
+  profileInitial(): string {
+    return this.ownerAccount()?.name?.trim().charAt(0).toUpperCase() || 'O';
+  }
+
+  goToProfile(): void {
+    this.switchTab('profile');
   }
 
   private fetchOwnerData(): void {
@@ -121,7 +143,7 @@ export class Owner implements OnInit {
           this.switchTab('profile');
           return;
         }
-        if (restaurant.status !== 'approved') {
+        if (restaurant.status !== 'approved' && restaurant.status !== 'pending') {
           this.switchTab('profile');
         }
 

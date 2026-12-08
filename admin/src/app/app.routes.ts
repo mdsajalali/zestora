@@ -1,7 +1,7 @@
 import { Routes, UrlMatcher } from '@angular/router';
 import { portalRoleGuard } from './shared/guards/portal-role-guard';
 
-const adminSections = new Set(['approvals', 'analytics', 'cuisines', 'restaurants']);
+const adminSections = new Set(['approvals', 'analytics', 'cuisines', 'restaurants', 'profile']);
 const adminSectionMatcher: UrlMatcher = (segments) => {
   if (segments.length !== 1 || !adminSections.has(segments[0].path)) {
     return null;

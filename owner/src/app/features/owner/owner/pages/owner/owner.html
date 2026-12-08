@@ -1,5 +1,9 @@
-<div class="bg-surface text-on-surface py-10 2xl:px-0 px-4">
-  <div class="max-w-7xl mx-auto space-y-10">
+<div class="min-h-screen bg-surface text-on-surface">
+  <div
+    class="px-4 2xl:px-0 py-10"
+    [class.lg:ml-72]="ownerRestaurant()?.status === 'approved'"
+  >
+    <div class="max-w-7xl mx-auto space-y-10">
     <div
       class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-6"
     >
@@ -10,6 +14,24 @@
           profile.
         </p>
       </div>
+      <button
+        type="button"
+        (click)="goToProfile()"
+        class="inline-flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3 py-2.5 text-left hover:bg-surface-container-low transition-soft cursor-pointer"
+        aria-label="Open owner profile"
+      >
+        <span class="w-9 h-9 rounded-full overflow-hidden bg-primary text-on-primary font-semibold flex items-center justify-center">
+          @if (ownerAccount()?.profileImage) {
+            <img [src]="ownerAccount()?.profileImage" alt="" class="w-full h-full object-cover" />
+          } @else {
+            {{ profileInitial() }}
+          }
+        </span>
+        <span class="hidden sm:block">
+          <span class="block text-xs font-semibold text-primary">{{ ownerAccount()?.name || 'Owner Profile' }}</span>
+          <span class="block text-[10px] text-on-primary-container">Profile details</span>
+        </span>
+      </button>
     </div>
 
     @if (loading()) {
@@ -56,13 +78,13 @@
         </div>
       } @else if (activeTab() === 'profile' || !ownerRestaurant()) {
         <div
-          class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-pulse"
+          class="flex flex-col lg:flex-row gap-8 items-start animate-pulse"
           role="status"
           aria-label="Loading restaurant profile form"
         >
           @if (ownerRestaurant()?.status === 'approved') {
             <aside
-              class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6"
+              class="lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:h-screen lg:w-72 bg-surface-container-lowest border border-outline-variant/30 lg:border-r lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none p-6 shadow-sm space-y-6"
               aria-hidden="true"
             >
               <div class="flex items-center gap-4 pb-6 border-b border-outline-variant/20">
@@ -81,9 +103,7 @@
           }
 
           <main
-            [class.lg:col-span-9]="ownerRestaurant()?.status === 'approved'"
-            [class.lg:col-span-12]="!ownerRestaurant()"
-            class="space-y-6"
+            class="min-w-0 flex-1 space-y-6"
             aria-hidden="true"
           >
             <div
@@ -208,12 +228,12 @@
         </div>
       } @else {
         <div
-          class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-pulse"
+          class="flex flex-col lg:flex-row gap-8 items-start animate-pulse"
           role="status"
           aria-label="Loading owner dashboard"
         >
           <aside
-            class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6"
+            class="lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:h-screen lg:w-72 bg-surface-container-lowest border border-outline-variant/30 lg:border-r lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none p-6 shadow-sm space-y-6"
             aria-hidden="true"
           >
             <div class="flex items-center gap-4 pb-6 border-b border-outline-variant/20">
@@ -230,7 +250,7 @@
             </div>
           </aside>
 
-          <main class="lg:col-span-9 space-y-6" aria-hidden="true">
+          <main class="min-w-0 flex-1 space-y-6" aria-hidden="true">
             <div class="flex items-center justify-between gap-4 pb-2">
               <div class="h-8 w-56 max-w-full rounded bg-neutral-200"></div>
               <div class="h-4 w-28 rounded bg-neutral-200"></div>
@@ -259,7 +279,7 @@
           </main>
         </div>
       }
-    } @else if (ownerRestaurant()?.status === 'pending') {
+    } @else if (ownerRestaurant()?.status === 'pending' && !isActiveTab('profile')) {
       <div class="min-h-[70vh] flex items-center justify-center px-4">
         <div
           class="w-full max-w-150 bg-white rounded-md border border-neutral-200/70 shadow-[0_2px_18px_rgba(0,0,0,0.03)] px-6 py-10 sm:px-12 sm:py-12 text-center"
@@ -316,10 +336,10 @@
         </div>
       </div>
     } @else {
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="flex flex-col lg:flex-row gap-8 items-start">
         @if (ownerRestaurant()?.status === 'approved') {
           <aside
-            class="lg:col-span-3 lg:sticky lg:top-20 self-start bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-6"
+            class="w-full lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:h-screen lg:w-72 flex flex-col self-start bg-surface-container-lowest border border-outline-variant/30 lg:border-r lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none p-6 shadow-sm overflow-y-auto"
           >
             <div class="flex items-center gap-4 pb-6 border-b border-outline-variant/20">
               <div
@@ -347,7 +367,7 @@
               </div>
             </div>
 
-            <nav class="space-y-2">
+            <nav class="mt-6 space-y-2">
               <button
                 type="button"
                 (click)="switchTab('bookings')"
@@ -390,7 +410,7 @@
             <button
               type="button"
               (click)="onSignOut()"
-              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 transition-soft cursor-pointer text-left"
+              class="mt-auto w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 transition-soft cursor-pointer text-left"
             >
               <lucide-icon [img]="LogOut" class="w-4 h-4"></lucide-icon>
               <span>Sign Out</span>
@@ -398,14 +418,11 @@
           </aside>
         }
 
-        <main
-          [class.lg:col-span-9]="ownerRestaurant()?.status === 'approved'"
-          [class.lg:col-span-12]="!ownerRestaurant()"
-          class="space-y-6"
-        >
+        <main class="min-w-0 flex-1 space-y-6">
           <router-outlet></router-outlet>
         </main>
       </div>
     }
+    </div>
   </div>
 </div>

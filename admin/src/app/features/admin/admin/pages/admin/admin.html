@@ -1,5 +1,6 @@
-<div class="min-h-screen bg-surface text-on-surface py-10 px-6 sm:px-8 lg:px-12">
-  <div class="max-w-7xl mx-auto space-y-10">
+<div class="min-h-screen bg-surface text-on-surface">
+  <div class="px-6 sm:px-8 lg:px-12 py-10 lg:ml-72">
+    <div class="max-w-7xl mx-auto space-y-10">
     
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-6">
       <div class="flex items-start gap-3">
@@ -14,14 +15,36 @@
             Approve new restaurant partners, audit active slots listings, and review platform booking metrics.
           </p>
         </div>
+        <button
+          type="button"
+          (click)="switchTab('profile')"
+          class="inline-flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3 py-2.5 text-left hover:bg-surface-container-low transition-soft cursor-pointer"
+          aria-label="Open admin profile"
+        >
+          <span class="w-9 h-9 rounded-full overflow-hidden bg-primary text-on-primary font-semibold flex items-center justify-center">
+            @if (adminProfile()?.profileImage) {
+              <img [src]="adminProfile()?.profileImage" alt="" class="w-full h-full object-cover" />
+            } @else {
+              {{ profileInitial() }}
+            }
+          </span>
+          <span class="hidden sm:block">
+            <span class="block text-xs font-semibold text-primary">{{ adminProfile()?.name || 'Admin Profile' }}</span>
+            <span class="block text-[10px] text-on-primary-container">Account settings</span>
+          </span>
+        </button>
       </div>
 
     </div>
 
     <div class="flex flex-col lg:flex-row items-start gap-6">
       
-      <aside class="w-full lg:w-72 min-h-72 lg:min-h-[65vh] flex flex-col bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-2 shadow-sm space-y-1.5 shrink-0">
-        
+      <aside class="w-full lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:h-screen lg:w-72 min-h-72 flex flex-col bg-surface-container-lowest border border-outline-variant/30 lg:border-r lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none p-3 sm:p-4 shadow-sm shrink-0 overflow-y-auto">
+        <div class="hidden lg:block px-4 py-5 mb-2 border-b border-outline-variant/20">
+          <p class="font-display text-xl text-primary">Zestora</p>
+          <p class="mt-1 text-[10px] uppercase tracking-widest text-on-primary-container">Admin Console</p>
+        </div>
+        <nav class="space-y-1.5">
         <button 
           type="button"
           (click)="switchTab('approvals')"
@@ -74,6 +97,19 @@
           <span>Restaurants ({{ adminRestaurants().length }})</span>
         </button>
 
+        <button
+          type="button"
+          (click)="switchTab('profile')"
+          [class.bg-primary]="activeTab() === 'profile'"
+          [class.text-on-primary]="activeTab() === 'profile'"
+          [class.hover:bg-surface-container-low]="activeTab() !== 'profile'"
+          [class.text-primary]="activeTab() !== 'profile'"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+        >
+          <lucide-icon [img]="Users" class="w-4 h-4"></lucide-icon>
+          <span>Profile</span>
+        </button>
+        </nav>
         <button
           type="button"
           (click)="onSignOut()"
@@ -409,6 +445,72 @@
       </section>
     }
 
+    @if (activeTab() === 'profile') {
+      <section class="w-full max-w-3xl space-y-6 animate-fadeIn">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">Admin Profile</h2>
+          <p class="mt-1 text-xs text-on-primary-container">Update your account contact details and profile image.</p>
+        </div>
+
+        @if (profileError()) {
+          <p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container">{{ profileError() }}</p>
+        }
+        @if (profileMessage()) {
+          <p role="status" class="rounded-lg bg-success-container px-4 py-3 text-xs text-success">{{ profileMessage() }}</p>
+        }
+
+        @if (profileLoading()) {
+          <div class="h-56 animate-pulse rounded-2xl border border-outline-variant/30 bg-surface-container-lowest" role="status" aria-label="Loading profile"></div>
+        } @else if (adminProfile()) {
+          <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+              <div class="w-20 h-20 rounded-full overflow-hidden bg-primary text-on-primary font-display text-2xl flex items-center justify-center">
+                @if (profileImagePreview() || adminProfile()?.profileImage) {
+                  <img [src]="profileImagePreview() || adminProfile()?.profileImage" alt="Profile preview" class="w-full h-full object-cover" />
+                } @else {
+                  {{ profileInitial() }}
+                }
+              </div>
+              <label class="inline-flex w-fit cursor-pointer items-center rounded-lg border border-outline-variant/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low">
+                Change photo
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" (change)="onProfileImageSelected($event)" />
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <label class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container">
+                Name
+                <input [value]="adminProfile()?.name" readonly class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface" />
+              </label>
+              <label class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container">
+                Email
+                <input [value]="adminProfile()?.email" readonly class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface" />
+              </label>
+              <label class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container sm:col-span-2">
+                Phone
+                <input
+                  type="tel"
+                  [ngModel]="profilePhone()"
+                  (ngModelChange)="profilePhone.set($event)"
+                  name="adminProfilePhone"
+                  class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm normal-case text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              (click)="saveProfile()"
+              [disabled]="profileSaving()"
+              class="rounded-lg bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
+            >
+              {{ profileSaving() ? 'Saving...' : 'Save Profile' }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+
       </main>
     </div>
 
@@ -609,5 +711,6 @@
       }
     }
 
+    </div>
   </div>
 </div>

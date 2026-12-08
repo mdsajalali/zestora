@@ -1,6 +1,8 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   LucideAngularModule,
   ShieldCheck,
@@ -87,6 +89,11 @@ export interface AdminOwner {
   role: "owner" | "user";
 }
 
+type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines';
+
+const isAdminSection = (value: string | null): value is AdminSection =>
+  value === 'approvals' || value === 'restaurants' || value === 'analytics' || value === 'cuisines';
+
 @Component({
   selector: 'app-admin',
   standalone: true,
@@ -96,6 +103,9 @@ export interface AdminOwner {
 })
 export class Admin implements OnInit {
   private readonly apiService = inject(ApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly ShieldCheck = ShieldCheck;
   readonly CheckCircle2 = CheckCircle2;
@@ -111,7 +121,7 @@ export class Admin implements OnInit {
   readonly Eye = Eye;
   readonly LogOut = LogOut;
 
-  activeTab = signal<'approvals' | 'restaurants' | 'analytics' | 'cuisines'>('approvals');
+  activeTab = signal<AdminSection>('approvals');
   loading = signal<boolean>(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
@@ -158,11 +168,20 @@ export class Admin implements OnInit {
 
   pendingCount = computed(() => this.pendingRequests().length);
 
-  switchTab(tab: 'approvals' | 'restaurants' | 'analytics' | 'cuisines'): void {
+  switchTab(tab: AdminSection): void {
     this.activeTab.set(tab);
+    void this.router.navigate(['/', tab]);
   }
 
   ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const section = params.get('section');
+        if (isAdminSection(section)) {
+          this.activeTab.set(section);
+        }
+      });
     this.fetchAdminData();
   }
 

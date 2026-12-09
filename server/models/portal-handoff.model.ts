@@ -5,6 +5,7 @@ export interface IPortalHandoff {
     userId: Types.ObjectId;
     role: "owner" | "admin";
     expiresAt: Date;
+    tokenIssuedAt?: number;
 }
 
 const PortalHandoffSchema = new Schema<IPortalHandoff>({
@@ -27,6 +28,9 @@ const PortalHandoffSchema = new Schema<IPortalHandoff>({
         type: Date,
         required: true,
         expires: 0,
+    },
+    tokenIssuedAt: {
+        type: Number,
     },
 });
 

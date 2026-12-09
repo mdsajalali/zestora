@@ -115,13 +115,14 @@ ADMIN_CLIENT_URL=https://zestora-admin.vercel.app
 
 Leave `AUTH_COOKIE_DOMAIN` unset when using the default `vercel.app` hostnames.
 The portals have separate browser storage. In production, the client therefore
-creates a short-lived, single-use handoff code for owner/admin redirects; the
-destination exchanges it with the API and stores its own access token. The code
-travels in the URL fragment, not in the HTTP request, and the destination guard
-temporarily stores it in local storage while exchanging it. It removes the code
-after the exchange succeeds or fails; later route changes use the stored access
-token instead. Locally, all portals use `localhost`, so the API session cookie
-works across their different ports and the role-based redirect does not need a
+creates a short-lived handoff code for owner/admin redirects; the destination
+exchanges it with the API and stores its own access token. The code travels in
+the URL fragment, not in the HTTP request. Exchanges are idempotent until the
+code expires, so a reload or overlapping navigation during sign-in can safely
+retry and receive the same token. The destination removes the code from the URL
+and local storage after exchange; later route changes use the stored access
+token. Locally, all portals use `localhost`, so the API session cookie works
+across their different ports and the role-based redirect does not need a
 handoff code.
 
 Each frontend directory has its own `vercel.json`. Configure each Vercel

@@ -9,8 +9,9 @@ import { isSupportedImageType, saveUserProfileImage } from "../config/imageStora
 import { sendPasswordResetOtpEmail } from "../config/email.js";
 
 // Helper to generate JWT token
-const generateToken = (id: string) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET as string, { expiresIn: "30d" });
+const generateToken = (id: string, issuedAt?: number) => {
+    const payload = issuedAt === undefined ? { id } : { id, iat: issuedAt };
+    return jwt.sign(payload, process.env.JWT_SECRET as string, { expiresIn: "30d" });
 };
 
 const authCookieOptions = () => ({
@@ -164,7 +165,7 @@ export const exchangePortalHandoff = async (
     }
 
     try {
-        const handoff = await PortalHandoff.findOneAndDelete({
+        const handoff = await PortalHandoff.findOne({
             tokenHash: createHash("sha256").update(code).digest("hex"),
             expiresAt: { $gt: new Date() },
         });
@@ -179,7 +180,35 @@ export const exchangePortalHandoff = async (
             return;
         }
 
-        const token = generateToken(user._id.toString());
+        let tokenIssuedAt = handoff.tokenIssuedAt;
+        if (tokenIssuedAt === undefined) {
+            const issuedAt = Math.floor(Date.now() / 1000);
+            const claimedHandoff = await PortalHandoff.findOneAndUpdate(
+                {
+                    _id: handoff._id,
+                    tokenIssuedAt: { $exists: false },
+                    expiresAt: { $gt: new Date() },
+                },
+                { $set: { tokenIssuedAt: issuedAt } },
+                { new: true },
+            );
+            if (claimedHandoff) {
+                tokenIssuedAt = claimedHandoff.tokenIssuedAt;
+            } else {
+                const refreshedHandoff = await PortalHandoff.findOne({
+                    _id: handoff._id,
+                    expiresAt: { $gt: new Date() },
+                });
+                tokenIssuedAt = refreshedHandoff?.tokenIssuedAt;
+            }
+        }
+
+        if (tokenIssuedAt === undefined) {
+            res.status(401).json({ message: "Invalid or expired portal handoff." });
+            return;
+        }
+
+        const token = generateToken(user._id.toString(), tokenIssuedAt);
         setAuthCookie(res, token);
         res.json({ token, role: user.role });
     } catch (error) {

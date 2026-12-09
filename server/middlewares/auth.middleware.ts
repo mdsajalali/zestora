@@ -46,7 +46,18 @@ export const protect = async (
         req.user = user;
         next();
     } catch (error) {
-        console.error(error);
+        if (error instanceof jwt.TokenExpiredError) {
+            res.status(401).json({ message: "Session expired. Please sign in again." });
+            return;
+        }
+
+        if (error instanceof jwt.JsonWebTokenError) {
+            console.warn("Rejected invalid access token:", error.message);
+            res.status(401).json({ message: "Invalid session. Please sign in again." });
+            return;
+        }
+
+        console.error("Failed to verify access token:", error);
         res.status(401).json({ message: "Not authorized, token failed" });
     }
 };

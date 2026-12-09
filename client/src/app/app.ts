@@ -70,9 +70,13 @@ export class App implements OnInit {
         }
       })
       .catch((error) => {
-        console.error('Failed to fetch user profile:', error);
+        if (error?.response?.status === 401) {
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('userRole');
+        } else {
+          console.error('Failed to fetch user profile:', error);
+        }
         this.userData.set(null);
-        localStorage.removeItem('userRole');
       })
       .finally(() => this.isProfileLoading.set(false));
   }

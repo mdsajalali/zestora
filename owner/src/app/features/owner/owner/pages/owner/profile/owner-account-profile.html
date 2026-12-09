@@ -1,4 +1,4 @@
-<section class="w-full max-w-3xl space-y-6 animate-fadeIn">
+<section class="w-full space-y-6 animate-fadeIn">
   <div>
     <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">Owner Profile</h2>
     <p class="mt-1 text-xs text-on-primary-container">
@@ -7,18 +7,12 @@
   </div>
 
   @if (error()) {
-    <p
-      role="alert"
-      class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container"
-    >
+    <p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container">
       {{ error() }}
     </p>
   }
   @if (message()) {
-    <p
-      role="status"
-      class="rounded-lg bg-success-container px-4 py-3 text-xs text-success"
-    >
+    <p role="status" class="rounded-lg bg-success-container px-4 py-3 text-xs text-success">
       {{ message() }}
     </p>
   }
@@ -96,13 +90,15 @@
         </label>
       </div>
 
-      <button
-        type="submit"
-        [disabled]="saving()"
-        class="rounded-lg bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
-      >
-        {{ saving() ? 'Saving...' : 'Save Profile' }}
-      </button>
+      <div class="flex justify-end">
+        <button
+          type="submit"
+          [disabled]="saving()"
+          class="rounded-lg inline-flex items-center justify-center bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
+        >
+          {{ saving() ? 'Saving...' : 'Save Profile' }}
+        </button>
+      </div>
     </form>
   }
 </section>

@@ -545,7 +545,7 @@
           }
 
           @if (activeTab() === 'profile') {
-            <section class="w-full max-w-3xl space-y-6 animate-fadeIn">
+            <section class="w-full space-y-6 animate-fadeIn">
               <div>
                 <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
                   Admin Profile
@@ -644,14 +644,16 @@
                     </label>
                   </div>
 
-                  <button
-                    type="button"
-                    (click)="saveProfile()"
-                    [disabled]="profileSaving()"
-                    class="rounded-lg bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
-                  >
-                    {{ profileSaving() ? 'Saving...' : 'Save Profile' }}
-                  </button>
+                  <div class="flex justify-end">
+                    <button
+                      type="button"
+                      (click)="saveProfile()"
+                      [disabled]="profileSaving()"
+                      class="rounded-lg bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
+                    >
+                      {{ profileSaving() ? 'Saving...' : 'Save Profile' }}
+                    </button>
+                  </div>
                 </div>
               }
             </section>

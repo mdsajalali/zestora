@@ -114,6 +114,8 @@ export class Admin implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly clientPortalUrl = environment.portalOrigins.client;
+
   readonly ShieldCheck = ShieldCheck;
   readonly CheckCircle2 = CheckCircle2;
   readonly BarChart3 = BarChart3;

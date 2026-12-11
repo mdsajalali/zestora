@@ -54,6 +54,8 @@ export class Owner implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  readonly clientPortalUrl = environment.portalOrigins.client;
+
   readonly Calendar = Calendar;
   readonly Settings = Settings;
   readonly Star = Star;

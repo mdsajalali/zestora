@@ -341,7 +341,10 @@
             <aside
               class="w-full lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:h-screen lg:w-72 flex flex-col self-start bg-surface-container-lowest border border-outline-variant/30 lg:border-r lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none p-6 shadow-sm overflow-y-auto"
             >
-              <div class="flex items-center gap-4 pb-6 border-b border-outline-variant/20">
+              <a
+                [href]="clientPortalUrl"
+                class="flex items-center gap-4 pb-6 border-b border-outline-variant/20"
+              >
                 <div
                   class="w-12 h-12 rounded-full bg-surface-container-low text-primary font-display text-lg font-bold flex items-center justify-center shrink-0 border border-outline-variant/30 overflow-hidden"
                 >
@@ -359,13 +362,8 @@
                   <h2 class="font-display text-lg font-medium text-primary">
                     {{ restaurantInfo().name }}
                   </h2>
-                  <span
-                    class="bg-green-100 text-green-800 text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-sm inline-block"
-                  >
-                    {{ restaurantInfo().status }}
-                  </span>
                 </div>
-              </div>
+              </a>
 
               <nav class="mt-6 space-y-2">
                 <button

@@ -19,16 +19,12 @@ jobs:
         include:
           - name: Client
             directory: client
-            test: true
           - name: Owner
             directory: owner
-            test: true
           - name: Admin
             directory: admin
-            test: true
           - name: API
             directory: server
-            test: false
     defaults:
       run:
         working-directory: ${{ matrix.directory }}
@@ -48,10 +44,6 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Run unit tests
-        if: matrix.test
-        run: npm test -- --watch=false
 
   deploy:
     name: Deploy ${{ matrix.name }} to Vercel

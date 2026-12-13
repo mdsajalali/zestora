@@ -132,10 +132,10 @@ frontend project to use its matching directory as the project root.
 
 The workflow in `.github/workflows/ci-cd.yml` runs for pull requests targeting
 `master` and for pushes to any branch. It installs dependencies from each
-directory's lockfile, builds all four applications, and runs the Angular unit
-tests for the client, owner, and admin portals. A push to `master` deploys all
-four Vercel projects only after every check passes. Pull requests run checks
-only; they do not deploy.
+directory's lockfile and runs `npm run build` for all four applications. A push
+to `master` deploys all four Vercel projects only after every build passes.
+Pull requests run build checks only; they do not deploy. Unit tests are not
+currently part of this workflow.
 
 To enable deployment:
 

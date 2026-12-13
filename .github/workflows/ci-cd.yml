@@ -68,9 +68,6 @@ jobs:
           - name: API
             directory: server
             project_id_secret: VERCEL_PROJECT_ID_SERVER
-    defaults:
-      run:
-        working-directory: ${{ matrix.directory }}
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

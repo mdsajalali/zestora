@@ -142,7 +142,8 @@ To enable deployment:
 1. In Vercel, keep four separate projects and set each project's root directory
    to its matching repository folder: `client`, `owner`, `admin`, or `server`.
    The frontend projects use their folder's `vercel.json`; the API project uses
-   `server/vercel.json`.
+   `server/vercel.json`. The deployment workflow links each project from the
+   repository root so Vercel resolves that configured subdirectory only once.
 2. In GitHub, open **Settings → Secrets and variables → Actions → New repository
    secret** and add:
    - `VERCEL_TOKEN`: a Vercel access token.

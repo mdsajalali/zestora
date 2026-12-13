@@ -1,0 +1,98 @@
+name: CI and Vercel deployment
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Check ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Client
+            directory: client
+            test: true
+          - name: Owner
+            directory: owner
+            test: true
+          - name: Admin
+            directory: admin
+            test: true
+          - name: API
+            directory: server
+            test: false
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.directory }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run unit tests
+        if: matrix.test
+        run: npm test -- --watch=false
+
+  deploy:
+    name: Deploy ${{ matrix.name }} to Vercel
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Client
+            directory: client
+            project_id_secret: VERCEL_PROJECT_ID_CLIENT
+          - name: Owner
+            directory: owner
+            project_id_secret: VERCEL_PROJECT_ID_OWNER
+          - name: Admin
+            directory: admin
+            project_id_secret: VERCEL_PROJECT_ID_ADMIN
+          - name: API
+            directory: server
+            project_id_secret: VERCEL_PROJECT_ID_SERVER
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[matrix.project_id_secret] }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Link Vercel project
+        run: |
+          node -e "require('fs').mkdirSync('.vercel', { recursive: true }); require('fs').writeFileSync('.vercel/project.json', JSON.stringify({ orgId: process.env.VERCEL_ORG_ID, projectId: process.env.VERCEL_PROJECT_ID }))"
+
+      - name: Deploy to production
+        run: npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"

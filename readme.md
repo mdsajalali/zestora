@@ -128,6 +128,40 @@ handoff code.
 Each frontend directory has its own `vercel.json`. Configure each Vercel
 frontend project to use its matching directory as the project root.
 
+## CI/CD with GitHub Actions and Vercel
+
+The workflow in `.github/workflows/ci-cd.yml` runs for pull requests targeting
+`master` and for pushes to any branch. It installs dependencies from each
+directory's lockfile and runs `npm run build` for all four applications. A push
+to `master` deploys all four Vercel projects only after every build passes.
+Pull requests run build checks only; they do not deploy. Unit tests are not
+currently part of this workflow.
+
+To enable deployment:
+
+1. In Vercel, keep four separate projects and set each project's root directory
+   to its matching repository folder: `client`, `owner`, `admin`, or `server`.
+   The frontend projects use their folder's `vercel.json`; the API project uses
+   `server/vercel.json`.
+2. In GitHub, open **Settings → Secrets and variables → Actions → New repository
+   secret** and add:
+   - `VERCEL_TOKEN`: a Vercel access token.
+   - `VERCEL_ORG_ID`: the Vercel team/account ID for these projects.
+   - `VERCEL_PROJECT_ID_CLIENT`, `VERCEL_PROJECT_ID_OWNER`,
+     `VERCEL_PROJECT_ID_ADMIN`, and `VERCEL_PROJECT_ID_SERVER`: the matching
+     project IDs. Find these in each Vercel project's **Settings → General**,
+     or in `.vercel/project.json` after running `vercel link` in that project
+     directory. Do not commit `.vercel` credentials or tokens.
+3. Ensure the Vercel projects' production branch is `master`. Because Vercel's
+   Git integration may also deploy commits automatically, disable its automatic
+   Git deployments for these projects if GitHub Actions should be the sole
+   production deploy path.
+
+Vercel still needs its own environment variables configured for the API
+project (for example database, authentication, and email settings). The
+workflow only triggers deployments; it does not transfer `.env` files or
+secrets from GitHub to Vercel.
+
 ## API route groups
 
 | Route prefix | Purpose |

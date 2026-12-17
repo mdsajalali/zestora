@@ -1,4 +1,3 @@
-
 import {
   Component,
   inject,
@@ -92,6 +91,13 @@ export class AuthModal {
   passwordResetOtpForm: FormGroup;
   newPasswordForm: FormGroup;
 
+  // Demo accounts for login
+  readonly demoAccounts = [
+    { label: 'Demo User', email: 'user@gmail.com' },
+    { label: 'Demo Owner', email: 'owner@gmail.com' },
+    { label: 'Demo Admin', email: 'admin@gmail.com' },
+  ];
+
   constructor(private fb: FormBuilder) {
     this.signInForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -119,6 +125,11 @@ export class AuthModal {
       },
       { validators: passwordConfirmationValidator },
     );
+  }
+
+  fillDemoLogin(email: string): void {
+    this.signInError.set('');
+    this.signInForm.setValue({ email, password: email });
   }
 
   // Update active tab when modal opens or tab is clicked

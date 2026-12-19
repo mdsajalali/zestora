@@ -19,12 +19,12 @@ listings and reservations. Admins review and approve restaurants before they go 
 
 ## 🔗 Live Demo
 
-| App | Who it's for | Link |
-|---|---|---|
-| **Client** | Diners (customers) | https://zestora-web.vercel.app |
-| **Owner** | Restaurant owners | https://zestora-owner.vercel.app |
-| **Admin** | Platform administrators | https://zestora-admin.vercel.app |
-| **API** | Backend REST API | https://zestora-api.vercel.app |
+| App        | Who it's for            | Link                                  |
+| ---------- | ----------------------- | ------------------------------------- |
+| **Client** | Diners (customers)      | https://zestora-web.vercel.app        |
+| **Owner**  | Restaurant owners       | https://zestora-owner.vercel.app      |
+| **Admin**  | Platform administrators | https://zestora-admin.vercel.app      |
+| **API**    | Backend REST API        | https://zestora-api.vercel.app/api/v1 |
 
 ---
 
@@ -54,6 +54,7 @@ price, reviews and free tables. Zestora puts all of this in **one place**:
 ## ✨ Features
 
 ### 👤 Diner (Client app)
+
 - Browse restaurants and filter by **cuisine, location, price range and rating**
 - Sort by rating, price or availability
 - View restaurant details, photo gallery, chef, opening hours and reviews
@@ -64,12 +65,14 @@ price, reviews and free tables. Zestora puts all of this in **one place**:
 - Sign up, sign in, and **reset your password with an email code**
 
 ### 🧑‍🍳 Restaurant Owner (Owner app)
+
 - Register a restaurant (sent to the admin for approval)
 - Edit details, cover photo, gallery (up to 8 images), time slots and seat count
 - View incoming reservations and mark them **completed** or **cancelled**
 - Read guest reviews
 
 ### 🛡️ Admin (Admin app)
+
 - **Approve or reject** new restaurant applications
 - Create, edit and delete any restaurant, and assign owners
 - View platform stats: users, owners, restaurants, bookings, latest reservations
@@ -101,15 +104,15 @@ flowchart LR
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-|---|---|
-| **Frontend** | Angular 21 (standalone components, signals), TypeScript, Tailwind CSS 4, Axios, Lucide icons, Keen Slider |
-| **Backend** | Node.js, Express 5, TypeScript (run with `tsx`) |
-| **Database** | MongoDB with Mongoose |
-| **Auth & Security** | JWT, HTTP-only cookies, bcrypt, role-based middleware, express-rate-limit, CORS allowlist |
-| **File Uploads** | Multer (in-memory) + Cloudinary |
-| **Email** | Nodemailer + Gmail App Password |
-| **CI/CD & Hosting** | GitHub Actions + Vercel (4 projects) |
+| Layer               | Technology                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Frontend**        | Angular 21 (standalone components, signals), TypeScript, Tailwind CSS 4, Axios, Lucide icons, Keen Slider |
+| **Backend**         | Node.js, Express 5, TypeScript (run with `tsx`)                                                           |
+| **Database**        | MongoDB with Mongoose                                                                                     |
+| **Auth & Security** | JWT, HTTP-only cookies, bcrypt, role-based middleware, express-rate-limit, CORS allowlist                 |
+| **File Uploads**    | Multer (in-memory) + Cloudinary                                                                           |
+| **Email**           | Nodemailer + Gmail App Password                                                                           |
+| **CI/CD & Hosting** | GitHub Actions + Vercel (4 projects)                                                                      |
 
 ---
 
@@ -133,11 +136,11 @@ zestora/
 
 ## 🔐 Roles & Access
 
-| Role | App | Can do |
-|---|---|---|
-| `user` | Client | Discover restaurants, book tables, review, manage profile |
-| `owner` | Owner | Manage own restaurant, bookings and reviews |
-| `admin` | Admin | Approve restaurants, manage everything, view stats |
+| Role    | App    | Can do                                                    |
+| ------- | ------ | --------------------------------------------------------- |
+| `user`  | Client | Discover restaurants, book tables, review, manage profile |
+| `owner` | Owner  | Manage own restaurant, bookings and reviews               |
+| `admin` | Admin  | Approve restaurants, manage everything, view stats        |
 
 Access is checked in **two places**: route guards in each Angular app and role
 middleware on the API. The API check is the one that actually protects the data.
@@ -156,6 +159,7 @@ When an owner or admin signs in on the client app:
 
 The exchange is safe to retry: a page reload during sign-in gets the same session
 instead of an error. Locally, all apps run on `localhost`, so the session cookie works across ports and no code is needed.
+
 </details>
 
 <details>
@@ -175,18 +179,21 @@ instead of an error. Locally, all apps run on `localhost`, so the session cookie
 ## 🚀 Run Locally
 
 ### Prerequisites
+
 - **Node.js 22+** and npm
 - A **MongoDB** database (local or MongoDB Atlas)
 - A **Cloudinary** account (for image uploads)
 - A **Gmail App Password** (only needed for password reset emails)
 
 ### 1. Clone the repository
+
 ```bash
 git clone https://github.com/mdsajalali/zestora.git
 cd zestora
 ```
 
 ### 2. Configure the API
+
 Create `server/.env`:
 
 ```env
@@ -208,12 +215,12 @@ GMAIL_APP_PASSWORD=your_gmail_app_password
 
 ### 3. Install and start each app (one terminal each)
 
-| App | Commands | URL |
-|---|---|---|
-| API | `cd server && npm install && npm run dev` | http://localhost:5000 |
-| Client | `cd client && npm install && npm start` | http://localhost:4200 |
-| Owner | `cd owner && npm install && npm start` | http://localhost:4201 |
-| Admin | `cd admin && npm install && npm start` | http://localhost:4202 |
+| App    | Commands                                  | URL                   |
+| ------ | ----------------------------------------- | --------------------- |
+| API    | `cd server && npm install && npm run dev` | http://localhost:5000 |
+| Client | `cd client && npm install && npm start`   | http://localhost:4200 |
+| Owner  | `cd owner && npm install && npm start`    | http://localhost:4201 |
+| Admin  | `cd admin && npm install && npm start`    | http://localhost:4202 |
 
 The frontends use `http://localhost:5000/api` in development.
 
@@ -221,13 +228,13 @@ The frontends use `http://localhost:5000/api` in development.
 
 ## 📡 API Overview
 
-| Route | Purpose |
-|---|---|
-| `/api/auth/*` | Register, login, logout, profile, password reset, portal handoff |
+| Route                | Purpose                                                             |
+| -------------------- | ------------------------------------------------------------------- |
+| `/api/auth/*`        | Register, login, logout, profile, password reset, portal handoff    |
 | `/api/restaurants/*` | Search, filters, featured, cuisines, details, availability, reviews |
-| `/api/bookings/*` | Create, list and cancel your bookings |
-| `/api/owner/*` | Owner's restaurant, bookings and reviews |
-| `/api/admin/*` | Approvals, restaurant management, owners, stats |
+| `/api/bookings/*`    | Create, list and cancel your bookings                               |
+| `/api/owner/*`       | Owner's restaurant, bookings and reviews                            |
+| `/api/admin/*`       | Approvals, restaurant management, owners, stats                     |
 
 ---
 

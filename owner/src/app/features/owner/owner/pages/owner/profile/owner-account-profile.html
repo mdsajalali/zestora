@@ -7,22 +7,44 @@
   </div>
 
   @if (error()) {
-    <p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container">
+    <p role="alert" class="rounded-xl bg-error-container px-4 py-3 text-xs text-on-error-container">
       {{ error() }}
     </p>
   }
   @if (message()) {
-    <p role="status" class="rounded-lg bg-success-container px-4 py-3 text-xs text-success">
+    <p role="status" class="rounded-xl bg-success-container px-4 py-3 text-xs text-success">
       {{ message() }}
     </p>
   }
 
   @if (loading()) {
     <div
-      class="h-56 animate-pulse rounded-2xl border border-outline-variant/30 bg-surface-container-lowest"
+      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6 animate-pulse"
       role="status"
       aria-label="Loading profile"
-    ></div>
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+        <div class="w-20 h-20 rounded-full bg-surface-container-high shrink-0"></div>
+        <div class="h-10 w-32 rounded-lg bg-surface-container-high"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="space-y-2">
+          <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+          <div class="h-11 w-full rounded-lg bg-surface-container-high"></div>
+        </div>
+        <div class="space-y-2">
+          <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+          <div class="h-11 w-full rounded-lg bg-surface-container-high"></div>
+        </div>
+        <div class="space-y-2 sm:col-span-2">
+          <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+          <div class="h-11 w-full rounded-lg bg-surface-container-high"></div>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <div class="h-11 w-32 rounded-lg bg-surface-container-high"></div>
+      </div>
+    </div>
   } @else if (account()) {
     <form
       (ngSubmit)="saveProfile()"
@@ -30,7 +52,7 @@
     >
       <div class="flex flex-col sm:flex-row sm:items-center gap-5">
         <div
-          class="w-20 h-20 rounded-full overflow-hidden border border-outline-variant flex items-center justify-center"
+          class="w-20 h-20 rounded-full overflow-hidden border border-outline-variant bg-surface-container-low text-xl font-semibold text-primary flex items-center justify-center shrink-0"
         >
           @if (imagePreview() || account()?.profileImage) {
             <img
@@ -43,7 +65,7 @@
           }
         </div>
         <label
-          class="inline-flex w-fit cursor-pointer items-center rounded-lg border border-outline-variant/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low"
+          class="inline-flex w-fit cursor-pointer items-center rounded-lg border border-outline-variant/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low transition-colors"
         >
           Change photo
           <input
@@ -63,7 +85,7 @@
           <input
             [value]="account()?.name"
             readonly
-            class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface"
+            class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
           />
         </label>
         <label
@@ -73,7 +95,7 @@
           <input
             [value]="account()?.email"
             readonly
-            class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface"
+            class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
           />
         </label>
         <label
@@ -94,7 +116,7 @@
         <button
           type="submit"
           [disabled]="saving()"
-          class="rounded-lg inline-flex items-center justify-center bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
+          class="w-full sm:w-auto rounded-lg inline-flex items-center justify-center bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary transition-soft disabled:opacity-60 cursor-pointer"
         >
           {{ saving() ? 'Saving...' : 'Save Profile' }}
         </button>

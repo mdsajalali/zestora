@@ -1,16 +1,92 @@
 <router-outlet />
 @if (isNavigating()) {
   <div
-    class="fixed inset-0 z-100 flex min-h-screen items-center justify-center bg-surface/95 px-6"
+    class="fixed inset-0 z-100 min-h-screen bg-surface text-on-surface overflow-hidden"
     role="status"
     aria-live="polite"
+    aria-label="Loading your owner dashboard"
   >
-    <div class="flex flex-col items-center text-center">
-      <span
-        class="mb-6 h-10 w-10 animate-spin rounded-full border-4 border-outline-variant border-t-secondary"
-      ></span>
-      <p class="font-display text-xl font-semibold text-on-surface">Loading your owner dashboard</p>
-      <p class="font-body mt-2 text-sm text-on-surface/70">Verifying your access. Please wait.</p>
+    <!-- Desktop Sidebar Skeleton (hidden on mobile) -->
+    <aside
+      class="hidden lg:flex fixed inset-y-0 left-0 z-40 h-screen w-72 flex-col bg-surface-container-lowest border-r border-outline-variant/30 animate-pulse"
+      aria-hidden="true"
+    >
+      <div class="flex items-center gap-3.5 px-5 py-5 border-b border-outline-variant/20">
+        <div class="w-11 h-11 rounded-full bg-surface-container-high shrink-0"></div>
+        <div class="space-y-2 flex-1 min-w-0">
+          <div class="h-4 w-32 rounded bg-surface-container-high"></div>
+          <div class="h-3 w-20 rounded bg-surface-container-low"></div>
+        </div>
+      </div>
+
+      <div class="flex-1 px-3 py-5 space-y-2">
+        <div class="px-3 pb-2">
+          <div class="h-2.5 w-20 rounded bg-surface-container-low"></div>
+        </div>
+        <div class="h-11 w-full rounded-xl bg-surface-container-high"></div>
+        <div class="h-11 w-full rounded-xl bg-surface-container-low"></div>
+        <div class="h-11 w-full rounded-xl bg-surface-container-low"></div>
+        <div class="pt-4 px-3 pb-2">
+          <div class="h-2.5 w-16 rounded bg-surface-container-low"></div>
+        </div>
+        <div class="h-11 w-full rounded-xl bg-surface-container-low"></div>
+      </div>
+
+      <div class="p-3 border-t border-outline-variant/20">
+        <div class="h-11 w-full rounded-xl bg-surface-container-low"></div>
+      </div>
+    </aside>
+
+    <!-- Main Area Skeleton -->
+    <div class="min-h-screen flex flex-col lg:pl-72 animate-pulse" aria-hidden="true">
+      <!-- Sticky Header Skeleton -->
+      <header class="bg-surface/90 border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="lg:hidden w-10 h-10 rounded-xl bg-surface-container-high shrink-0"></div>
+            <div class="hidden sm:block w-10 h-10 rounded-xl bg-surface-container-high shrink-0"></div>
+            <div class="space-y-2">
+              <div class="h-6 w-36 rounded bg-surface-container-high"></div>
+              <div class="hidden sm:block h-3 w-64 rounded bg-surface-container-low"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 rounded-full border border-outline-variant/30 bg-surface-container-lowest p-1 sm:pr-3.5">
+            <div class="w-8 h-8 rounded-full bg-surface-container-high"></div>
+            <div class="hidden sm:block h-3.5 w-16 rounded bg-surface-container-high"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Skeleton -->
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="max-w-7xl mx-auto space-y-6">
+          <div class="flex items-center justify-between gap-4 pb-1">
+            <div class="h-7 w-48 rounded bg-surface-container-high"></div>
+            <div class="h-4 w-32 rounded bg-surface-container-low"></div>
+          </div>
+          <div class="space-y-4">
+            @for (item of [1, 2, 3]; track item) {
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6"
+              >
+                <div class="space-y-3 flex-1 min-w-0">
+                  <div class="h-6 w-32 rounded bg-surface-container-high"></div>
+                  <div class="flex flex-wrap items-center gap-4">
+                    <div class="h-4 w-20 rounded bg-surface-container-low"></div>
+                    <div class="h-4 w-16 rounded bg-surface-container-low"></div>
+                    <div class="h-4 w-24 rounded bg-surface-container-low"></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <div class="h-6 w-20 rounded bg-surface-container-high"></div>
+                  <div class="h-9 w-24 rounded-lg bg-surface-container-high"></div>
+                  <div class="h-9 w-20 rounded-lg bg-surface-container-low"></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </main>
     </div>
   </div>
 }

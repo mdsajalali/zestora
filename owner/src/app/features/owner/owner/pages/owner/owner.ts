@@ -1,14 +1,26 @@
-import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  signal,
+  computed,
+  inject,
+  OnInit,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   LucideAngularModule,
   Calendar,
   Settings,
   Star,
   LogOut,
-  User
+  User,
+  Menu,
+  X,
+  Store,
 } from 'lucide-angular';
-import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { ApiService } from '../../../../../shared/services/api-service';
 import { environment } from '../../../../../../environments/environment';
 
@@ -42,6 +54,8 @@ export interface OwnerAccount {
   profileImage?: string;
 }
 
+type OwnerTab = 'bookings' | 'profile' | 'restaurant-profile' | 'reviews';
+
 @Component({
   selector: 'app-owner',
   standalone: true,
@@ -53,6 +67,7 @@ export class Owner implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly clientPortalUrl = environment.portalOrigins.client;
 
@@ -61,8 +76,12 @@ export class Owner implements OnInit {
   readonly Star = Star;
   readonly LogOut = LogOut;
   readonly User = User;
+  readonly Menu = Menu;
+  readonly X = X;
+  readonly Store = Store;
 
-  activeTab = signal<'bookings' | 'profile' | 'restaurant-profile' | 'reviews'>('bookings');
+  activeTab = signal<OwnerTab>('bookings');
+  mobileSidebarOpen = signal(false);
   loading = signal<boolean>(true);
   ownerAccount = signal<OwnerAccount | null>(null);
   ownerRestaurant = signal<any>(null);
@@ -105,33 +124,66 @@ export class Owner implements OnInit {
   timeSlots = signal<string[]>([
     '12:00', '13:00', '14:00', '17:00', '17:30',
     '18:00', '18:30', '19:00', '19:30', '20:00',
-    '20:30', '21:00', '21:30'
+    '20:30', '21:00', '21:30',
   ]);
 
   selectedSlots = signal<string[]>([]);
 
   reservations = signal<Reservation[]>([]);
 
-  bookingsCount = computed(() => this.reservations().filter(r => r.status === 'CONFIRMED').length);
+  bookingsCount = computed(() =>
+    this.reservations().filter((r) => r.status === 'CONFIRMED').length,
+  );
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.mobileSidebarOpen()) {
+      this.mobileSidebarOpen.set(false);
+    }
+  }
+
+  toggleMobileSidebar(): void {
+    this.mobileSidebarOpen.update((open) => !open);
+  }
+
+  closeMobileSidebar(): void {
+    this.mobileSidebarOpen.set(false);
+  }
 
   ngOnInit(): void {
-    const currentSection = this.router.url.split(/[?#]/, 1)[0].split('/').pop();
+    this.syncActiveTabFromUrl(this.router.url);
+
+    this.router.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.syncActiveTabFromUrl(event.urlAfterRedirects);
+          this.mobileSidebarOpen.set(false);
+        }
+      });
+
+    if (this.activeTab() !== 'profile') {
+      this.fetchOwnerAccount();
+    }
+    this.fetchOwnerData();
+  }
+
+  private syncActiveTabFromUrl(url: string): void {
+    const currentSection = url.split(/[?#]/, 1)[0].split('/').pop();
     if (
-      currentSection === 'bookings' ||
-      currentSection === 'reviews' ||
-      currentSection === 'profile' ||
-      currentSection === 'restaurant-profile'
+      currentSection === 'bookings'
+      || currentSection === 'reviews'
+      || currentSection === 'profile'
+      || currentSection === 'restaurant-profile'
     ) {
       this.activeTab.set(currentSection);
     }
-    if (this.activeTab() !== 'profile') this.fetchOwnerAccount();
-    this.fetchOwnerData();
   }
 
   private fetchOwnerAccount(): void {
     this.apiService.GET<OwnerAccount>('/auth/me')
-      .then(response => this.ownerAccount.set(response.data))
-      .catch(error => console.error('Error fetching owner account:', error));
+      .then((response) => this.ownerAccount.set(response.data))
+      .catch((error) => console.error('Error fetching owner account:', error));
   }
 
   profileInitial(): string {
@@ -148,17 +200,19 @@ export class Owner implements OnInit {
     this.bookingsError.set('');
     this.loadingBookings.set(false);
     this.apiService.GET<any>('/owner/restaurant')
-      .then(response => {
+      .then((response) => {
         const restaurant = response.data;
         this.ownerRestaurant.set(restaurant);
         if (!restaurant) {
+          this.bookingsLoaded.set(false);
+          this.reviewsLoaded.set(false);
           if (this.activeTab() !== 'profile') this.switchTab('restaurant-profile');
           return;
         }
         if (
-          restaurant.status !== 'approved' &&
-          restaurant.status !== 'pending' &&
-          this.activeTab() !== 'profile'
+          restaurant.status !== 'approved'
+          && restaurant.status !== 'pending'
+          && this.activeTab() !== 'profile'
         ) {
           this.switchTab('restaurant-profile');
         }
@@ -182,17 +236,26 @@ export class Owner implements OnInit {
         const existingGallery = Array.isArray(restaurant.galleryImages)
           ? restaurant.galleryImages
           : [];
-        this.galleryItems.set(existingGallery.map((url: string) => ({
-          preview: url,
-          existingUrl: url,
-        })));
+        this.galleryItems.set(
+          existingGallery.map((url: string) => ({
+            preview: url,
+            existingUrl: url,
+          })),
+        );
         this.galleryPreviews.set(existingGallery);
         this.selectedGalleryImages = [];
         this.removedGalleryUrls.set([]);
         this.setOpeningHours(restaurant.openingHours);
 
+        if (restaurant.status === 'approved') {
+          this.fetchOwnerBookings();
+          this.fetchOwnerReviews();
+        } else {
+          this.bookingsLoaded.set(false);
+          this.reviewsLoaded.set(false);
+        }
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('Error fetching owner restaurant:', error);
         this.saveError.set(error?.response?.data?.message || 'Failed to load owner data');
         this.loadingBookings.set(false);
@@ -202,28 +265,30 @@ export class Owner implements OnInit {
 
   fetchOwnerBookings(): void {
     if (this.ownerRestaurant()?.status !== 'approved') return;
+    if (this.loadingBookings()) return;
 
     this.loadingBookings.set(true);
     this.bookingsError.set('');
-    this.reservations.set([]);
     this.apiService.GET<any[]>('/owner/bookings')
-      .then(response => {
+      .then((response) => {
         const list = Array.isArray(response.data) ? response.data : [];
-        this.reservations.set(list.map((booking: any) => ({
-          id: booking._id,
-          refCode: booking._id,
-          partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-          time: booking.time,
-          date: this.formatDate(booking.date),
-          status: booking.status === 'cancelled'
-            ? 'CANCELLED'
-            : booking.status === 'completed'
-              ? 'COMPLETED'
-              : 'CONFIRMED',
-        })));
+        this.reservations.set(
+          list.map((booking: any) => ({
+            id: booking._id,
+            refCode: booking._id,
+            partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+            time: booking.time,
+            date: this.formatDate(booking.date),
+            status: booking.status === 'cancelled'
+              ? 'CANCELLED'
+              : booking.status === 'completed'
+                ? 'COMPLETED'
+                : 'CONFIRMED',
+          })),
+        );
         this.bookingsLoaded.set(true);
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('Error fetching owner bookings:', error);
         this.bookingsError.set(
           error?.response?.data?.message || 'Could not load reservations. Please try again.',
@@ -234,21 +299,24 @@ export class Owner implements OnInit {
 
   fetchOwnerReviews(): void {
     if (this.ownerRestaurant()?.status !== 'approved') return;
+    if (this.loadingReviews()) return;
 
     this.loadingReviews.set(true);
     this.apiService.GET<any[]>('/owner/reviews')
-      .then(response => {
+      .then((response) => {
         const list = Array.isArray(response.data) ? response.data : [];
-        this.reviews.set(list.map(review => ({
-          id: review._id,
-          reviewerName: review.user?.name ?? 'Guest',
-          rating: Number(review.rating),
-          comment: review.comment,
-          date: this.formatDate(review.createdAt),
-        })));
+        this.reviews.set(
+          list.map((review) => ({
+            id: review._id,
+            reviewerName: review.user?.name ?? 'Guest',
+            rating: Number(review.rating),
+            comment: review.comment,
+            date: this.formatDate(review.createdAt),
+          })),
+        );
         this.reviewsLoaded.set(true);
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('Error fetching owner reviews:', error);
         this.saveError.set(error?.response?.data?.message || 'Failed to load reviews');
       })
@@ -261,7 +329,9 @@ export class Owner implements OnInit {
   }
 
   private setOpeningHours(value: string): void {
-    const match = String(value ?? '').match(/(\d{1,2}:\d{2})\s*(AM|PM)?\s*[-–]\s*(\d{1,2}:\d{2})\s*(AM|PM)?/i);
+    const match = String(value ?? '').match(
+      /(\d{1,2}:\d{2})\s*(AM|PM)?\s*[-–]\s*(\d{1,2}:\d{2})\s*(AM|PM)?/i,
+    );
     if (!match) return;
     const to24Hour = (time: string, period?: string): string => {
       let [hours, minutes] = time.split(':').map(Number);
@@ -276,8 +346,9 @@ export class Owner implements OnInit {
     this.openingEnd.set(to24Hour(match[3], match[4]));
   }
 
-  switchTab(tab: 'bookings' | 'profile' | 'restaurant-profile' | 'reviews'): void {
+  switchTab(tab: OwnerTab): void {
     this.activeTab.set(tab);
+    this.mobileSidebarOpen.set(false);
     void this.router.navigate([tab], { relativeTo: this.route });
   }
 
@@ -294,14 +365,14 @@ export class Owner implements OnInit {
     }
   }
 
-  isActiveTab(tab: 'bookings' | 'profile' | 'restaurant-profile' | 'reviews'): boolean {
+  isActiveTab(tab: OwnerTab): boolean {
     return this.router.url.split(/[?#]/, 1)[0].endsWith(`/${tab}`);
   }
 
   toggleSlot(slot: string): void {
     const current = this.selectedSlots();
     if (current.includes(slot)) {
-      this.selectedSlots.set(current.filter(s => s !== slot));
+      this.selectedSlots.set(current.filter((s) => s !== slot));
     } else {
       this.selectedSlots.set([...current, slot]);
     }
@@ -310,7 +381,7 @@ export class Owner implements OnInit {
   getTags(): string[] {
     return this.restaurantInfo().tags
       .split(',')
-      .map(tag => tag.trim())
+      .map((tag) => tag.trim())
       .filter((tag, index, tags) => !!tag && tags.indexOf(tag) === index);
   }
 
@@ -318,8 +389,8 @@ export class Owner implements OnInit {
     const tag = this.tagInput().trim();
     if (!tag) return;
     const tags = this.getTags();
-    if (!tags.some(existing => existing.toLowerCase() === tag.toLowerCase())) {
-      this.restaurantInfo.update(info => ({
+    if (!tags.some((existing) => existing.toLowerCase() === tag.toLowerCase())) {
+      this.restaurantInfo.update((info) => ({
         ...info,
         tags: [...tags, tag].join(', '),
       }));
@@ -328,9 +399,9 @@ export class Owner implements OnInit {
   }
 
   removeTag(tagToRemove: string): void {
-    this.restaurantInfo.update(info => ({
+    this.restaurantInfo.update((info) => ({
       ...info,
-      tags: this.getTags().filter(tag => tag !== tagToRemove).join(', '),
+      tags: this.getTags().filter((tag) => tag !== tagToRemove).join(', '),
     }));
   }
 
@@ -344,26 +415,25 @@ export class Owner implements OnInit {
     if (!this.timeSlots().includes(slot)) {
       this.timeSlots.set([...this.timeSlots(), slot].sort());
     }
-    this.selectedSlots.set([...this.selectedSlots(), slot].sort());
-    this.selectedSlots.set([...new Set(this.selectedSlots())]);
+    this.selectedSlots.set([...new Set([...this.selectedSlots(), slot])].sort());
     this.customSlotInput.set('');
     this.saveError.set('');
   }
 
   removeCustomSlot(slot: string): void {
-    this.timeSlots.set(this.timeSlots().filter(item => item !== slot));
-    this.selectedSlots.set(this.selectedSlots().filter(item => item !== slot));
+    this.timeSlots.set(this.timeSlots().filter((item) => item !== slot));
+    this.selectedSlots.set(this.selectedSlots().filter((item) => item !== slot));
   }
 
   updateReservationStatus(id: string, status: 'COMPLETED' | 'CANCELLED'): void {
     const apiStatus = status.toLowerCase();
     this.apiService.PUT<any>(`/owner/bookings/${id}/status`, { status: apiStatus })
       .then(() => {
-        this.reservations.update(list =>
-          list.map(res => res.id === id ? { ...res, status } : res)
+        this.reservations.update((list) =>
+          list.map((res) => (res.id === id ? { ...res, status } : res)),
         );
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('Error updating booking status:', error);
         this.saveError.set(error?.response?.data?.message || 'Failed to update booking');
       });
@@ -413,16 +483,21 @@ export class Owner implements OnInit {
       ? this.apiService.PUT<any>('/owner/restaurant', formData)
       : this.apiService.POST<any>('/owner/restaurant', formData);
 
-    request.then(response => {
-      this.ownerRestaurant.set(response.data);
-      this.saveMessage.set(this.ownerRestaurant().status === 'pending'
-        ? 'Registration submitted for approval.'
-        : 'Restaurant profile updated.');
-      this.fetchOwnerData();
-    }).catch(error => {
-      console.error('Error saving owner restaurant:', error);
-      this.saveError.set(error?.response?.data?.message || 'Failed to save restaurant profile');
-    }).finally(() => this.saving.set(false));
+    request
+      .then((response) => {
+        this.ownerRestaurant.set(response.data);
+        this.saveMessage.set(
+          this.ownerRestaurant().status === 'pending'
+            ? 'Registration submitted for approval.'
+            : 'Restaurant profile updated.',
+        );
+        this.fetchOwnerData();
+      })
+      .catch((error) => {
+        console.error('Error saving owner restaurant:', error);
+        this.saveError.set(error?.response?.data?.message || 'Failed to save restaurant profile');
+      })
+      .finally(() => this.saving.set(false));
   }
 
   onImageSelected(event: Event): void {
@@ -433,7 +508,7 @@ export class Owner implements OnInit {
     this.removeCoverImage.set(false);
     const reader = new FileReader();
     reader.onload = () => {
-      this.restaurantInfo.update(info => ({
+      this.restaurantInfo.update((info) => ({
         ...info,
         coverImage: String(reader.result),
       }));
@@ -444,7 +519,7 @@ export class Owner implements OnInit {
   removeCover(): void {
     this.selectedImage = null;
     this.removeCoverImage.set(true);
-    this.restaurantInfo.update(info => ({
+    this.restaurantInfo.update((info) => ({
       ...info,
       coverImage: '',
     }));
@@ -461,11 +536,8 @@ export class Owner implements OnInit {
       reader.onload = () => {
         if (!newFiles.includes(file)) return;
         const preview = String(reader.result);
-        this.galleryItems.update(items => [
-          ...items,
-          { preview, file },
-        ]);
-        this.galleryPreviews.set(this.galleryItems().map(item => item.preview));
+        this.galleryItems.update((items) => [...items, { preview, file }]);
+        this.galleryPreviews.set(this.galleryItems().map((item) => item.preview));
       };
       reader.readAsDataURL(file);
     }
@@ -475,11 +547,11 @@ export class Owner implements OnInit {
     const item = this.galleryItems()[index];
     if (!item) return;
     if (item.existingUrl) {
-      this.removedGalleryUrls.update(urls => [...urls, item.existingUrl as string]);
+      this.removedGalleryUrls.update((urls) => [...urls, item.existingUrl as string]);
     } else if (item.file) {
-      this.selectedGalleryImages = this.selectedGalleryImages.filter(file => file !== item.file);
+      this.selectedGalleryImages = this.selectedGalleryImages.filter((file) => file !== item.file);
     }
-    this.galleryItems.update(items => items.filter((_, itemIndex) => itemIndex !== index));
-    this.galleryPreviews.set(this.galleryItems().map(current => current.preview));
+    this.galleryItems.update((items) => items.filter((_, itemIndex) => itemIndex !== index));
+    this.galleryPreviews.set(this.galleryItems().map((current) => current.preview));
   }
 }

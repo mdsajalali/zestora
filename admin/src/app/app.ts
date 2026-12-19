@@ -17,6 +17,7 @@ import {
 })
 export class App {
   readonly isNavigating = signal(true);
+  private initialNavigationDone = false;
   private readonly router = inject(Router);
 
   constructor() {
@@ -24,12 +25,15 @@ export class App {
       .pipe(takeUntilDestroyed())
       .subscribe((event) => {
         if (event instanceof NavigationStart) {
-          this.isNavigating.set(true);
+          if (!this.initialNavigationDone) {
+            this.isNavigating.set(true);
+          }
         } else if (
           event instanceof NavigationEnd
           || event instanceof NavigationCancel
           || event instanceof NavigationError
         ) {
+          this.initialNavigationDone = true;
           this.isNavigating.set(false);
         }
       });

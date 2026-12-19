@@ -1,174 +1,271 @@
-# Zestora
+# 🍽️ Zestora
 
-Zestora is a restaurant discovery and reservation website. It helps diners
-find a place to eat, understand what each restaurant offers, and reserve an
-available time. Restaurant owners manage their listings and reservations, while
-administrators review partner applications and oversee the platform.
+**Find a restaurant. Pick a time. Reserve your table.**
 
-Zestora focuses on restaurant discovery and reservations. It is not a food
-delivery or online food-ordering service.
+Zestora is a full-stack **restaurant discovery and table reservation platform**.
+Diners can browse restaurants and book a table. Restaurant owners manage their
+listings and reservations. Admins review and approve restaurants before they go live.
 
-## The problem Zestora solves
+> Zestora is about **finding restaurants and booking tables**. It does **not** do food delivery or online ordering.
 
-Choosing a restaurant and arranging a visit can mean searching across different
-sources for location, cuisine, price range, reviews, and availability. Zestora
-brings that information and the reservation flow together:
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?logo=node.js&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
 
-- Diners can browse and filter restaurant listings, review details and ratings,
-  and check available reservation slots.
-- Restaurants can present their details, photos, cuisine, price range, and
-  availability in one listing.
-- Owners can manage their restaurant information and view bookings and reviews.
-- Administrators can review restaurant applications and manage published
-  listings.
+---
 
-## How it works
+## 🔗 Live Demo
 
-1. A diner creates an account or signs in, then browses restaurants by details
-   such as cuisine, location, and price range.
-2. The diner opens a restaurant listing, checks its information and available
-   times, and makes a table reservation.
-3. The diner can return to the customer portal to manage their bookings and
-   profile.
-4. A restaurant owner registers or updates a restaurant listing and manages its
-   details and availability. New or changed listings may require administrator
-   approval before they are published.
-5. Administrators review restaurant applications, approve or reject listings,
-   manage restaurants, and view platform statistics.
-
-## User portals
-
-| Role | Portal | Main capabilities |
+| App | Who it's for | Link |
 |---|---|---|
-| Diner (`user`) | Client | Discover restaurants, view details and ratings, reserve tables, manage bookings and profile |
-| Restaurant owner (`owner`) | Owner | Manage restaurant listing, images and availability; review bookings and guest feedback |
-| Administrator (`admin`) | Admin | Review partner applications, manage restaurants and cuisines, view analytics |
+| **Client** | Diners (customers) | https://zestora-web.vercel.app |
+| **Owner** | Restaurant owners | https://zestora-owner.vercel.app |
+| **Admin** | Platform administrators | https://zestora-admin.vercel.app |
+| **API** | Backend REST API | https://zestora-api.vercel.app |
 
-Access to owner and admin features is role-protected in both the Angular
-applications and the API. Owner applications may require administrator approval
-before the restaurant can accept bookings.
+---
 
-## Project structure
+## 📌 At a Glance (for recruiters)
+
+- **What it is:** A real-world style booking platform with **3 user roles** and **4 deployed apps**.
+- **My role:** Designed and built the whole project, frontend to backend to deployment.
+- **Frontend:** 3 separate Angular 21 apps (standalone components, signals, lazy-loaded routes, Tailwind CSS).
+- **Backend:** REST API with Node.js, Express 5, TypeScript and MongoDB.
+- **Security:** JWT auth with HTTP-only cookies, role-based access, rate limiting, hashed one-time codes for password reset.
+- **Cloud services:** Cloudinary for image uploads, Gmail SMTP for emails.
+- **DevOps:** GitHub Actions builds all 4 apps and deploys to Vercel automatically.
+
+---
+
+## 🧩 The Problem It Solves
+
+Picking a restaurant usually means checking several websites for location, menu style,
+price, reviews and free tables. Zestora puts all of this in **one place**:
+
+- **Diners** search, compare, and book in a few clicks.
+- **Restaurants** get one listing with photos, cuisine, price range and time slots.
+- **Admins** keep quality high by approving restaurants before they are published.
+
+---
+
+## ✨ Features
+
+### 👤 Diner (Client app)
+- Browse restaurants and filter by **cuisine, location, price range and rating**
+- Sort by rating, price or availability
+- View restaurant details, photo gallery, chef, opening hours and reviews
+- See **live seat availability** for each time slot
+- **Book a table**, then view or cancel bookings
+- Write and edit reviews (1–5 stars)
+- Edit profile and upload a profile photo
+- Sign up, sign in, and **reset your password with an email code**
+
+### 🧑‍🍳 Restaurant Owner (Owner app)
+- Register a restaurant (sent to the admin for approval)
+- Edit details, cover photo, gallery (up to 8 images), time slots and seat count
+- View incoming reservations and mark them **completed** or **cancelled**
+- Read guest reviews
+
+### 🛡️ Admin (Admin app)
+- **Approve or reject** new restaurant applications
+- Create, edit and delete any restaurant, and assign owners
+- View platform stats: users, owners, restaurants, bookings, latest reservations
+- See how many restaurants each cuisine has
+
+---
+
+## 🔄 How It Works
+
+```mermaid
+flowchart LR
+    D["Diner"] -->|"search and book"| C["Client App"]
+    O["Owner"] -->|"manage listing"| OW["Owner App"]
+    A["Admin"] -->|"approve and manage"| AD["Admin App"]
+    C --> API["Express REST API"]
+    OW --> API
+    AD --> API
+    API --> DB[("MongoDB")]
+    API --> IMG["Cloudinary (images)"]
+    API --> MAIL["Gmail (reset codes)"]
+```
+
+1. A **diner** signs up, searches restaurants and books an available time slot.
+2. An **owner** submits a restaurant. It stays **pending** until approved.
+3. An **admin** approves it, and the restaurant becomes visible and bookable.
+4. The owner sees new bookings and guest reviews in their dashboard.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | Angular 21 (standalone components, signals), TypeScript, Tailwind CSS 4, Axios, Lucide icons, Keen Slider |
+| **Backend** | Node.js, Express 5, TypeScript (run with `tsx`) |
+| **Database** | MongoDB with Mongoose |
+| **Auth & Security** | JWT, HTTP-only cookies, bcrypt, role-based middleware, express-rate-limit, CORS allowlist |
+| **File Uploads** | Multer (in-memory) + Cloudinary |
+| **Email** | Nodemailer + Gmail App Password |
+| **CI/CD & Hosting** | GitHub Actions + Vercel (4 projects) |
+
+---
+
+## 🏗️ Project Structure
 
 ```text
 zestora/
-├── client/   # Angular customer discovery and reservation portal
-├── owner/    # Angular restaurant-owner portal
-├── admin/    # Angular administrator portal
-└── server/   # Express REST API and MongoDB models
+├── client/    # Angular app for diners: discover, book, review
+├── owner/     # Angular app for restaurant owners
+├── admin/     # Angular app for administrators
+├── server/    # Express + MongoDB REST API
+│   ├── config/        # DB, Cloudinary, email, file upload setup
+│   ├── controllers/   # Business logic (auth, restaurants, bookings, owner, admin)
+│   ├── middlewares/   # Auth and role checks
+│   ├── models/        # Mongoose schemas (User, Restaurant, Booking, Review, PortalHandoff)
+│   └── routes/        # API route definitions
+└── .github/workflows/ # CI/CD pipeline
 ```
 
-The three portals are separate Angular applications. Moving between their
-different origins performs a browser navigation; within each portal, Angular
-routes handle navigation between sections.
+---
 
-## Technology
+## 🔐 Roles & Access
 
-- **Frontend:** Angular
-- **Backend:** Node.js and Express
-- **Database:** MongoDB with Mongoose
-- **Authentication:** JWT-based authentication, HTTP-only cookies, and
-  server-side role checks
-
-## Run locally
-
-Install dependencies in each app directory, then run each application in its
-own terminal:
-
-| App | Commands | Local URL |
+| Role | App | Can do |
 |---|---|---|
-| API | `cd server`, `npm install`, `npm run dev` | `http://localhost:5000` |
-| Client | `cd client`, `npm install`, `npm start` | `http://localhost:4200` |
-| Owner | `cd owner`, `npm install`, `npm start` | `http://localhost:4201` |
-| Admin | `cd admin`, `npm install`, `npm start` | `http://localhost:4202` |
+| `user` | Client | Discover restaurants, book tables, review, manage profile |
+| `owner` | Owner | Manage own restaurant, bookings and reviews |
+| `admin` | Admin | Approve restaurants, manage everything, view stats |
 
-Configure the server's private `server/.env` with its database, JWT, and any
-other required service settings. Do not commit credentials or `.env` files.
-The development frontend environments point to
-`http://localhost:5000/api`; the API allows the three localhost portal origins.
+Access is checked in **two places**: route guards in each Angular app and role
+middleware on the API. The API check is the one that actually protects the data.
 
-Password reset email requires `GMAIL_USER` and `GMAIL_APP_PASSWORD` in the
-server environment. Use a Gmail App Password rather than the account password.
-Reset codes expire after 10 minutes.
+<details>
+<summary><b>💡 Technical highlight: signing in across separate apps</b></summary>
 
-## Production deployment
+<br/>
 
-The production portal and API URLs are:
+The three apps run on **different domains**, so they cannot share browser storage.
+When an owner or admin signs in on the client app:
 
-| App | URL |
-|---|---|
-| Client | `https://zestora-web.vercel.app` |
-| Owner | `https://zestora-owner.vercel.app` |
-| Admin | `https://zestora-admin.vercel.app` |
-| API | `https://zestora-api.vercel.app` |
+1. The client asks the API for a **one-time handoff code**. It is valid for 60 seconds, and the database stores only a hash of it.
+2. The user is redirected to the owner or admin app with the code in the **URL fragment** (`#...`), which is never sent to a server.
+3. The destination app exchanges the code with the API for its own session, then removes the code from the URL.
 
-The production Angular environments use the API at
-`https://zestora-api.vercel.app/api`. The server's CORS allowlist includes the
-three portal origins. Set these environment variables in the API deployment to
-keep its origin configuration explicit:
+The exchange is safe to retry: a page reload during sign-in gets the same session
+instead of an error. Locally, all apps run on `localhost`, so the session cookie works across ports and no code is needed.
+</details>
+
+<details>
+<summary><b>💡 Technical highlight: password reset</b></summary>
+
+<br/>
+
+- The user receives a **6-digit code** by email. It expires in 10 minutes.
+- Only an HMAC hash of the code is stored, and wrong attempts are limited to 5.
+- A valid code is exchanged for a **single-use reset token**.
+- Responses never reveal whether an email is registered.
+- The reset endpoints are rate-limited.
+</details>
+
+---
+
+## 🚀 Run Locally
+
+### Prerequisites
+- **Node.js 22+** and npm
+- A **MongoDB** database (local or MongoDB Atlas)
+- A **Cloudinary** account (for image uploads)
+- A **Gmail App Password** (only needed for password reset emails)
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/mdsajalali/zestora.git
+cd zestora
+```
+
+### 2. Configure the API
+Create `server/.env`:
 
 ```env
-CLIENT_URL=https://zestora-web.vercel.app
-OWNER_CLIENT_URL=https://zestora-owner.vercel.app
-ADMIN_CLIENT_URL=https://zestora-admin.vercel.app
+PORT=5000
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=a_long_random_secret
+
+CLIENT_URL=http://localhost:4200
+OWNER_CLIENT_URL=http://localhost:4201
+ADMIN_CLIENT_URL=http://localhost:4202
+
+CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+
+GMAIL_USER=your_email@gmail.com
+GMAIL_APP_PASSWORD=your_gmail_app_password
 ```
 
-Leave `AUTH_COOKIE_DOMAIN` unset when using the default `vercel.app` hostnames.
-The portals have separate browser storage. In production, the client therefore
-creates a short-lived handoff code for owner/admin redirects; the destination
-exchanges it with the API and stores its own access token. The code travels in
-the URL fragment, not in the HTTP request. Exchanges are idempotent until the
-code expires, so a reload or overlapping navigation during sign-in can safely
-retry and receive the same token. The destination removes the code from the URL
-and local storage after exchange; later route changes use the stored access
-token. Locally, all portals use `localhost`, so the API session cookie works
-across their different ports and the role-based redirect does not need a
-handoff code.
+> ⚠️ Never commit `.env` files or real credentials.
 
-Each frontend directory has its own `vercel.json`. Configure each Vercel
-frontend project to use its matching directory as the project root.
+### 3. Install and start each app (one terminal each)
 
-## CI/CD with GitHub Actions and Vercel
+| App | Commands | URL |
+|---|---|---|
+| API | `cd server && npm install && npm run dev` | http://localhost:5000 |
+| Client | `cd client && npm install && npm start` | http://localhost:4200 |
+| Owner | `cd owner && npm install && npm start` | http://localhost:4201 |
+| Admin | `cd admin && npm install && npm start` | http://localhost:4202 |
 
-The workflow in `.github/workflows/ci-cd.yml` runs for pull requests targeting
-`master` and for pushes to any branch. It installs dependencies from each
-directory's lockfile and runs `npm run build` for all four applications. A push
-to `master` deploys all four Vercel projects only after every build passes.
-Pull requests run build checks only; they do not deploy. Unit tests are not
-currently part of this workflow.
+The frontends use `http://localhost:5000/api` in development.
 
-To enable deployment:
+---
 
-1. In Vercel, keep four separate projects and set each project's root directory
-   to its matching repository folder: `client`, `owner`, `admin`, or `server`.
-   The frontend projects use their folder's `vercel.json`; the API project uses
-   `server/vercel.json`. The deployment workflow links each project from the
-   repository root so Vercel resolves that configured subdirectory only once.
-2. In GitHub, open **Settings → Secrets and variables → Actions → New repository
-   secret** and add:
-   - `VERCEL_TOKEN`: a Vercel access token.
-   - `VERCEL_ORG_ID`: the Vercel team/account ID for these projects.
-   - `VERCEL_PROJECT_ID_CLIENT`, `VERCEL_PROJECT_ID_OWNER`,
-     `VERCEL_PROJECT_ID_ADMIN`, and `VERCEL_PROJECT_ID_SERVER`: the matching
-     project IDs. Find these in each Vercel project's **Settings → General**,
-     or in `.vercel/project.json` after running `vercel link` in that project
-     directory. Do not commit `.vercel` credentials or tokens.
-3. Ensure the Vercel projects' production branch is `master`. Because Vercel's
-   Git integration may also deploy commits automatically, disable its automatic
-   Git deployments for these projects if GitHub Actions should be the sole
-   production deploy path.
+## 📡 API Overview
 
-Vercel still needs its own environment variables configured for the API
-project (for example database, authentication, and email settings). The
-workflow only triggers deployments; it does not transfer `.env` files or
-secrets from GitHub to Vercel.
-
-## API route groups
-
-| Route prefix | Purpose |
+| Route | Purpose |
 |---|---|
-| `/api/auth/*` | Registration, sign-in, account profile, and password recovery |
-| `/api/restaurants/*` | Restaurant discovery, details, and cuisine summaries |
-| `/api/bookings/*` | Diner reservations and booking management |
-| `/api/owner/*` | Owner restaurant, booking, and review features |
-| `/api/admin/*` | Restaurant administration, approvals, and platform statistics |
+| `/api/auth/*` | Register, login, logout, profile, password reset, portal handoff |
+| `/api/restaurants/*` | Search, filters, featured, cuisines, details, availability, reviews |
+| `/api/bookings/*` | Create, list and cancel your bookings |
+| `/api/owner/*` | Owner's restaurant, bookings and reviews |
+| `/api/admin/*` | Approvals, restaurant management, owners, stats |
+
+---
+
+## ⚙️ CI/CD & Deployment
+
+```mermaid
+flowchart LR
+    P["Push or Pull Request to master"] --> B["GitHub Actions: build all 4 apps"]
+    B -->|"all builds pass + push to master"| V["Deploy to Vercel (client, owner, admin, API)"]
+    B -->|"pull request"| S["Build check only"]
+```
+
+- The workflow lives in `.github/workflows/ci-cd.yml`.
+- Each app is a **separate Vercel project**, with its folder (`client`, `owner`, `admin` or `server`) as the root directory.
+- Required GitHub secrets:
+  - `VERCEL_TOKEN`
+  - `VERCEL_ORG_ID`
+  - `VERCEL_PROJECT_ID_CLIENT`
+  - `VERCEL_PROJECT_ID_OWNER`
+  - `VERCEL_PROJECT_ID_ADMIN`
+  - `VERCEL_PROJECT_ID_SERVER`
+- The API's environment variables (database, JWT, Cloudinary, email) are set in Vercel, not GitHub.
+- For production, set `CLIENT_URL`, `OWNER_CLIENT_URL` and `ADMIN_CLIENT_URL` to the live URLs above. Leave `AUTH_COOKIE_DOMAIN` unset on default `vercel.app` domains.
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] Automated tests (API integration tests + Angular unit tests) in CI
+- [ ] Pagination for restaurants, bookings and reviews
+- [ ] Email confirmation for new bookings
+- [ ] Shared library for code common to the owner and admin apps
+- [ ] Only verified diners (with a completed booking) can leave reviews
+
+---
+
+## 👨‍💻 Author
+
+**Md Sajal Ali** · [GitHub](https://github.com/mdsajalali)
+
+If you like this project, please ⭐ the repository!

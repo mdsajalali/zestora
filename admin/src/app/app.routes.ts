@@ -18,14 +18,14 @@ export const routes: Routes = [
   {
     path: '',
     canMatch: [portalHandoffGuard],
+    canActivate: [portalRoleGuard],
+    data: { role: 'admin' },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'approvals' },
       {
         matcher: adminSectionMatcher,
         loadComponent: () =>
           import('./features/admin/admin/pages/admin/admin').then((module) => module.Admin),
-        canActivate: [portalRoleGuard],
-        data: { role: 'admin' },
       },
     ],
   },

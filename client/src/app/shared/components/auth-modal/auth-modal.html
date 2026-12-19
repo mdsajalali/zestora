@@ -228,6 +228,27 @@
                 LOGIN
               }
             </button>
+
+            <!-- DEMO LOGIN -->
+            <div class="space-y-2 pt-2">
+              <p
+                class="text-[10px] text-center font-semibold tracking-wider uppercase text-on-primary-container"
+              >
+                Demo Login
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                @for (account of demoAccounts; track account.email) {
+                  <button
+                    type="button"
+                    (click)="fillDemoLogin(account.email)"
+                    [disabled]="isSigningIn()"
+                    class="border border-outline-variant/30 bg-surface-container-low text-primary hover:border-secondary py-2 rounded-lg text-[11px] font-semibold disabled:opacity-60 cursor-pointer"
+                  >
+                    {{ account.label }}
+                  </button>
+                }
+              </div>
+            </div>
           </form>
         }
 

@@ -1,466 +1,453 @@
 <div class="min-h-screen bg-surface text-on-surface">
-  <div class="p-4 lg:ml-72">
-    <div>
-      <div
-        class="flex flex-row items-center justify-between gap-4 border-b border-outline-variant/20 pb-6"
+  <!-- Mobile Sidebar Backdrop -->
+  <div
+    (click)="closeMobileSidebar()"
+    [class.opacity-100]="mobileSidebarOpen()"
+    [class.pointer-events-auto]="mobileSidebarOpen()"
+    [class.opacity-0]="!mobileSidebarOpen()"
+    [class.pointer-events-none]="!mobileSidebarOpen()"
+    class="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out lg:hidden"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Responsive Sidebar -->
+  <aside
+    [class.translate-x-0]="mobileSidebarOpen()"
+    [class.-translate-x-full]="!mobileSidebarOpen()"
+    class="fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col bg-surface-container-lowest border-r border-outline-variant/30 shadow-2xl lg:shadow-none transition-transform duration-300 ease-out lg:translate-x-0"
+    aria-label="Admin navigation"
+  >
+    <!-- Brand / Logo Header -->
+    <div
+      class="flex items-center justify-between gap-2 px-5 py-4 border-b border-outline-variant/20 shrink-0"
+    >
+      <a
+        [href]="clientPortalUrl"
+        class="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
+        aria-label="Go to Zestora Home"
       >
-        <!-- Left: icon + title/description -->
-        <div class="flex items-start gap-3 min-w-0">
-          <div
-            class="p-2.5 rounded-xl bg-surface-container-low text-primary border border-outline-variant/30 mt-1 sm:mt-0 shrink-0"
+        <div class="h-12 w-44 overflow-hidden">
+          <img
+            src="/zestora-admin.webp"
+            alt="Zestora Admin"
+            class="h-full w-full object-cover object-center mix-blend-multiply"
+          />
+        </div>
+      </a>
+
+      <button
+        type="button"
+        (click)="closeMobileSidebar()"
+        class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer"
+        aria-label="Close navigation menu"
+      >
+        <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
+      <p
+        class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container/80"
+      >
+        Management
+      </p>
+
+      <button
+        type="button"
+        (click)="switchTab('approvals')"
+        [class.bg-primary]="activeTab() === 'approvals'"
+        [class.text-on-primary]="activeTab() === 'approvals'"
+        [class.shadow-sm]="activeTab() === 'approvals'"
+        [class.hover:bg-surface-container-low]="activeTab() !== 'approvals'"
+        [class.text-primary]="activeTab() !== 'approvals'"
+        class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <lucide-icon [img]="Check" class="w-4 h-4 shrink-0"></lucide-icon>
+          <span class="truncate">Approvals</span>
+        </span>
+        @if (restaurantsLoaded()) {
+          <span
+            [class.bg-on-primary/15]="activeTab() === 'approvals'"
+            [class.text-on-primary]="activeTab() === 'approvals'"
+            [class.bg-secondary-container/70]="activeTab() !== 'approvals' && pendingCount() > 0"
+            [class.text-secondary]="activeTab() !== 'approvals' && pendingCount() > 0"
+            [class.bg-surface-container-low]="activeTab() !== 'approvals' && pendingCount() === 0"
+            [class.text-on-primary-container]="activeTab() !== 'approvals' && pendingCount() === 0"
+            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-normal normal-case"
           >
-            <lucide-icon [img]="ShieldCheck" class="w-6 h-6 stroke-[1.75]"></lucide-icon>
+            {{ pendingCount() }} Pending
+          </span>
+        } @else {
+          <span
+            class="h-4 w-14 animate-pulse rounded-full bg-surface-container-high shrink-0"
+          ></span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="switchTab('analytics')"
+        [class.bg-primary]="activeTab() === 'analytics'"
+        [class.text-on-primary]="activeTab() === 'analytics'"
+        [class.shadow-sm]="activeTab() === 'analytics'"
+        [class.hover:bg-surface-container-low]="activeTab() !== 'analytics'"
+        [class.text-primary]="activeTab() !== 'analytics'"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      >
+        <lucide-icon [img]="BarChart3" class="w-4 h-4 shrink-0"></lucide-icon>
+        <span class="truncate">Analytics & Stats</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="switchTab('cuisines')"
+        [class.bg-primary]="activeTab() === 'cuisines'"
+        [class.text-on-primary]="activeTab() === 'cuisines'"
+        [class.shadow-sm]="activeTab() === 'cuisines'"
+        [class.hover:bg-surface-container-low]="activeTab() !== 'cuisines'"
+        [class.text-primary]="activeTab() !== 'cuisines'"
+        class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <lucide-icon [img]="Utensils" class="w-4 h-4 shrink-0"></lucide-icon>
+          <span class="truncate">Cuisines</span>
+        </span>
+        @if (cuisinesLoaded()) {
+          <span
+            [class.bg-on-primary/15]="activeTab() === 'cuisines'"
+            [class.text-on-primary]="activeTab() === 'cuisines'"
+            [class.bg-surface-container-low]="activeTab() !== 'cuisines'"
+            [class.text-on-primary-container]="activeTab() !== 'cuisines'"
+            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-normal"
+          >
+            {{ cuisines().length }}
+          </span>
+        } @else {
+          <span
+            class="h-4 w-7 animate-pulse rounded-full bg-surface-container-high shrink-0"
+          ></span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="switchTab('restaurants')"
+        [class.bg-primary]="activeTab() === 'restaurants'"
+        [class.text-on-primary]="activeTab() === 'restaurants'"
+        [class.shadow-sm]="activeTab() === 'restaurants'"
+        [class.hover:bg-surface-container-low]="activeTab() !== 'restaurants'"
+        [class.text-primary]="activeTab() !== 'restaurants'"
+        class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <lucide-icon [img]="Store" class="w-4 h-4 shrink-0"></lucide-icon>
+          <span class="truncate">Restaurants</span>
+        </span>
+        @if (restaurantsLoaded()) {
+          <span
+            [class.bg-on-primary/15]="activeTab() === 'restaurants'"
+            [class.text-on-primary]="activeTab() === 'restaurants'"
+            [class.bg-surface-container-low]="activeTab() !== 'restaurants'"
+            [class.text-on-primary-container]="activeTab() !== 'restaurants'"
+            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-normal"
+          >
+            {{ adminRestaurants().length }}
+          </span>
+        } @else {
+          <span
+            class="h-4 w-7 animate-pulse rounded-full bg-surface-container-high shrink-0"
+          ></span>
+        }
+      </button>
+
+      <div class="pt-4">
+        <p
+          class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container/80"
+        >
+          Account
+        </p>
+        <button
+          type="button"
+          (click)="switchTab('profile')"
+          [class.bg-primary]="activeTab() === 'profile'"
+          [class.text-on-primary]="activeTab() === 'profile'"
+          [class.shadow-sm]="activeTab() === 'profile'"
+          [class.hover:bg-surface-container-low]="activeTab() !== 'profile'"
+          [class.text-primary]="activeTab() !== 'profile'"
+          class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+        >
+          <lucide-icon [img]="Users" class="w-4 h-4 shrink-0"></lucide-icon>
+          <span class="truncate">Profile</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Sign Out Footer -->
+    <div class="p-3 border-t border-outline-variant/20 shrink-0">
+      <button
+        type="button"
+        (click)="onSignOut()"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 transition-soft cursor-pointer text-left"
+      >
+        <lucide-icon [img]="LogOut" class="w-4 h-4 shrink-0"></lucide-icon>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Shell -->
+  <div class="min-h-screen flex flex-col lg:pl-72">
+    <!-- Sticky Top Header -->
+    <header
+      class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8 py-4"
+    >
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <!-- Left: Mobile Toggle + Title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            (click)="toggleMobileSidebar()"
+            class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-primary hover:bg-surface-container-low transition-colors shrink-0 cursor-pointer shadow-xs"
+            [attr.aria-expanded]="mobileSidebarOpen()"
+            aria-label="Open navigation menu"
+          >
+            <lucide-icon [img]="Menu" class="w-5 h-5"></lucide-icon>
+          </button>
+
+          <div
+            class="hidden sm:flex p-2.5 rounded-xl bg-surface-container-lowest text-primary border border-outline-variant/30 shrink-0 shadow-xs"
+          >
+            <lucide-icon [img]="ShieldCheck" class="w-5 h-5 stroke-[1.75]"></lucide-icon>
           </div>
-          <div class="space-y-1 min-w-0">
-            <h1 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+
+          <div class="min-w-0">
+            <h1 class="font-display text-xl sm:text-2xl font-normal text-primary truncate">
               Admin Console
             </h1>
-            <p class="text-xs sm:text-sm text-on-primary-container">
-              Approve new restaurant partners, audit active slots listings, and review platform
-              booking metrics.
+            <p class="hidden sm:block text-xs text-on-primary-container truncate">
+              Approve new restaurant partners, audit active listings, and review platform metrics.
             </p>
           </div>
         </div>
 
-        <!-- Right: profile button -->
+        <!-- Right: Admin Profile Trigger -->
         <button
           type="button"
           (click)="switchTab('profile')"
-          class="cursor-pointer shrink-0"
+          class="flex items-center gap-2.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 p-1 sm:pr-3.5 hover:bg-surface-container-low transition-soft cursor-pointer shrink-0 shadow-xs"
           aria-label="Open admin profile"
         >
           <span
-            class="w-9 h-9 rounded-full overflow-hidden border border-outline-variant flex items-center justify-center"
+            class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant/40 bg-surface-container-low text-xs font-semibold text-primary flex items-center justify-center shrink-0"
           >
             @if (adminProfile()?.profileImage) {
-              <img [src]="adminProfile()?.profileImage" alt="" class="w-full h-full object-cover" />
+              <img
+                [src]="adminProfile()?.profileImage"
+                alt="Admin avatar"
+                class="w-full h-full object-cover"
+              />
             } @else {
               {{ profileInitial() }}
             }
           </span>
+          <span class="hidden sm:block text-left min-w-0 max-w-32">
+            <span class="block text-xs font-semibold text-primary truncate">
+              {{ adminProfile()?.name || 'Admin' }}
+            </span>
+          </span>
         </button>
       </div>
+    </header>
 
-      <div class="flex flex-col lg:flex-row items-start gap-6">
-        <aside
-          class="w-full lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:h-screen lg:w-72 min-h-72 flex flex-col bg-surface-container-lowest border border-outline-variant/30 lg:border-r lg:border-y-0 lg:border-l-0 rounded-2xl lg:rounded-none p-3 sm:p-4 shadow-sm shrink-0 overflow-y-auto"
-        >
-          <a
-            [href]="clientPortalUrl"
-            class="block w-full shrink-0 px-2 pt-2 pb-5 mb-4 border-b border-outline-variant/20"
+    <!-- Main Dashboard Body -->
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div class="max-w-7xl mx-auto space-y-6">
+        @if (errorMessage() && !isRestaurantModalOpen()) {
+          <div
+            role="alert"
+            class="flex items-center justify-between gap-4 rounded-xl border border-error/20 bg-error-container px-4 py-3 text-xs text-on-error-container animate-fadeIn"
           >
-            <img
-              src="/zestora-admin.webp"
-              alt="Zestora Admin"
-              class="block w-full h-auto max-h-24 object-contain object-left"
-            />
-          </a>
-          <nav class="space-y-1.5">
+            <span>{{ errorMessage() }}</span>
             <button
               type="button"
-              (click)="switchTab('approvals')"
-              [class.bg-primary]="activeTab() === 'approvals'"
-              [class.text-on-primary]="activeTab() === 'approvals'"
-              [class.hover:bg-surface-container-low]="activeTab() !== 'approvals'"
-              [class.text-primary]="activeTab() !== 'approvals'"
-              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+              (click)="errorMessage.set('')"
+              class="p-1 rounded-md hover:bg-error/10 cursor-pointer shrink-0"
+              aria-label="Dismiss error"
             >
-              <lucide-icon [img]="Check" class="w-4 h-4"></lucide-icon>
-              <span>
-                Approvals
-                @if (restaurantsLoaded()) {
-                  ({{ pendingCount() }} Pending)
-                }
-              </span>
+              <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
             </button>
+          </div>
+        }
 
-            <button
-              type="button"
-              (click)="switchTab('analytics')"
-              [class.bg-primary]="activeTab() === 'analytics'"
-              [class.text-on-primary]="activeTab() === 'analytics'"
-              [class.hover:bg-surface-container-low]="activeTab() !== 'analytics'"
-              [class.text-primary]="activeTab() !== 'analytics'"
-              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
-            >
-              <lucide-icon [img]="BarChart3" class="w-4 h-4"></lucide-icon>
-              <span>Analytics & Stats</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="switchTab('cuisines')"
-              [class.bg-primary]="activeTab() === 'cuisines'"
-              [class.text-on-primary]="activeTab() === 'cuisines'"
-              [class.hover:bg-surface-container-low]="activeTab() !== 'cuisines'"
-              [class.text-primary]="activeTab() !== 'cuisines'"
-              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
-            >
-              <lucide-icon [img]="Utensils" class="w-4 h-4"></lucide-icon>
-              <span>
-                Cuisines
-                @if (cuisinesLoaded()) {
-                  ({{ cuisines().length }})
-                }
-              </span>
-            </button>
-
-            <button
-              type="button"
-              (click)="switchTab('restaurants')"
-              [class.bg-primary]="activeTab() === 'restaurants'"
-              [class.text-on-primary]="activeTab() === 'restaurants'"
-              [class.hover:bg-surface-container-low]="activeTab() !== 'restaurants'"
-              [class.text-primary]="activeTab() !== 'restaurants'"
-              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
-            >
-              <lucide-icon [img]="Utensils" class="w-4 h-4"></lucide-icon>
-              <span>
-                Restaurants
-                @if (restaurantsLoaded()) {
-                  ({{ adminRestaurants().length }})
-                }
-              </span>
-            </button>
-
-            <button
-              type="button"
-              (click)="switchTab('profile')"
-              [class.bg-primary]="activeTab() === 'profile'"
-              [class.text-on-primary]="activeTab() === 'profile'"
-              [class.hover:bg-surface-container-low]="activeTab() !== 'profile'"
-              [class.text-primary]="activeTab() !== 'profile'"
-              class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
-            >
-              <lucide-icon [img]="Users" class="w-4 h-4"></lucide-icon>
-              <span>Profile</span>
-            </button>
-          </nav>
-          <button
-            type="button"
-            (click)="onSignOut()"
-            class="mt-auto w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider text-error hover:bg-error-container/60 transition-soft cursor-pointer text-left"
-          >
-            <lucide-icon [img]="LogOut" class="w-4 h-4"></lucide-icon>
-            <span>Sign Out</span>
-          </button>
-        </aside>
-
-        <main class="min-w-0 flex-1 space-y-6">
-          @if (activeTab() === 'restaurants') {
-            <div class="w-full space-y-4 animate-fadeIn">
-              <div class="flex items-center justify-between gap-4 pb-2">
+        <!-- ROUTE 1: APPROVALS & ESTABLISHMENTS -->
+        @if (activeTab() === 'approvals') {
+          <div class="w-full space-y-10 animate-fadeIn">
+            <section class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                  All Restaurants
+                  Pending Registration Requests
+                  @if (!approvalsLoading()) {
+                    ({{ pendingCount() }})
+                  }
                 </h2>
-                <button
-                  type="button"
-                  (click)="openCreateRestaurant()"
-                  class="inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider cursor-pointer"
-                >
-                  <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
-                  Add Restaurant
-                </button>
               </div>
 
-              @if (adminRestaurants().length > 0) {
+              @if (approvalsLoading()) {
+                <div class="space-y-4" role="status" aria-label="Loading registration requests">
+                  @for (item of skeletonTwo; track item) {
+                    <div
+                      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 animate-pulse"
+                    >
+                      <div class="space-y-3 flex-1 min-w-0">
+                        <div class="h-6 w-48 rounded-md bg-surface-container-high"></div>
+                        <div class="h-3.5 w-full max-w-md rounded bg-surface-container-low"></div>
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                          <div class="h-3.5 w-20 rounded bg-surface-container-high"></div>
+                          <div class="h-3.5 w-24 rounded bg-surface-container-high"></div>
+                          <div class="h-3.5 w-28 rounded bg-surface-container-high"></div>
+                        </div>
+                        <div class="h-3 w-56 rounded bg-surface-container-low pt-1"></div>
+                      </div>
+                      <div class="flex items-center gap-3 shrink-0">
+                        <div class="h-10 w-24 rounded-lg bg-surface-container-high"></div>
+                        <div class="h-10 w-20 rounded-lg bg-surface-container-high"></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else if (pendingCount() > 0) {
                 <div class="space-y-4">
-                  @for (restaurant of adminRestaurants(); track restaurant._id) {
+                  @for (req of pendingRequests(); track req.id) {
                     <div
-                      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5"
+                      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6"
                     >
-                      <div class="flex items-start gap-4">
-                        <img
-                          [src]="restaurant.image || '/restaurant_1.png'"
-                          [alt]="restaurant.name"
-                          class="w-20 h-20 rounded-xl object-cover border border-outline-variant/20"
-                        />
+                      <div class="space-y-2 min-w-0">
                         <div class="space-y-1">
-                          <h3 class="font-display text-lg text-primary">{{ restaurant.name }}</h3>
-                          <p class="text-xs text-on-primary-container">
-                            {{ restaurant.cuisine }} • {{ restaurant.location }}
-                          </p>
-                          <p class="text-[11px] text-on-primary-container">
-                            Owner: {{ restaurant.owner?.name || 'Unknown' }} •
-                            {{ restaurant.owner?.email || '' }}
-                          </p>
-                          <span
-                            [class.bg-success-container]="restaurant.status === 'approved'"
-                            [class.text-success]="restaurant.status === 'approved'"
-                            [class.bg-error-container]="restaurant.status === 'rejected'"
-                            [class.text-error]="restaurant.status === 'rejected'"
-                            [class.bg-secondary-container]="restaurant.status === 'pending'"
-                            [class.text-secondary]="restaurant.status === 'pending'"
-                            class="inline-block text-[10px] font-bold uppercase px-2 py-1 rounded"
-                          >
-                            {{ restaurant.status }}
-                          </span>
+                          <h3 class="font-display text-xl font-medium text-primary">
+                            {{ req.name }}
+                          </h3>
+                          <p class="text-xs text-on-primary-container">{{ req.description }}</p>
                         </div>
-                      </div>
 
-                      <div class="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          (click)="openRestaurantDetails(restaurant)"
-                          class="p-2 rounded-lg border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
-                          title="View details"
-                        >
-                          <lucide-icon [img]="Eye" class="w-4 h-4"></lucide-icon>
-                        </button>
-                        <button
-                          type="button"
-                          (click)="openEditRestaurant(restaurant)"
-                          class="p-2 rounded-lg border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
-                          title="Edit restaurant"
-                        >
-                          <lucide-icon [img]="Edit" class="w-4 h-4"></lucide-icon>
-                        </button>
-                        <button
-                          type="button"
-                          (click)="deleteRestaurant(restaurant)"
-                          [disabled]="actionLoading() === restaurant._id"
-                          class="p-2 rounded-lg border border-error/30 text-error hover:bg-error-container cursor-pointer"
-                          title="Delete restaurant"
-                        >
-                          <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
-                        </button>
-                      </div>
-                    </div>
-                  }
-                </div>
-              } @else {
-                <div
-                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic"
-                >
-                  No restaurants found.
-                </div>
-              }
-            </div>
-          }
-
-          @if (activeTab() === 'cuisines') {
-            <div class="w-full space-y-4 animate-fadeIn">
-              <div class="flex items-center justify-between pb-2">
-                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                  Restaurant Cuisines
-                </h2>
-                <span class="text-xs font-semibold text-on-primary-container">
-                  {{ cuisines().length }} {{ cuisines().length === 1 ? 'Cuisine' : 'Cuisines' }}
-                </span>
-              </div>
-
-              @if (cuisines().length > 0) {
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  @for (item of cuisines(); track item.cuisine) {
-                    <div
-                      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm flex items-center justify-between gap-4"
-                    >
-                      <div class="flex items-center gap-3">
                         <div
-                          class="w-10 h-10 rounded-full bg-surface-container-low text-secondary flex items-center justify-center"
+                          class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-on-primary-container pt-1"
                         >
-                          <lucide-icon [img]="Utensils" class="w-4 h-4"></lucide-icon>
+                          <div class="flex items-center gap-1.5">
+                            <lucide-icon
+                              [img]="Utensils"
+                              class="w-3.5 h-3.5 text-secondary shrink-0"
+                            ></lucide-icon>
+                            <span>{{ req.cuisine }}</span>
+                          </div>
+                          <span class="hidden sm:inline">•</span>
+                          <div class="flex items-center gap-1.5">
+                            <lucide-icon
+                              [img]="MapPin"
+                              class="w-3.5 h-3.5 text-secondary shrink-0"
+                            ></lucide-icon>
+                            <span>{{ req.city }}</span>
+                          </div>
+                          <span class="hidden sm:inline">•</span>
+                          <div class="flex items-center gap-1.5">
+                            <lucide-icon
+                              [img]="Users"
+                              class="w-3.5 h-3.5 text-secondary shrink-0"
+                            ></lucide-icon>
+                            <span>Capacity: {{ req.capacity }}</span>
+                          </div>
                         </div>
-                        <span class="font-display text-base font-medium text-primary">
-                          {{ item.cuisine }}
-                        </span>
+
+                        <p
+                          class="text-[11px] font-semibold uppercase tracking-wider text-secondary pt-2 break-all"
+                        >
+                          OWNER: {{ req.ownerName }} ({{ req.ownerEmail }})
+                        </p>
                       </div>
-                      <span class="text-xs font-semibold text-on-primary-container text-right">
-                        {{ item.count }} {{ item.count === 1 ? 'Restaurant' : 'Restaurants' }}
-                      </span>
+
+                      <div class="flex flex-wrap items-center gap-3 shrink-0">
+                        <button
+                          type="button"
+                          (click)="approveRequest(req.id)"
+                          [disabled]="actionLoading() === req.id"
+                          class="flex-1 sm:flex-none bg-success text-on-success hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-widest transition-soft cursor-pointer shadow-sm disabled:opacity-60"
+                        >
+                          {{ actionLoading() === req.id ? 'PROCESSING...' : 'APPROVE' }}
+                        </button>
+                        <button
+                          type="button"
+                          (click)="rejectRequest(req.id)"
+                          [disabled]="actionLoading() === req.id"
+                          class="flex-1 sm:flex-none bg-error text-on-error hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-sm disabled:opacity-60"
+                        >
+                          REJECT
+                        </button>
+                      </div>
                     </div>
                   }
                 </div>
               } @else {
                 <div
-                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 sm:p-16 text-center space-y-4 shadow-sm"
                 >
-                  No approved restaurant cuisines found.
+                  <div
+                    class="w-12 h-12 rounded-full bg-success-container text-success flex items-center justify-center mx-auto"
+                  >
+                    <lucide-icon [img]="CheckCircle2" class="w-6 h-6 stroke-2"></lucide-icon>
+                  </div>
+                  <p class="text-xs sm:text-sm text-on-primary-container italic">
+                    All restaurant registrations have been processed.
+                  </p>
                 </div>
               }
-            </div>
-          }
+            </section>
 
-          @if (activeTab() === 'analytics') {
-            <div class="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fadeIn">
-              <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
-              >
-                <span
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
-                >
-                  <lucide-icon [img]="Users" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
-                  ACTIVE DINERS
-                </span>
-                <p class="font-display text-3xl font-normal text-primary">
-                  {{ stats().activeDiners }}
-                </p>
-              </div>
-
-              <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
-              >
-                <span
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
-                >
-                  <lucide-icon [img]="ShieldCheck" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
-                  PARTNERS
-                </span>
-                <p class="font-display text-3xl font-normal text-primary">{{ stats().partners }}</p>
-              </div>
-
-              <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
-              >
-                <span
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
-                >
-                  <lucide-icon [img]="Utensils" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
-                  TOTAL VENUES
-                </span>
-                <p class="font-display text-3xl font-normal text-primary">{{ stats().venues }}</p>
-              </div>
-
-              <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
-              >
-                <span
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
-                >
-                  <lucide-icon [img]="BarChart3" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
-                  BOOKINGS
-                </span>
-                <p class="font-display text-3xl font-normal text-primary">{{ stats().bookings }}</p>
-              </div>
-            </div>
-          }
-
-          <!-- TAB 1: APPROVALS & ESTABLISHMENTS VIEW -->
-          @if (activeTab() === 'approvals') {
-            <div class="w-full space-y-12 animate-fadeIn">
-              <section class="space-y-4">
-                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                  Pending Registration Requests ({{ pendingCount() }})
-                </h2>
-
-                @if (loading()) {
-                  <div
-                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-8 shadow-sm"
-                    role="status"
-                    aria-label="Loading registration requests"
-                  >
-                    <div class="h-5 w-48 animate-pulse rounded bg-surface-container-high"></div>
-                    <p class="mt-3 text-xs text-on-primary-container">
-                      Loading registration requests...
-                    </p>
-                  </div>
-                } @else if (pendingCount() > 0) {
-                  <div class="space-y-4">
-                    @for (req of pendingRequests(); track req.id) {
-                      <div
-                        class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6"
-                      >
-                        <div class="space-y-2">
-                          <div class="space-y-1">
-                            <h3 class="font-display text-xl font-medium text-primary">
-                              {{ req.name }}
-                            </h3>
-                            <p class="text-xs text-on-primary-container">{{ req.description }}</p>
-                          </div>
-
-                          <div
-                            class="flex flex-wrap items-center gap-4 text-xs text-on-primary-container pt-1"
-                          >
-                            <div class="flex items-center gap-1">
-                              <lucide-icon
-                                [img]="Utensils"
-                                class="w-3.5 h-3.5 text-secondary"
-                              ></lucide-icon>
-                              <span>{{ req.cuisine }}</span>
-                            </div>
-                            <span>•</span>
-                            <div class="flex items-center gap-1">
-                              <lucide-icon
-                                [img]="MapPin"
-                                class="w-3.5 h-3.5 text-secondary"
-                              ></lucide-icon>
-                              <span>{{ req.city }}</span>
-                            </div>
-                            <span>•</span>
-                            <div class="flex items-center gap-1">
-                              <lucide-icon
-                                [img]="Users"
-                                class="w-3.5 h-3.5 text-secondary"
-                              ></lucide-icon>
-                              <span>Capacity: {{ req.capacity }}</span>
-                            </div>
-                          </div>
-
-                          <p
-                            class="text-[11px] font-semibold uppercase tracking-wider text-secondary pt-2"
-                          >
-                            OWNER: {{ req.ownerName }} ({{ req.ownerEmail }})
-                          </p>
-                        </div>
-
-                        <div class="flex items-center gap-3 shrink-0">
-                          <button
-                            type="button"
-                            (click)="approveRequest(req.id)"
-                            [disabled]="actionLoading() === req.id"
-                            class="bg-success text-on-success hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-widest transition-soft cursor-pointer shadow-sm"
-                          >
-                            {{ actionLoading() === req.id ? 'PROCESSING...' : 'APPROVE' }}
-                          </button>
-                          <button
-                            type="button"
-                            (click)="rejectRequest(req.id)"
-                            [disabled]="actionLoading() === req.id"
-                            class="bg-error text-on-error hover:opacity-90 px-5 py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-sm"
-                          >
-                            REJECT
-                          </button>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                } @else {
-                  <div
-                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-16 text-center space-y-4 shadow-sm"
-                  >
-                    <div
-                      class="w-12 h-12 rounded-full bg-success-container/40 text-success flex items-center justify-center mx-auto"
-                    >
-                      <lucide-icon [img]="CheckCircle2" class="w-6 h-6 stroke-2"></lucide-icon>
-                    </div>
-                    <p class="text-xs sm:text-sm text-on-primary-container italic">
-                      All restaurant registrations have been processed.
-                    </p>
-                  </div>
+            <section class="space-y-4">
+              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                Registered Establishments
+                @if (!approvalsLoading()) {
+                  ({{ establishments().length }})
                 }
-              </section>
+              </h2>
 
-              <section class="space-y-4 pt-4">
-                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                  Registered Establishments ({{ establishments().length }})
-                </h2>
-
-                <div
-                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
-                >
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                      <thead>
-                        <tr
-                          class="bg-surface-container-low border-b border-outline-variant/20 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container font-body"
-                        >
-                          <th class="py-4 px-6">ESTABLISHMENT</th>
-                          <th class="py-4 px-6">CUISINE & CITY</th>
-                          <th class="py-4 px-6">OWNER ACCOUNT</th>
-                          <th class="py-4 px-6 text-right">STATUS / ACTIONS</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
+              >
+                <div class="overflow-x-auto">
+                  <table class="w-full min-w-[640px] text-left border-collapse">
+                    <thead>
+                      <tr
+                        class="bg-surface-container-low border-b border-outline-variant/20 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container font-body"
+                      >
+                        <th class="py-4 px-6">ESTABLISHMENT</th>
+                        <th class="py-4 px-6">CUISINE & CITY</th>
+                        <th class="py-4 px-6">OWNER ACCOUNT</th>
+                        <th class="py-4 px-6 text-right">STATUS / ACTIONS</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
+                      @if (approvalsLoading()) {
+                        @for (row of skeletonFour; track row) {
+                          <tr class="animate-pulse">
+                            <td class="py-4 px-6">
+                              <div class="h-4 w-36 rounded bg-surface-container-high"></div>
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="h-4 w-40 rounded bg-surface-container-low"></div>
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="h-4 w-28 rounded bg-surface-container-low"></div>
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="flex justify-end gap-3">
+                                <div class="h-5 w-20 rounded bg-surface-container-high"></div>
+                                <div class="h-5 w-16 rounded bg-surface-container-low"></div>
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                      } @else if (establishments().length > 0) {
                         @for (est of establishments(); track est.id) {
                           <tr class="hover:bg-surface-container-low/50 transition-soft">
                             <td class="py-4 px-6 font-medium text-primary">
@@ -478,7 +465,7 @@
                                 [class.text-success]="est.status === 'APPROVED'"
                                 [class.bg-error-container]="est.status === 'SUSPENDED'"
                                 [class.text-error]="est.status === 'SUSPENDED'"
-                                class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm shadow-sm inline-block"
+                                class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm inline-block"
                               >
                                 {{ est.status }}
                               </span>
@@ -487,24 +474,112 @@
                                 type="button"
                                 (click)="toggleEstablishmentStatus(est.id)"
                                 [disabled]="actionLoading() === est.id"
-                                class="text-[11px] font-semibold uppercase tracking-wider text-error hover:underline cursor-pointer"
+                                class="text-[11px] font-semibold uppercase tracking-wider text-error hover:underline cursor-pointer disabled:opacity-50"
                               >
                                 {{ est.status === 'APPROVED' ? 'SUSPEND' : 'RESTORE' }}
                               </button>
                             </td>
                           </tr>
                         }
-                      </tbody>
-                    </table>
-                  </div>
+                      } @else {
+                        <tr>
+                          <td
+                            colspan="4"
+                            class="py-10 px-6 text-center text-xs text-on-primary-container italic"
+                          >
+                            No registered establishments yet.
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
                 </div>
-              </section>
-            </div>
-          }
+              </div>
+            </section>
+          </div>
+        }
 
-          <!-- TAB 2: ANALYTICS & RECENT BOOKINGS ACTIVITY VIEW -->
-          @if (activeTab() === 'analytics') {
-            <section class="space-y-4 animate-fadeIn">
+        <!-- ROUTE 2: ANALYTICS & STATS -->
+        @if (activeTab() === 'analytics') {
+          <div class="w-full space-y-8 animate-fadeIn">
+            @if (analyticsLoading()) {
+              <!-- KPI Skeleton Grid -->
+              <div
+                class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+                role="status"
+                aria-label="Loading analytics statistics"
+              >
+                @for (card of skeletonFour; track card) {
+                  <div
+                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-3 animate-pulse"
+                  >
+                    <div class="h-3.5 w-28 rounded bg-surface-container-low"></div>
+                    <div class="h-9 w-20 rounded-md bg-surface-container-high"></div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
+                >
+                  <span
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
+                  >
+                    <lucide-icon [img]="Users" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+                    ACTIVE DINERS
+                  </span>
+                  <p class="font-display text-3xl font-normal text-primary">
+                    {{ stats().activeDiners }}
+                  </p>
+                </div>
+
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
+                >
+                  <span
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
+                  >
+                    <lucide-icon
+                      [img]="ShieldCheck"
+                      class="w-3.5 h-3.5 text-secondary"
+                    ></lucide-icon>
+                    PARTNERS
+                  </span>
+                  <p class="font-display text-3xl font-normal text-primary">
+                    {{ stats().partners }}
+                  </p>
+                </div>
+
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
+                >
+                  <span
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
+                  >
+                    <lucide-icon [img]="Utensils" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+                    TOTAL VENUES
+                  </span>
+                  <p class="font-display text-3xl font-normal text-primary">{{ stats().venues }}</p>
+                </div>
+
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm space-y-2"
+                >
+                  <span
+                    class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body flex items-center gap-1.5"
+                  >
+                    <lucide-icon [img]="BarChart3" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+                    BOOKINGS
+                  </span>
+                  <p class="font-display text-3xl font-normal text-primary">
+                    {{ stats().bookings }}
+                  </p>
+                </div>
+              </div>
+            }
+
+            <section class="space-y-4">
               <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
                 Recent Bookings Activity
               </h2>
@@ -513,7 +588,7 @@
                 class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
               >
                 <div class="overflow-x-auto">
-                  <table class="w-full text-left border-collapse">
+                  <table class="w-full min-w-[720px] text-left border-collapse">
                     <thead>
                       <tr
                         class="bg-surface-container-low border-b border-outline-variant/20 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container font-body"
@@ -526,29 +601,67 @@
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
-                      @for (booking of recentBookings(); track booking.refCode) {
-                        <tr class="hover:bg-surface-container-low/50 transition-soft">
-                          <td class="py-4 px-6 font-medium text-primary">{{ booking.refCode }}</td>
-                          <td class="py-4 px-6">
-                            <div class="font-medium text-primary">{{ booking.dinerName }}</div>
-                            <div class="text-[11px] text-on-primary-container">
-                              {{ booking.dinerEmail }}
-                            </div>
-                          </td>
-                          <td class="py-4 px-6 text-primary font-medium">
-                            {{ booking.restaurant }}
-                          </td>
-                          <td class="py-4 px-6 text-on-primary-container">{{ booking.details }}</td>
-                          <td class="py-4 px-6 text-right">
-                            <span
-                              [class.bg-success-container]="booking.status === 'CONFIRMED'"
-                              [class.text-success]="booking.status === 'CONFIRMED'"
-                              [class.bg-error-container]="booking.status === 'CANCELLED'"
-                              [class.text-error]="booking.status === 'CANCELLED'"
-                              class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm shadow-sm inline-block"
-                            >
-                              {{ booking.status }}
-                            </span>
+                      @if (analyticsLoading()) {
+                        @for (row of skeletonFive; track row) {
+                          <tr class="animate-pulse">
+                            <td class="py-4 px-6">
+                              <div class="h-4 w-28 rounded bg-surface-container-high"></div>
+                            </td>
+                            <td class="py-4 px-6 space-y-1.5">
+                              <div class="h-4 w-28 rounded bg-surface-container-high"></div>
+                              <div class="h-3 w-36 rounded bg-surface-container-low"></div>
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="h-4 w-32 rounded bg-surface-container-high"></div>
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="h-4 w-44 rounded bg-surface-container-low"></div>
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="flex justify-end">
+                                <div class="h-5 w-20 rounded bg-surface-container-high"></div>
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                      } @else if (recentBookings().length > 0) {
+                        @for (booking of recentBookings(); track booking.refCode) {
+                          <tr class="hover:bg-surface-container-low/50 transition-soft">
+                            <td class="py-4 px-6 font-medium text-primary font-mono text-xs">
+                              {{ booking.refCode }}
+                            </td>
+                            <td class="py-4 px-6">
+                              <div class="font-medium text-primary">{{ booking.dinerName }}</div>
+                              <div class="text-[11px] text-on-primary-container">
+                                {{ booking.dinerEmail }}
+                              </div>
+                            </td>
+                            <td class="py-4 px-6 text-primary font-medium">
+                              {{ booking.restaurant }}
+                            </td>
+                            <td class="py-4 px-6 text-on-primary-container">
+                              {{ booking.details }}
+                            </td>
+                            <td class="py-4 px-6 text-right">
+                              <span
+                                [class.bg-success-container]="booking.status === 'CONFIRMED'"
+                                [class.text-success]="booking.status === 'CONFIRMED'"
+                                [class.bg-error-container]="booking.status === 'CANCELLED'"
+                                [class.text-error]="booking.status === 'CANCELLED'"
+                                class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm inline-block"
+                              >
+                                {{ booking.status }}
+                              </span>
+                            </td>
+                          </tr>
+                        }
+                      } @else {
+                        <tr>
+                          <td
+                            colspan="5"
+                            class="py-10 px-6 text-center text-xs text-on-primary-container italic"
+                          >
+                            No recent bookings found.
                           </td>
                         </tr>
                       }
@@ -557,524 +670,754 @@
                 </div>
               </div>
             </section>
-          }
+          </div>
+        }
 
-          @if (activeTab() === 'profile') {
-            <section class="w-full space-y-6 animate-fadeIn">
-              <div>
-                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                  Admin Profile
-                </h2>
-                <p class="mt-1 text-xs text-on-primary-container">
-                  Update your account contact details and profile image.
-                </p>
-              </div>
-
-              @if (profileError()) {
-                <p
-                  role="alert"
-                  class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container"
-                >
-                  {{ profileError() }}
-                </p>
+        <!-- ROUTE 3: CUISINES -->
+        @if (activeTab() === 'cuisines') {
+          <div class="w-full space-y-5 animate-fadeIn">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                Restaurant Cuisines
+              </h2>
+              @if (cuisinesLoading()) {
+                <span class="h-4 w-20 animate-pulse rounded bg-surface-container-high"></span>
+              } @else {
+                <span class="text-xs font-semibold text-on-primary-container">
+                  {{ cuisines().length }} {{ cuisines().length === 1 ? 'Cuisine' : 'Cuisines' }}
+                </span>
               }
-              @if (profileMessage()) {
-                <p
-                  role="status"
-                  class="rounded-lg bg-success-container px-4 py-3 text-xs text-success"
-                >
-                  {{ profileMessage() }}
-                </p>
-              }
+            </div>
 
-              @if (profileLoading()) {
-                <div
-                  class="h-56 animate-pulse rounded-2xl border border-outline-variant/30 bg-surface-container-lowest"
-                  role="status"
-                  aria-label="Loading profile"
-                ></div>
-              } @else if (adminProfile()) {
-                <div
-                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6"
-                >
-                  <div class="flex flex-col sm:flex-row sm:items-center gap-5">
-                    <div
-                      class="w-20 h-20 rounded-full overflow-hidden border border-outline-variant flex items-center justify-center"
-                    >
-                      @if (profileImagePreview() || adminProfile()?.profileImage) {
-                        <img
-                          [src]="profileImagePreview() || adminProfile()?.profileImage"
-                          alt="Profile preview"
-                          class="w-full h-full object-cover"
-                        />
-                      } @else {
-                        {{ profileInitial() }}
-                      }
+            @if (cuisinesLoading()) {
+              <div
+                class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
+                role="status"
+                aria-label="Loading restaurant cuisines"
+              >
+                @for (card of skeletonSix; track card) {
+                  <div
+                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm flex items-center justify-between gap-4 animate-pulse"
+                  >
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div
+                        class="w-10 h-10 rounded-full bg-surface-container-high shrink-0"
+                      ></div>
+                      <div class="h-4 w-28 rounded bg-surface-container-high"></div>
                     </div>
-                    <label
-                      class="inline-flex w-fit cursor-pointer items-center rounded-lg border border-outline-variant/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low"
-                    >
-                      Change photo
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        class="sr-only"
-                        (change)="onProfileImageSelected($event)"
-                      />
-                    </label>
+                    <div class="h-3.5 w-20 rounded bg-surface-container-low shrink-0"></div>
                   </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <label
-                      class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-                    >
-                      Name
-                      <input
-                        [value]="adminProfile()?.name"
-                        readonly
-                        class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface"
-                      />
-                    </label>
-                    <label
-                      class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-                    >
-                      Email
-                      <input
-                        [value]="adminProfile()?.email"
-                        readonly
-                        class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface"
-                      />
-                    </label>
-                    <label
-                      class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container sm:col-span-2"
-                    >
-                      Phone
-                      <input
-                        type="tel"
-                        [ngModel]="profilePhone()"
-                        (ngModelChange)="profilePhone.set($event)"
-                        name="adminProfilePhone"
-                        class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm normal-case text-on-surface focus:border-primary focus:outline-none"
-                      />
-                    </label>
+                }
+              </div>
+            } @else if (cuisines().length > 0) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                @for (item of cuisines(); track item.cuisine) {
+                  <div
+                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm flex items-center justify-between gap-4 card-hover-effect"
+                  >
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div
+                        class="w-10 h-10 rounded-full bg-surface-container-low text-secondary flex items-center justify-center shrink-0"
+                      >
+                        <lucide-icon [img]="Utensils" class="w-4 h-4"></lucide-icon>
+                      </div>
+                      <span class="font-display text-base font-medium text-primary truncate">
+                        {{ item.cuisine }}
+                      </span>
+                    </div>
+                    <span class="text-xs font-semibold text-on-primary-container text-right shrink-0">
+                      {{ item.count }} {{ item.count === 1 ? 'Restaurant' : 'Restaurants' }}
+                    </span>
                   </div>
+                }
+              </div>
+            } @else {
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+              >
+                No approved restaurant cuisines found.
+              </div>
+            }
+          </div>
+        }
 
-                  <div class="flex justify-end">
-                    <button
-                      type="button"
-                      (click)="saveProfile()"
-                      [disabled]="profileSaving()"
-                      class="rounded-lg bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary disabled:opacity-60 cursor-pointer"
-                    >
-                      {{ profileSaving() ? 'Saving...' : 'Save Profile' }}
-                    </button>
-                  </div>
-                </div>
-              }
-            </section>
-          }
-        </main>
-      </div>
-
-      @if (isRestaurantModalOpen()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div class="fixed inset-0 bg-black/60" (click)="isRestaurantModalOpen.set(false)"></div>
-          <div
-            class="relative z-10 w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6"
-          >
-            <div class="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-              <h3 class="font-display text-xl text-primary">
-                {{ selectedRestaurant() ? 'Edit Restaurant' : 'Add Restaurant' }}
-              </h3>
+        <!-- ROUTE 4: RESTAURANTS -->
+        @if (activeTab() === 'restaurants') {
+          <div class="w-full space-y-5 animate-fadeIn">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-1">
+              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                All Restaurants
+                @if (!restaurantsLoading()) {
+                  ({{ adminRestaurants().length }})
+                }
+              </h2>
               <button
                 type="button"
-                (click)="isRestaurantModalOpen.set(false)"
-                class="p-2 text-on-primary-container hover:text-primary cursor-pointer"
+                (click)="openCreateRestaurant()"
+                class="inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-xs"
               >
-                <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+                <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
+                Add Restaurant
               </button>
             </div>
 
-            @if (errorMessage()) {
-              <p class="text-xs text-error">{{ errorMessage() }}</p>
+            @if (restaurantsLoading()) {
+              <div class="space-y-4" role="status" aria-label="Loading restaurants">
+                @for (card of skeletonFour; track card) {
+                  <div
+                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5 animate-pulse"
+                  >
+                    <div class="flex items-start gap-4 flex-1 min-w-0">
+                      <div
+                        class="w-20 h-20 rounded-xl bg-surface-container-high shrink-0"
+                      ></div>
+                      <div class="space-y-2.5 flex-1 min-w-0 pt-0.5">
+                        <div class="h-5 w-44 rounded bg-surface-container-high"></div>
+                        <div class="h-3.5 w-36 rounded bg-surface-container-low"></div>
+                        <div class="h-3 w-52 rounded bg-surface-container-low"></div>
+                        <div class="h-5 w-16 rounded bg-surface-container-high"></div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <div class="w-9 h-9 rounded-lg bg-surface-container-high"></div>
+                      <div class="w-9 h-9 rounded-lg bg-surface-container-high"></div>
+                      <div class="w-9 h-9 rounded-lg bg-surface-container-high"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else if (adminRestaurants().length > 0) {
+              <div class="space-y-4">
+                @for (restaurant of adminRestaurants(); track restaurant._id) {
+                  <div
+                    class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5"
+                  >
+                    <div class="flex items-start gap-4 min-w-0">
+                      <img
+                        [src]="restaurant.image || '/restaurant_1.png'"
+                        [alt]="restaurant.name"
+                        class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-outline-variant/20 shrink-0"
+                      />
+                      <div class="space-y-1 min-w-0">
+                        <h3 class="font-display text-lg text-primary truncate">
+                          {{ restaurant.name }}
+                        </h3>
+                        <p class="text-xs text-on-primary-container">
+                          {{ restaurant.cuisine }} • {{ restaurant.location }}
+                        </p>
+                        <p class="text-[11px] text-on-primary-container break-all">
+                          Owner: {{ restaurant.owner?.name || 'Unknown' }} •
+                          {{ restaurant.owner?.email || '' }}
+                        </p>
+                        <span
+                          [class.bg-success-container]="restaurant.status === 'approved'"
+                          [class.text-success]="restaurant.status === 'approved'"
+                          [class.bg-error-container]="restaurant.status === 'rejected'"
+                          [class.text-error]="restaurant.status === 'rejected'"
+                          [class.bg-secondary-container]="restaurant.status === 'pending'"
+                          [class.text-secondary]="restaurant.status === 'pending'"
+                          class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                        >
+                          {{ restaurant.status }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      class="flex items-center justify-end md:justify-start gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-outline-variant/15 shrink-0"
+                    >
+                      <button
+                        type="button"
+                        (click)="openRestaurantDetails(restaurant)"
+                        class="p-2.5 rounded-lg border border-outline-variant/30 text-primary hover:bg-surface-container-low transition-colors cursor-pointer"
+                        title="View details"
+                        aria-label="View restaurant details"
+                      >
+                        <lucide-icon [img]="Eye" class="w-4 h-4"></lucide-icon>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="openEditRestaurant(restaurant)"
+                        class="p-2.5 rounded-lg border border-outline-variant/30 text-primary hover:bg-surface-container-low transition-colors cursor-pointer"
+                        title="Edit restaurant"
+                        aria-label="Edit restaurant"
+                      >
+                        <lucide-icon [img]="Edit" class="w-4 h-4"></lucide-icon>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="deleteRestaurant(restaurant)"
+                        [disabled]="actionLoading() === restaurant._id"
+                        class="p-2.5 rounded-lg border border-error/30 text-error hover:bg-error-container transition-colors cursor-pointer disabled:opacity-50"
+                        title="Delete restaurant"
+                        aria-label="Delete restaurant"
+                      >
+                        <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+              >
+                No restaurants found.
+              </div>
+            }
+          </div>
+        }
+
+        <!-- ROUTE 5: PROFILE -->
+        @if (activeTab() === 'profile') {
+          <section class="w-full space-y-6 animate-fadeIn">
+            <div>
+              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                Admin Profile
+              </h2>
+              <p class="mt-1 text-xs text-on-primary-container">
+                Update your account contact details and profile image.
+              </p>
+            </div>
+
+            @if (profileError()) {
+              <p
+                role="alert"
+                class="rounded-xl bg-error-container px-4 py-3 text-xs text-on-error-container"
+              >
+                {{ profileError() }}
+              </p>
+            }
+            @if (profileMessage()) {
+              <p
+                role="status"
+                class="rounded-xl bg-success-container px-4 py-3 text-xs text-success"
+              >
+                {{ profileMessage() }}
+              </p>
             }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Restaurant Name *</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().name"
-                  name="adminName"
-                  placeholder="Restaurant name"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
+            @if (profileLoading()) {
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6 animate-pulse"
+                role="status"
+                aria-label="Loading profile"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                  <div class="w-20 h-20 rounded-full bg-surface-container-high shrink-0"></div>
+                  <div class="h-10 w-32 rounded-lg bg-surface-container-high"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div class="space-y-2">
+                    <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+                    <div class="h-11 w-full rounded-lg bg-surface-container-high"></div>
+                  </div>
+                  <div class="space-y-2">
+                    <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+                    <div class="h-11 w-full rounded-lg bg-surface-container-high"></div>
+                  </div>
+                  <div class="space-y-2 sm:col-span-2">
+                    <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+                    <div class="h-11 w-full rounded-lg bg-surface-container-high"></div>
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <div class="h-11 w-32 rounded-lg bg-surface-container-high"></div>
+                </div>
               </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Cuisine *</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().cuisine"
-                  name="adminCuisine"
-                  placeholder="Italian"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2 sm:col-span-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Description *</label
-                >
-                <textarea
-                  [(ngModel)]="restaurantForm().description"
-                  name="adminDescription"
-                  rows="3"
-                  placeholder="Restaurant description"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs resize-none"
-                ></textarea>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Price Range</label
-                >
-                <select
-                  [(ngModel)]="restaurantForm().priceRange"
-                  name="adminPrice"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                >
-                  <option value="$">$ — Budget-friendly (most affordable)</option>
-                  <option value="$$">$$ — Moderate (mid-range)</option>
-                  <option value="$$$">$$$ — Upscale (higher-priced)</option>
-                  <option value="$$$$">$$$$ — Fine dining (premium)</option>
-                </select>
-                <p class="text-[11px] text-on-primary-container">
-                  This is a relative price level, not a fixed menu price. More dollar signs mean a
-                  higher price.
-                </p>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Status</label
-                >
-                <select
-                  [(ngModel)]="restaurantForm().status"
-                  name="adminStatus"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                >
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Location *</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().location"
-                  name="adminLocation"
-                  placeholder="City"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Address *</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().address"
-                  name="adminAddress"
-                  placeholder="Full address"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Executive Chef *</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().chef"
-                  name="adminChef"
-                  placeholder="Chef name"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Phone</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().phone"
-                  name="adminPhone"
-                  placeholder="+880..."
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Opening Hours</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().openingHours"
-                  name="adminOpening"
-                  placeholder="09:00 - 21:00"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Total Seats</label
-                >
-                <input
-                  type="number"
-                  min="1"
-                  [(ngModel)]="restaurantForm().totalSeats"
-                  name="adminSeats"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2 sm:col-span-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Tags (comma separated)</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().tags"
-                  name="adminTags"
-                  placeholder="Romantic, Fine Dining"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2 sm:col-span-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Available Slots (comma separated)</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().availableSlots"
-                  name="adminSlots"
-                  placeholder="12:00,13:00,19:00"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2 sm:col-span-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Owner Account *</label
-                >
-                <select
-                  [ngModel]="restaurantForm().ownerId"
-                  (ngModelChange)="onOwnerChange($event)"
-                  name="adminOwner"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                >
-                  <option value="">Select owner account</option>
-                  @for (owner of owners(); track owner._id) {
-                    <option [value]="owner._id">{{ owner.name }} ({{ owner.email }})</option>
-                  }
-                </select>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Owner Name</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().ownerName"
-                  name="adminOwnerName"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Owner Email</label
-                >
-                <input
-                  type="email"
-                  [(ngModel)]="restaurantForm().ownerEmail"
-                  name="adminOwnerEmail"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2 sm:col-span-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Owner Phone</label
-                >
-                <input
-                  [(ngModel)]="restaurantForm().ownerPhone"
-                  name="adminOwnerPhone"
-                  class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Cover Image</label
-                >
-                <div
-                  class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low flex items-center gap-4"
-                >
-                  @if (coverPreview()) {
-                    <div class="relative group w-36 h-20 shrink-0">
+            } @else if (adminProfile()) {
+              <div
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                  <div
+                    class="w-20 h-20 rounded-full overflow-hidden border border-outline-variant bg-surface-container-low text-xl font-semibold text-primary flex items-center justify-center shrink-0"
+                  >
+                    @if (profileImagePreview() || adminProfile()?.profileImage) {
                       <img
-                        [src]="coverPreview()"
-                        alt="Cover preview"
-                        class="w-full h-full rounded-lg object-cover"
+                        [src]="profileImagePreview() || adminProfile()?.profileImage"
+                        alt="Profile preview"
+                        class="w-full h-full object-cover"
+                      />
+                    } @else {
+                      {{ profileInitial() }}
+                    }
+                  </div>
+                  <label
+                    class="inline-flex w-fit cursor-pointer items-center rounded-lg border border-outline-variant/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low transition-colors"
+                  >
+                    Change photo
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      class="sr-only"
+                      (change)="onProfileImageSelected($event)"
+                    />
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <label
+                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                  >
+                    Name
+                    <input
+                      [value]="adminProfile()?.name"
+                      readonly
+                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+                    />
+                  </label>
+                  <label
+                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                  >
+                    Email
+                    <input
+                      [value]="adminProfile()?.email"
+                      readonly
+                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+                    />
+                  </label>
+                  <label
+                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container sm:col-span-2"
+                  >
+                    Phone
+                    <input
+                      type="tel"
+                      [ngModel]="profilePhone()"
+                      (ngModelChange)="profilePhone.set($event)"
+                      name="adminProfilePhone"
+                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm normal-case text-on-surface focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <div class="flex justify-end">
+                  <button
+                    type="button"
+                    (click)="saveProfile()"
+                    [disabled]="profileSaving()"
+                    class="w-full sm:w-auto rounded-lg bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary transition-soft disabled:opacity-60 cursor-pointer"
+                  >
+                    {{ profileSaving() ? 'Saving...' : 'Save Profile' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      </div>
+    </main>
+  </div>
+
+  <!-- Create / Edit Restaurant Modal -->
+  @if (isRestaurantModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+        (click)="isRestaurantModalOpen.set(false)"
+      ></div>
+      <div
+        class="relative z-10 w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-6 animate-fadeIn"
+      >
+        <div class="flex items-center justify-between border-b border-outline-variant/20 pb-4">
+          <h3 class="font-display text-xl text-primary">
+            {{ selectedRestaurant() ? 'Edit Restaurant' : 'Add Restaurant' }}
+          </h3>
+          <button
+            type="button"
+            (click)="isRestaurantModalOpen.set(false)"
+            class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer"
+            aria-label="Close modal"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+        </div>
+
+        @if (errorMessage()) {
+          <p
+            role="alert"
+            class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container"
+          >
+            {{ errorMessage() }}
+          </p>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Restaurant Name *</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().name"
+              name="adminName"
+              placeholder="Restaurant name"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Cuisine *</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().cuisine"
+              name="adminCuisine"
+              placeholder="Italian"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2 sm:col-span-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Description *</label
+            >
+            <textarea
+              [(ngModel)]="restaurantForm().description"
+              name="adminDescription"
+              rows="3"
+              placeholder="Restaurant description"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs resize-none"
+            ></textarea>
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Price Range</label
+            >
+            <select
+              [(ngModel)]="restaurantForm().priceRange"
+              name="adminPrice"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            >
+              <option value="$">$ — Budget-friendly (most affordable)</option>
+              <option value="$$">$$ — Moderate (mid-range)</option>
+              <option value="$$$">$$$ — Upscale (higher-priced)</option>
+              <option value="$$$$">$$$$ — Fine dining (premium)</option>
+            </select>
+            <p class="text-[11px] text-on-primary-container">
+              This is a relative price level, not a fixed menu price. More dollar signs mean a
+              higher price.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Status</label
+            >
+            <select
+              [(ngModel)]="restaurantForm().status"
+              name="adminStatus"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            >
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Location *</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().location"
+              name="adminLocation"
+              placeholder="City"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Address *</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().address"
+              name="adminAddress"
+              placeholder="Full address"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Executive Chef *</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().chef"
+              name="adminChef"
+              placeholder="Chef name"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Phone</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().phone"
+              name="adminPhone"
+              placeholder="+880..."
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Opening Hours</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().openingHours"
+              name="adminOpening"
+              placeholder="09:00 - 21:00"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Total Seats</label
+            >
+            <input
+              type="number"
+              min="1"
+              [(ngModel)]="restaurantForm().totalSeats"
+              name="adminSeats"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2 sm:col-span-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Tags (comma separated)</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().tags"
+              name="adminTags"
+              placeholder="Romantic, Fine Dining"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2 sm:col-span-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Available Slots (comma separated)</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().availableSlots"
+              name="adminSlots"
+              placeholder="12:00,13:00,19:00"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2 sm:col-span-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Owner Account *</label
+            >
+            <select
+              [ngModel]="restaurantForm().ownerId"
+              (ngModelChange)="onOwnerChange($event)"
+              name="adminOwner"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            >
+              <option value="">Select owner account</option>
+              @for (owner of owners(); track owner._id) {
+                <option [value]="owner._id">{{ owner.name }} ({{ owner.email }})</option>
+              }
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Owner Name</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().ownerName"
+              name="adminOwnerName"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Owner Email</label
+            >
+            <input
+              type="email"
+              [(ngModel)]="restaurantForm().ownerEmail"
+              name="adminOwnerEmail"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2 sm:col-span-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Owner Phone</label
+            >
+            <input
+              [(ngModel)]="restaurantForm().ownerPhone"
+              name="adminOwnerPhone"
+              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Cover Image</label
+            >
+            <div
+              class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low flex flex-col sm:flex-row items-start sm:items-center gap-4"
+            >
+              @if (coverPreview()) {
+                <div class="relative group w-36 h-20 shrink-0">
+                  <img
+                    [src]="coverPreview()"
+                    alt="Cover preview"
+                    class="w-full h-full rounded-lg object-cover"
+                  />
+                  <button
+                    type="button"
+                    (click)="removeCover()"
+                    class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer"
+                    title="Remove cover image"
+                  >
+                    <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
+                  </button>
+                </div>
+              } @else {
+                <div
+                  class="w-36 h-20 rounded-lg border border-outline-variant/20 bg-surface-container-high shrink-0"
+                ></div>
+              }
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onCoverSelected($event)"
+                class="w-full text-xs"
+              />
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
+              >Gallery Images (up to 8)</label
+            >
+            <div
+              class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-3"
+            >
+              @if (galleryPreviews().length > 0) {
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  @for (preview of galleryPreviews(); track preview; let index = $index) {
+                    <div class="relative group">
+                      <img
+                        [src]="preview"
+                        alt="Gallery preview"
+                        class="w-full h-24 rounded-lg object-cover"
                       />
                       <button
                         type="button"
-                        (click)="removeCover()"
+                        (click)="removeGalleryPreview(index)"
                         class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer"
-                        title="Remove cover image"
+                        title="Remove gallery image"
                       >
                         <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
                       </button>
                     </div>
-                  } @else {
-                    <div
-                      class="w-36 h-20 rounded-lg border border-outline-variant/20 bg-surface-container-highest animate-pulse shrink-0"
-                    ></div>
                   }
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    (change)="onCoverSelected($event)"
-                    class="w-full text-xs"
-                  />
                 </div>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-                  >Gallery Images (up to 8)</label
-                >
-                <div
-                  class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-3"
-                >
-                  @if (galleryPreviews().length > 0) {
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      @for (preview of galleryPreviews(); track preview; let index = $index) {
-                        <div class="relative group">
-                          <img
-                            [src]="preview"
-                            alt="Gallery preview"
-                            class="w-full h-24 rounded-lg object-cover"
-                          />
-                          <button
-                            type="button"
-                            (click)="removeGalleryPreview(index)"
-                            class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer"
-                            title="Remove gallery image"
-                          >
-                            <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  }
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    (change)="onGallerySelected($event)"
-                    class="w-full text-xs"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div class="flex justify-end gap-3 border-t border-outline-variant/20 pt-5">
-              <button
-                type="button"
-                (click)="isRestaurantModalOpen.set(false)"
-                class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase border border-outline-variant/30 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                (click)="saveRestaurant()"
-                [disabled]="actionLoading() === 'create' || !!actionLoading()"
-                class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase bg-primary text-on-primary cursor-pointer"
-              >
-                {{ actionLoading() ? 'Saving...' : 'Save Restaurant' }}
-              </button>
+              }
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                (change)="onGallerySelected($event)"
+                class="w-full text-xs"
+              />
             </div>
           </div>
         </div>
-      }
 
-      @if (isRestaurantDetailsOpen(); as open) {
-        @if (selectedRestaurant(); as restaurant) {
-          <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div
-              class="fixed inset-0 bg-black/60"
-              (click)="isRestaurantDetailsOpen.set(false)"
-            ></div>
-            <div
-              class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5"
-            >
-              <div class="flex items-start justify-between gap-4">
-                <div>
-                  <h3 class="font-display text-2xl text-primary">{{ restaurant.name }}</h3>
-                  <p class="text-xs text-on-primary-container">
-                    {{ restaurant.cuisine }} • {{ restaurant.location }}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  (click)="isRestaurantDetailsOpen.set(false)"
-                  class="p-2 text-on-primary-container cursor-pointer"
-                >
-                  <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
-                </button>
-              </div>
-              <img
-                [src]="restaurant.image || '/restaurant_1.png'"
-                [alt]="restaurant.name"
-                class="w-full h-52 object-cover rounded-xl"
-              />
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <p><strong>Slug:</strong> {{ restaurant.slug || 'N/A' }}</p>
-                <p><strong>Status:</strong> {{ restaurant.status }}</p>
-                <p><strong>Address:</strong> {{ restaurant.address }}</p>
-                <p><strong>Chef:</strong> {{ restaurant.chef }}</p>
-                <p><strong>Phone:</strong> {{ restaurant.phone || 'Not provided' }}</p>
-                <p><strong>Hours:</strong> {{ restaurant.openingHours }}</p>
-                <p><strong>Seats:</strong> {{ restaurant.totalSeats }}</p>
-                <p><strong>Price:</strong> {{ restaurant.priceRange }}</p>
-                <p><strong>Slots:</strong> {{ restaurant.availableSlots.join(', ') || 'None' }}</p>
-                <p><strong>Tags:</strong> {{ restaurant.tags.join(', ') || 'None' }}</p>
-                <p>
-                  <strong>Rating:</strong> {{ restaurant.rating || 0 }} / 5 ({{
-                    restaurant.reviewCount || 0
-                  }}
-                  reviews)
-                </p>
-                <p><strong>Featured:</strong> {{ restaurant.featured ? 'Yes' : 'No' }}</p>
-                <p><strong>Exclusive:</strong> {{ restaurant.exclusive ? 'Yes' : 'No' }}</p>
-                <p class="sm:col-span-2">
-                  <strong>Owner:</strong> {{ restaurant.owner?.name }} •
-                  {{ restaurant.owner?.email }} • {{ restaurant.owner?.phone || 'No phone' }}
-                </p>
-                <p class="sm:col-span-2">
-                  <strong>Created:</strong> {{ restaurant.createdAt || 'N/A' }}
-                </p>
-              </div>
-              <p class="text-sm text-on-primary-container">{{ restaurant.description }}</p>
-              @if (restaurant.galleryImages.length) {
-                <div class="space-y-3">
-                  <h4 class="font-display text-lg text-primary">Gallery</h4>
-                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    @for (image of restaurant.galleryImages; track image) {
-                      <img
-                        [src]="image"
-                        [alt]="restaurant.name + ' gallery'"
-                        class="w-full h-28 rounded-lg object-cover"
-                      />
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        }
-      }
+        <div class="flex flex-wrap justify-end gap-3 border-t border-outline-variant/20 pt-5">
+          <button
+            type="button"
+            (click)="isRestaurantModalOpen.set(false)"
+            class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase border border-outline-variant/30 hover:bg-surface-container-low transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="saveRestaurant()"
+            [disabled]="actionLoading() === 'create' || !!actionLoading()"
+            class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase bg-primary text-on-primary hover:bg-secondary transition-soft disabled:opacity-60 cursor-pointer"
+          >
+            {{ actionLoading() ? 'Saving...' : 'Save Restaurant' }}
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
+  }
+
+  <!-- Restaurant Details Modal -->
+  @if (isRestaurantDetailsOpen(); as open) {
+    @if (selectedRestaurant(); as restaurant) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+          (click)="isRestaurantDetailsOpen.set(false)"
+        ></div>
+        <div
+          class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-5 animate-fadeIn"
+        >
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <h3 class="font-display text-2xl text-primary truncate">{{ restaurant.name }}</h3>
+              <p class="text-xs text-on-primary-container">
+                {{ restaurant.cuisine }} • {{ restaurant.location }}
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="isRestaurantDetailsOpen.set(false)"
+              class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer shrink-0"
+              aria-label="Close details"
+            >
+              <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+            </button>
+          </div>
+          <img
+            [src]="restaurant.image || '/restaurant_1.png'"
+            [alt]="restaurant.name"
+            class="w-full h-52 object-cover rounded-xl"
+          />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <p><strong>Slug:</strong> {{ restaurant.slug || 'N/A' }}</p>
+            <p><strong>Status:</strong> {{ restaurant.status }}</p>
+            <p><strong>Address:</strong> {{ restaurant.address }}</p>
+            <p><strong>Chef:</strong> {{ restaurant.chef }}</p>
+            <p><strong>Phone:</strong> {{ restaurant.phone || 'Not provided' }}</p>
+            <p><strong>Hours:</strong> {{ restaurant.openingHours }}</p>
+            <p><strong>Seats:</strong> {{ restaurant.totalSeats }}</p>
+            <p><strong>Price:</strong> {{ restaurant.priceRange }}</p>
+            <p><strong>Slots:</strong> {{ restaurant.availableSlots.join(', ') || 'None' }}</p>
+            <p><strong>Tags:</strong> {{ restaurant.tags.join(', ') || 'None' }}</p>
+            <p>
+              <strong>Rating:</strong> {{ restaurant.rating || 0 }} / 5 ({{
+                restaurant.reviewCount || 0
+              }}
+              reviews)
+            </p>
+            <p><strong>Featured:</strong> {{ restaurant.featured ? 'Yes' : 'No' }}</p>
+            <p><strong>Exclusive:</strong> {{ restaurant.exclusive ? 'Yes' : 'No' }}</p>
+            <p class="sm:col-span-2 break-all">
+              <strong>Owner:</strong> {{ restaurant.owner?.name }} •
+              {{ restaurant.owner?.email }} • {{ restaurant.owner?.phone || 'No phone' }}
+            </p>
+            <p class="sm:col-span-2">
+              <strong>Created:</strong> {{ restaurant.createdAt || 'N/A' }}
+            </p>
+          </div>
+          <p class="text-sm text-on-primary-container">{{ restaurant.description }}</p>
+          @if (restaurant.galleryImages.length) {
+            <div class="space-y-3">
+              <h4 class="font-display text-lg text-primary">Gallery</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                @for (image of restaurant.galleryImages; track image) {
+                  <img
+                    [src]="image"
+                    [alt]="restaurant.name + ' gallery'"
+                    class="w-full h-28 rounded-lg object-cover"
+                  />
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
 </div>

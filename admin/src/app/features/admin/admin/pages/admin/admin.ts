@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -17,7 +17,9 @@ import {
   Edit,
   Trash2,
   Eye,
-  LogOut
+  LogOut,
+  Menu,
+  Store,
 } from 'lucide-angular';
 import { ApiService } from '../../../../../shared/services/api-service';
 import { environment } from '../../../../../../environments/environment';
@@ -60,7 +62,7 @@ export interface AdminRestaurant {
   name: string;
   description: string;
   cuisine: string;
-  priceRange: "$" | "$$" | "$$$" | "$$$$";
+  priceRange: '$' | '$$' | '$$$' | '$$$$';
   location: string;
   address: string;
   chef: string;
@@ -71,7 +73,7 @@ export interface AdminRestaurant {
   totalSeats: number;
   image: string;
   galleryImages: string[];
-  status: "pending" | "approved" | "rejected";
+  status: 'pending' | 'approved' | 'rejected';
   slug?: string;
   rating?: number;
   reviewCount?: number;
@@ -86,13 +88,17 @@ export interface AdminOwner {
   name: string;
   email: string;
   phone?: string;
-  role: "owner" | "user";
+  role: 'owner' | 'user';
 }
 
 type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'profile';
 
 const isAdminSection = (value: string | null): value is AdminSection =>
-  value === 'approvals' || value === 'restaurants' || value === 'analytics' || value === 'cuisines' || value === 'profile';
+  value === 'approvals'
+  || value === 'restaurants'
+  || value === 'analytics'
+  || value === 'cuisines'
+  || value === 'profile';
 
 interface AdminProfile {
   name: string;
@@ -106,7 +112,7 @@ interface AdminProfile {
   standalone: true,
   imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './admin.html',
-  styleUrl: './admin.css'
+  styleUrl: './admin.css',
 })
 export class Admin implements OnInit {
   private readonly apiService = inject(ApiService);
@@ -129,8 +135,17 @@ export class Admin implements OnInit {
   readonly Trash2 = Trash2;
   readonly Eye = Eye;
   readonly LogOut = LogOut;
+  readonly Menu = Menu;
+  readonly Store = Store;
+
+  readonly skeletonTwo = [1, 2];
+  readonly skeletonFour = [1, 2, 3, 4];
+  readonly skeletonFive = [1, 2, 3, 4, 5];
+  readonly skeletonSix = [1, 2, 3, 4, 5, 6];
 
   activeTab = signal<AdminSection>('approvals');
+  mobileSidebarOpen = signal(false);
+
   adminProfile = signal<AdminProfile | null>(null);
   profilePhone = signal('');
   profileImagePreview = signal('');
@@ -139,11 +154,16 @@ export class Admin implements OnInit {
   profileLoading = signal(true);
   profileSaving = signal(false);
   private selectedProfileImage: File | null = null;
-  loading = signal<boolean>(true);
+
+  approvalsLoading = signal(true);
+  analyticsLoading = signal(true);
+  cuisinesLoading = signal(true);
+  restaurantsLoading = signal(true);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
   restaurantsLoaded = signal(false);
   cuisinesLoaded = signal(false);
+  private sidebarPreloaded = false;
 
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
@@ -158,7 +178,7 @@ export class Admin implements OnInit {
     name: '',
     description: '',
     cuisine: '',
-    priceRange: '$$' as "$" | "$$" | "$$$" | "$$$$",
+    priceRange: '$$' as '$' | '$$' | '$$$' | '$$$$',
     location: '',
     address: '',
     chef: '',
@@ -167,7 +187,7 @@ export class Admin implements OnInit {
     tags: '',
     availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
     totalSeats: 20,
-    status: 'pending' as "pending" | "approved" | "rejected",
+    status: 'pending' as 'pending' | 'approved' | 'rejected',
     ownerId: '',
     ownerName: '',
     ownerEmail: '',
@@ -187,8 +207,29 @@ export class Admin implements OnInit {
 
   pendingCount = computed(() => this.pendingRequests().length);
 
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isRestaurantModalOpen()) {
+      this.isRestaurantModalOpen.set(false);
+    } else if (this.isRestaurantDetailsOpen()) {
+      this.isRestaurantDetailsOpen.set(false);
+    } else if (this.mobileSidebarOpen()) {
+      this.mobileSidebarOpen.set(false);
+    }
+  }
+
+  toggleMobileSidebar(): void {
+    this.mobileSidebarOpen.update((open) => !open);
+  }
+
+  closeMobileSidebar(): void {
+    this.mobileSidebarOpen.set(false);
+  }
+
   switchTab(tab: AdminSection): void {
     this.activeTab.set(tab);
+    this.mobileSidebarOpen.set(false);
+    this.errorMessage.set('');
     void this.router.navigate(['/', tab]);
   }
 
@@ -200,7 +241,88 @@ export class Admin implements OnInit {
         if (isAdminSection(section)) {
           this.activeTab.set(section);
           this.fetchAdminData(section);
+          this.preloadSidebarAndHeaderData(section);
         }
+      });
+  }
+
+  private preloadSidebarAndHeaderData(initialSection: AdminSection): void {
+    if (this.sidebarPreloaded) return;
+    this.sidebarPreloaded = true;
+
+    if (initialSection !== 'profile' && !this.adminProfile()) {
+      this.apiService.GET<AdminProfile>('/auth/me')
+        .then((response) => {
+          this.adminProfile.set(response.data);
+          this.profilePhone.set(response.data.phone ?? '');
+        })
+        .catch(() => {
+          // Profile tab handles full error display if visited directly.
+        });
+    }
+
+    if (initialSection !== 'approvals' && initialSection !== 'restaurants' && !this.restaurantsLoaded()) {
+      this.apiService.GET<any[]>('/admin/restaurants')
+        .then((response) => {
+          this.applyRestaurantsData(Array.isArray(response.data) ? response.data : []);
+        })
+        .catch(() => {
+          // Section visit handles full error display.
+        });
+    }
+
+    if (initialSection !== 'cuisines' && !this.cuisinesLoaded()) {
+      this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts')
+        .then((response) => {
+          this.cuisines.set(Array.isArray(response.data) ? response.data : []);
+          this.cuisinesLoaded.set(true);
+        })
+        .catch(() => {
+          // Cuisines tab handles full error display.
+        });
+    }
+  }
+
+  private applyRestaurantsData(restaurants: any[]): void {
+    this.adminRestaurants.set(restaurants as AdminRestaurant[]);
+    this.restaurantsLoaded.set(true);
+
+    this.pendingRequests.set(
+      restaurants
+        .filter((restaurant: any) => restaurant.status === 'pending')
+        .map((restaurant: any) => ({
+          id: restaurant._id,
+          name: restaurant.name,
+          description: restaurant.description ?? '',
+          cuisine: restaurant.cuisine ?? '',
+          city: restaurant.location ?? '',
+          capacity: `${restaurant.totalSeats ?? 0} seats`,
+          ownerName: restaurant.owner?.name ?? 'Unknown owner',
+          ownerEmail: restaurant.owner?.email ?? '',
+        })),
+    );
+
+    this.establishments.set(
+      restaurants
+        .filter((restaurant: any) => restaurant.status !== 'pending')
+        .map((restaurant: any) => ({
+          id: restaurant._id,
+          establishment: restaurant.name,
+          cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
+          ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
+          status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
+        })),
+    );
+  }
+
+  private refreshCuisineCountsSilently(): void {
+    this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts')
+      .then((response) => {
+        this.cuisines.set(Array.isArray(response.data) ? response.data : []);
+        this.cuisinesLoaded.set(true);
+      })
+      .catch(() => {
+        // Silent badge refresh.
       });
   }
 
@@ -212,11 +334,11 @@ export class Admin implements OnInit {
     this.profileLoading.set(true);
     this.profileError.set('');
     this.apiService.GET<AdminProfile>('/auth/me')
-      .then(response => {
+      .then((response) => {
         this.adminProfile.set(response.data);
         this.profilePhone.set(response.data.phone ?? '');
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('Error fetching admin profile:', error);
         this.profileError.set(error?.response?.data?.message || 'Unable to load your profile.');
       })
@@ -260,14 +382,14 @@ export class Admin implements OnInit {
     this.profileError.set('');
     this.profileMessage.set('');
     this.apiService.PUT<AdminProfile>('/auth/me', formData)
-      .then(response => {
+      .then((response) => {
         this.adminProfile.set(response.data);
         this.profilePhone.set(response.data.phone ?? '');
         this.profileImagePreview.set('');
         this.selectedProfileImage = null;
         this.profileMessage.set('Profile updated successfully.');
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('Error updating admin profile:', error);
         this.profileError.set(error?.response?.data?.message || 'Unable to update your profile.');
       })
@@ -280,10 +402,12 @@ export class Admin implements OnInit {
       return;
     }
 
-    this.loading.set(true);
     this.errorMessage.set('');
 
     if (section === 'approvals' || section === 'restaurants') {
+      const targetLoader = section === 'approvals' ? this.approvalsLoading : this.restaurantsLoading;
+      targetLoader.set(true);
+
       const ownersRequest = section === 'restaurants'
         ? this.apiService.GET<AdminOwner[]>('/admin/owners')
         : Promise.resolve(null);
@@ -291,48 +415,28 @@ export class Admin implements OnInit {
       Promise.all([
         this.apiService.GET<any[]>('/admin/restaurants'),
         ownersRequest,
-      ]).then(([restaurantsResponse, ownersResponse]) => {
-        const restaurants = Array.isArray(restaurantsResponse.data)
-          ? restaurantsResponse.data
-          : [];
-        this.adminRestaurants.set(restaurants as AdminRestaurant[]);
-        this.restaurantsLoaded.set(true);
-        if (ownersResponse) {
-          this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
-        }
-
-        this.pendingRequests.set(restaurants
-          .filter((restaurant: any) => restaurant.status === 'pending')
-          .map((restaurant: any) => ({
-            id: restaurant._id,
-            name: restaurant.name,
-            description: restaurant.description ?? '',
-            cuisine: restaurant.cuisine ?? '',
-            city: restaurant.location ?? '',
-            capacity: `${restaurant.totalSeats ?? 0} seats`,
-            ownerName: restaurant.owner?.name ?? 'Unknown owner',
-            ownerEmail: restaurant.owner?.email ?? '',
-          })));
-
-        this.establishments.set(restaurants
-          .filter((restaurant: any) => restaurant.status !== 'pending')
-          .map((restaurant: any) => ({
-            id: restaurant._id,
-            establishment: restaurant.name,
-            cuisineCity: `${restaurant.cuisine ?? ''} • ${restaurant.location ?? ''}`,
-            ownerAccount: restaurant.owner?.name ?? 'Unknown owner',
-            status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
-          })));
-      }).catch(error => {
-        console.error('Error fetching admin restaurants:', error);
-        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
-      }).finally(() => this.loading.set(false));
+      ])
+        .then(([restaurantsResponse, ownersResponse]) => {
+          const restaurants = Array.isArray(restaurantsResponse.data)
+            ? restaurantsResponse.data
+            : [];
+          this.applyRestaurantsData(restaurants);
+          if (ownersResponse) {
+            this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
+          }
+        })
+        .catch((error) => {
+          console.error('Error fetching admin restaurants:', error);
+          this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
+        })
+        .finally(() => targetLoader.set(false));
       return;
     }
 
     if (section === 'analytics') {
+      this.analyticsLoading.set(true);
       this.apiService.GET<any>('/admin/stats')
-        .then(response => {
+        .then((response) => {
           const statsData = response.data ?? {};
           this.stats.set({
             activeDiners: statsData.users?.totalUsers ?? 0,
@@ -340,29 +444,36 @@ export class Admin implements OnInit {
             venues: statsData.restaurants?.total ?? 0,
             bookings: statsData.bookings?.total ?? 0,
           });
-          this.recentBookings.set((statsData.latestBookings ?? []).map((booking: any) => ({
-            refCode: booking._id,
-            dinerName: booking.user?.name ?? 'Unknown diner',
-            dinerEmail: booking.user?.email ?? '',
-            restaurant: booking.restaurant?.name ?? '',
-            details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-            status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
-          })));
-        }).catch(error => {
+          this.recentBookings.set(
+            (statsData.latestBookings ?? []).map((booking: any) => ({
+              refCode: booking._id,
+              dinerName: booking.user?.name ?? 'Unknown diner',
+              dinerEmail: booking.user?.email ?? '',
+              restaurant: booking.restaurant?.name ?? '',
+              details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+              status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
+            })),
+          );
+        })
+        .catch((error) => {
           console.error('Error fetching admin analytics:', error);
           this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch analytics');
-        }).finally(() => this.loading.set(false));
+        })
+        .finally(() => this.analyticsLoading.set(false));
       return;
     }
 
+    this.cuisinesLoading.set(true);
     this.apiService.GET<CuisineSummary[]>('/restaurants/cuisines/counts')
-      .then(response => {
+      .then((response) => {
         this.cuisines.set(Array.isArray(response.data) ? response.data : []);
         this.cuisinesLoaded.set(true);
-      }).catch(error => {
+      })
+      .catch((error) => {
         console.error('Error fetching restaurant cuisines:', error);
         this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch cuisines');
-      }).finally(() => this.loading.set(false));
+      })
+      .finally(() => this.cuisinesLoading.set(false));
   }
 
   private formatDate(value: string): string {
@@ -379,7 +490,7 @@ export class Admin implements OnInit {
   }
 
   toggleEstablishmentStatus(id: string): void {
-    const establishment = this.establishments().find(item => item.id === id);
+    const establishment = this.establishments().find((item) => item.id === id);
     if (!establishment) return;
     this.updateRestaurantStatus(
       id,
@@ -392,9 +503,13 @@ export class Admin implements OnInit {
     status: 'approved' | 'rejected',
   ): void {
     this.actionLoading.set(id);
+    this.errorMessage.set('');
     this.apiService.PUT<any>(`/admin/restaurants/${id}/approve`, { status })
-      .then(() => this.fetchAdminData(this.activeTab()))
-      .catch(error => {
+      .then(() => {
+        this.fetchAdminData(this.activeTab());
+        this.refreshCuisineCountsSilently();
+      })
+      .catch((error) => {
         console.error('Error updating restaurant status:', error);
         this.errorMessage.set(error?.response?.data?.message || 'Failed to update restaurant status');
       })
@@ -402,6 +517,7 @@ export class Admin implements OnInit {
   }
 
   openCreateRestaurant(): void {
+    this.errorMessage.set('');
     this.selectedRestaurant.set(null);
     this.selectedCover = null;
     this.selectedGallery = [];
@@ -431,6 +547,7 @@ export class Admin implements OnInit {
   }
 
   openEditRestaurant(restaurant: AdminRestaurant): void {
+    this.errorMessage.set('');
     this.selectedRestaurant.set(restaurant);
     this.selectedCover = null;
     this.selectedGallery = [];
@@ -465,8 +582,8 @@ export class Admin implements OnInit {
   }
 
   onOwnerChange(ownerId: string): void {
-    const owner = this.owners().find(item => item._id === ownerId);
-    this.restaurantForm.update(form => ({
+    const owner = this.owners().find((item) => item._id === ownerId);
+    this.restaurantForm.update((form) => ({
       ...form,
       ownerId,
       ownerName: owner?.name ?? '',
@@ -496,9 +613,10 @@ export class Admin implements OnInit {
     const available = 8 - this.galleryPreviews().length;
     const newFiles = files.slice(0, Math.max(0, available));
     this.selectedGallery = [...this.selectedGallery, ...newFiles].slice(0, 8);
-    newFiles.forEach(file => {
+    newFiles.forEach((file) => {
       const reader = new FileReader();
-      reader.onload = () => this.galleryPreviews.update(previews => [...previews, String(reader.result)]);
+      reader.onload = () =>
+        this.galleryPreviews.update((previews) => [...previews, String(reader.result)]);
       reader.readAsDataURL(file);
     });
   }
@@ -506,17 +624,31 @@ export class Admin implements OnInit {
   removeGalleryPreview(index: number): void {
     const preview = this.galleryPreviews()[index];
     if (preview && preview.startsWith('http')) {
-      this.removedGalleryUrls.update(urls => [...urls, preview]);
+      this.removedGalleryUrls.update((urls) => [...urls, preview]);
     } else {
-      const previewIndex = this.galleryPreviews().slice(0, index).filter(item => !item.startsWith('http')).length;
-      this.selectedGallery = this.selectedGallery.filter((_, fileIndex) => fileIndex !== previewIndex);
+      const previewIndex = this.galleryPreviews()
+        .slice(0, index)
+        .filter((item) => !item.startsWith('http')).length;
+      this.selectedGallery = this.selectedGallery.filter(
+        (_, fileIndex) => fileIndex !== previewIndex,
+      );
     }
-    this.galleryPreviews.update(previews => previews.filter((_, itemIndex) => itemIndex !== index));
+    this.galleryPreviews.update((previews) =>
+      previews.filter((_, itemIndex) => itemIndex !== index),
+    );
   }
 
   saveRestaurant(): void {
     const form = this.restaurantForm();
-    if (!form.name || !form.description || !form.cuisine || !form.location || !form.address || !form.chef || !form.ownerId) {
+    if (
+      !form.name
+      || !form.description
+      || !form.cuisine
+      || !form.location
+      || !form.address
+      || !form.chef
+      || !form.ownerId
+    ) {
       this.errorMessage.set('Please complete all required restaurant and owner fields.');
       return;
     }
@@ -535,7 +667,7 @@ export class Admin implements OnInit {
     if (this.removedGalleryUrls().length) {
       formData.append('removeGallery', JSON.stringify(this.removedGalleryUrls()));
     }
-    this.selectedGallery.forEach(file => formData.append('galleryImages', file));
+    this.selectedGallery.forEach((file) => formData.append('galleryImages', file));
 
     this.actionLoading.set(this.selectedRestaurant()?._id ?? 'create');
     const existing = this.selectedRestaurant();
@@ -543,24 +675,38 @@ export class Admin implements OnInit {
       ? this.apiService.PUT<any>(`/admin/restaurants/${existing._id}`, formData)
       : this.apiService.POST<any>('/admin/restaurants', formData);
 
-    request.then(() => {
-      this.isRestaurantModalOpen.set(false);
-      this.selectedRestaurant.set(null);
-      this.fetchAdminData(this.activeTab());
-    }).catch(error => {
-      this.errorMessage.set(error?.response?.data?.message || 'Failed to save restaurant');
-    }).finally(() => this.actionLoading.set(null));
+    request
+      .then(() => {
+        this.isRestaurantModalOpen.set(false);
+        this.selectedRestaurant.set(null);
+        this.fetchAdminData(this.activeTab());
+        this.refreshCuisineCountsSilently();
+      })
+      .catch((error) => {
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to save restaurant');
+      })
+      .finally(() => this.actionLoading.set(null));
   }
 
   deleteRestaurant(restaurant: AdminRestaurant): void {
-    if (!window.confirm(`Delete ${restaurant.name}? Related bookings and reviews will also be deleted.`)) return;
+    if (
+      !window.confirm(
+        `Delete ${restaurant.name}? Related bookings and reviews will also be deleted.`,
+      )
+    ) {
+      return;
+    }
     this.actionLoading.set(restaurant._id);
+    this.errorMessage.set('');
     this.apiService.DELETE<any>(`/admin/restaurants/${restaurant._id}`)
       .then(() => {
-        if (this.selectedRestaurant()?._id === restaurant._id) this.isRestaurantDetailsOpen.set(false);
+        if (this.selectedRestaurant()?._id === restaurant._id) {
+          this.isRestaurantDetailsOpen.set(false);
+        }
         this.fetchAdminData(this.activeTab());
+        this.refreshCuisineCountsSilently();
       })
-      .catch(error => {
+      .catch((error) => {
         this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');
       })
       .finally(() => this.actionLoading.set(null));
@@ -575,7 +721,9 @@ export class Admin implements OnInit {
       if (clientPortal) window.location.assign(`${clientPortal}/?signedOut=1`);
     } catch (error: any) {
       console.error('Failed to sign out:', error);
-      this.errorMessage.set(error?.response?.data?.message || 'Unable to sign out. Please try again.');
+      this.errorMessage.set(
+        error?.response?.data?.message || 'Unable to sign out. Please try again.',
+      );
     }
   }
 }

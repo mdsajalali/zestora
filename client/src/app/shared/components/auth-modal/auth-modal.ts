@@ -27,6 +27,8 @@ import {
   Phone,
   Eye,
   EyeOff,
+  Store,
+  ShieldCheck,
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
@@ -93,9 +95,9 @@ export class AuthModal {
 
   // Demo accounts for login
   readonly demoAccounts = [
-    { label: 'Demo User', email: 'user@gmail.com' },
-    { label: 'Demo Owner', email: 'owner@gmail.com' },
-    { label: 'Demo Admin', email: 'admin@gmail.com' },
+    { label: 'Diner', hint: 'Book tables', email: 'user@gmail.com', icon: User },
+    { label: 'Owner', hint: 'Manage venue', email: 'owner@gmail.com', icon: Store },
+    { label: 'Admin', hint: 'Full console', email: 'admin@gmail.com', icon: ShieldCheck },
   ];
 
   constructor(private fb: FormBuilder) {

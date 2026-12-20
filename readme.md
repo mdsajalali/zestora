@@ -263,10 +263,8 @@ flowchart LR
 
 ## 🗺️ Roadmap
 
-- [ ] Automated tests (API integration tests + Angular unit tests) in CI
 - [ ] Pagination for restaurants, bookings and reviews
 - [ ] Email confirmation for new bookings
-- [ ] Shared library for code common to the owner and admin apps
 - [ ] Only verified diners (with a completed booking) can leave reviews
 
 ---

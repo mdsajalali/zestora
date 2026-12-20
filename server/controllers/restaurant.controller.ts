@@ -5,6 +5,7 @@ import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
+import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 
 const updateRestaurantRating = async (restaurantId: unknown): Promise<void> => {
     const result = await Review.aggregate([
@@ -32,10 +33,34 @@ export const getRestaurantReviews = async (req: Request, res: Response): Promise
             return;
         }
 
-        const reviews = await Review.find({ restaurant: restaurant._id })
-            .populate("user", "name")
-            .sort({ createdAt: -1 });
-        res.json(reviews);
+        const { isPaginated, page, limit, skip } = parsePagination(
+            req.query as Record<string, unknown>,
+            5,
+        );
+
+        if (!isPaginated) {
+            const reviews = await Review.find({ restaurant: restaurant._id })
+                .populate("user", "name")
+                .sort({ createdAt: -1 });
+            res.json(reviews);
+            return;
+        }
+
+        const [reviews, total] = await Promise.all([
+            Review.find({ restaurant: restaurant._id })
+                .populate("user", "name")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            Review.countDocuments({ restaurant: restaurant._id }),
+        ]);
+
+        res.json({
+            data: reviews,
+            pagination: buildPaginationMeta(page, limit, total),
+            averageRating: restaurant.rating ?? 0,
+            totalReviews: total,
+        });
     } catch (error: any) {
         res.status(400).json({ message: error.message });
     }
@@ -178,21 +203,53 @@ export const getRestaurants = async (
             sortOption = { priceRange: -1 };
         }
 
-        const restaurants = sort === "availability"
-            ? await Restaurant.aggregate([
-                { $match: queryObj },
-                {
-                    $addFields: {
-                        availableSlotCount: {
-                            $size: { $ifNull: ["$availableSlots", []] },
+        const { isPaginated, page, limit, skip } = parsePagination(
+            req.query as Record<string, unknown>,
+            12,
+        );
+
+        const fetchList = () => {
+            if (sort === "availability") {
+                const pipeline: any[] = [
+                    { $match: queryObj },
+                    {
+                        $addFields: {
+                            availableSlotCount: {
+                                $size: { $ifNull: ["$availableSlots", []] },
+                            },
                         },
                     },
-                },
-                { $sort: { availableSlotCount: -1, createdAt: -1 } },
-                { $project: { availableSlotCount: 0 } },
-            ])
-            : await Restaurant.find(queryObj).sort(sortOption);
-        res.json(restaurants);
+                    { $sort: { availableSlotCount: -1, createdAt: -1 } },
+                ];
+                if (isPaginated) {
+                    pipeline.push({ $skip: skip }, { $limit: limit });
+                }
+                pipeline.push({ $project: { availableSlotCount: 0 } });
+                return Restaurant.aggregate(pipeline);
+            }
+
+            const query = Restaurant.find(queryObj).sort(sortOption);
+            if (isPaginated) {
+                query.skip(skip).limit(limit);
+            }
+            return query;
+        };
+
+        if (!isPaginated) {
+            const restaurants = await fetchList();
+            res.json(restaurants);
+            return;
+        }
+
+        const [restaurants, total] = await Promise.all([
+            fetchList(),
+            Restaurant.countDocuments(queryObj),
+        ]);
+
+        res.json({
+            data: restaurants,
+            pagination: buildPaginationMeta(page, limit, total),
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

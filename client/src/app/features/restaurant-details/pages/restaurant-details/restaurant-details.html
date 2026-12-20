@@ -424,26 +424,15 @@
                   </p>
                 }
               }
-              @if (item.reviews.length > 5) {
-                <div class="flex justify-center pt-2">
-                  @if (visibleReviewCount() < item.reviews.length) {
-                    <button
-                      type="button"
-                      (click)="showMoreReviews()"
-                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
-                    >
-                      See more
-                    </button>
-                  } @else {
-                    <button
-                      type="button"
-                      (click)="showLessReviews()"
-                      class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-outline-variant/30 text-primary hover:bg-surface-container-low cursor-pointer"
-                    >
-                      See less
-                    </button>
-                  }
-                </div>
+              @if (!loadingReviews() && reviewTotalPages() > 1) {
+                <app-pagination
+                  [currentPage]="reviewPage()"
+                  [totalPages]="reviewTotalPages()"
+                  [totalItems]="reviewTotalCount()"
+                  [pageSize]="reviewPageSize"
+                  [disabled]="loadingReviews()"
+                  (pageChange)="onReviewPageChange($event)"
+                />
               }
             </div>
           </div>

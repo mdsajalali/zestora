@@ -109,6 +109,16 @@
           </div>
         </div>
       }
+      @if (!owner.loadingBookings() && owner.bookingsTotalPages() > 1) {
+        <app-pagination
+          [currentPage]="owner.bookingsPage()"
+          [totalPages]="owner.bookingsTotalPages()"
+          [totalItems]="owner.bookingsTotal()"
+          [pageSize]="owner.bookingsPageSize"
+          [disabled]="owner.loadingBookings()"
+          (pageChange)="owner.onBookingsPageChange($event)"
+        />
+      }
     </div>
   } @else {
     <div

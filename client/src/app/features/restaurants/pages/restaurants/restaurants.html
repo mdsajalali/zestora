@@ -342,6 +342,43 @@
             }
           </div>
 
+          @if (isLoadingMore()) {
+            <div
+              class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 animate-pulse"
+              role="status"
+              aria-label="Loading more restaurants"
+            >
+              @for (item of [1, 2]; track item) {
+                <div
+                  class="bg-surface-container-lowest border border-outline-variant/30 rounded-xl overflow-hidden shadow-sm flex flex-col"
+                >
+                  <div class="w-full aspect-16/10 bg-surface-container-low"></div>
+                  <div class="p-6 space-y-4">
+                    <div class="flex justify-between">
+                      <div class="h-3 w-20 rounded bg-surface-container-low"></div>
+                      <div class="h-3 w-16 rounded bg-surface-container-low"></div>
+                    </div>
+                    <div class="h-6 w-48 rounded bg-surface-container-low"></div>
+                    <div class="h-3.5 w-32 rounded bg-surface-container-low"></div>
+                    <div class="flex gap-2 pt-2">
+                      <div class="h-8 w-16 rounded-md bg-surface-container-low"></div>
+                      <div class="h-8 w-16 rounded-md bg-surface-container-low"></div>
+                      <div class="h-8 w-16 rounded-md bg-surface-container-low"></div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (hasMore()) {
+            <div #scrollSentinel class="h-8 w-full" aria-hidden="true"></div>
+          } @else if (filteredRestaurants().length > 0 && totalRestaurants() > pageSize) {
+            <p class="text-xs text-on-primary-container text-center py-8">
+              Showing all {{ totalRestaurants() }} restaurants
+            </p>
+          }
+
           @if (filteredRestaurants().length === 0) {
             <p class="text-sm text-on-primary-container text-center py-16">
               No restaurants match your filters.

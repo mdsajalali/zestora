@@ -131,8 +131,21 @@ export class Owner implements OnInit {
 
   reservations = signal<Reservation[]>([]);
 
+  readonly bookingsPageSize = 8;
+  bookingsPage = signal<number>(1);
+  bookingsTotalPages = signal<number>(1);
+  bookingsTotal = signal<number>(0);
+  confirmedBookingsCount = signal<number>(0);
+
+  readonly reviewsPageSize = 6;
+  reviewsPage = signal<number>(1);
+  reviewsTotalPages = signal<number>(1);
+  reviewsTotal = signal<number>(0);
+
   bookingsCount = computed(() =>
-    this.reservations().filter((r) => r.status === 'CONFIRMED').length,
+    this.bookingsLoaded()
+      ? this.confirmedBookingsCount()
+      : this.reservations().filter((r) => r.status === 'CONFIRMED').length,
   );
 
   @HostListener('document:keydown.escape')
@@ -263,28 +276,41 @@ export class Owner implements OnInit {
       .finally(() => this.loading.set(false));
   }
 
-  fetchOwnerBookings(): void {
+  fetchOwnerBookings(page = this.bookingsPage(), force = false): void {
     if (this.ownerRestaurant()?.status !== 'approved') return;
-    if (this.loadingBookings()) return;
+    if (this.loadingBookings() && !force) return;
 
     this.loadingBookings.set(true);
     this.bookingsError.set('');
-    this.apiService.GET<any[]>('/owner/bookings')
+    this.apiService
+      .GET<any>(`/owner/bookings?page=${page}&limit=${this.bookingsPageSize}`)
       .then((response) => {
-        const list = Array.isArray(response.data) ? response.data : [];
-        this.reservations.set(
-          list.map((booking: any) => ({
-            id: booking._id,
-            refCode: booking._id,
-            partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-            time: booking.time,
-            date: this.formatDate(booking.date),
-            status: booking.status === 'cancelled'
+        const payload = response.data;
+        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
+        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+
+        const mapped: Reservation[] = list.map((booking: any) => ({
+          id: booking._id,
+          refCode: booking.bookingId || booking._id,
+          partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+          time: booking.time,
+          date: this.formatDate(booking.date),
+          status:
+            booking.status === 'cancelled'
               ? 'CANCELLED'
               : booking.status === 'completed'
                 ? 'COMPLETED'
                 : 'CONFIRMED',
-          })),
+        }));
+
+        this.reservations.set(mapped);
+        this.bookingsPage.set(pagination?.page ?? page);
+        this.bookingsTotalPages.set(pagination?.totalPages ?? 1);
+        this.bookingsTotal.set(pagination?.total ?? mapped.length);
+        this.confirmedBookingsCount.set(
+          typeof payload?.confirmedCount === 'number'
+            ? payload.confirmedCount
+            : mapped.filter((r) => r.status === 'CONFIRMED').length,
         );
         this.bookingsLoaded.set(true);
       })
@@ -297,14 +323,22 @@ export class Owner implements OnInit {
       .finally(() => this.loadingBookings.set(false));
   }
 
-  fetchOwnerReviews(): void {
+  onBookingsPageChange(page: number): void {
+    this.fetchOwnerBookings(page, true);
+  }
+
+  fetchOwnerReviews(page = this.reviewsPage(), force = false): void {
     if (this.ownerRestaurant()?.status !== 'approved') return;
-    if (this.loadingReviews()) return;
+    if (this.loadingReviews() && !force) return;
 
     this.loadingReviews.set(true);
-    this.apiService.GET<any[]>('/owner/reviews')
+    this.apiService
+      .GET<any>(`/owner/reviews?page=${page}&limit=${this.reviewsPageSize}`)
       .then((response) => {
-        const list = Array.isArray(response.data) ? response.data : [];
+        const payload = response.data;
+        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
+        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+
         this.reviews.set(
           list.map((review) => ({
             id: review._id,
@@ -314,6 +348,9 @@ export class Owner implements OnInit {
             date: this.formatDate(review.createdAt),
           })),
         );
+        this.reviewsPage.set(pagination?.page ?? page);
+        this.reviewsTotalPages.set(pagination?.totalPages ?? 1);
+        this.reviewsTotal.set(pagination?.total ?? list.length);
         this.reviewsLoaded.set(true);
       })
       .catch((error) => {
@@ -321,6 +358,10 @@ export class Owner implements OnInit {
         this.saveError.set(error?.response?.data?.message || 'Failed to load reviews');
       })
       .finally(() => this.loadingReviews.set(false));
+  }
+
+  onReviewsPageChange(page: number): void {
+    this.fetchOwnerReviews(page, true);
   }
 
   private formatDate(value: string): string {
@@ -432,6 +473,7 @@ export class Owner implements OnInit {
         this.reservations.update((list) =>
           list.map((res) => (res.id === id ? { ...res, status } : res)),
         );
+        this.confirmedBookingsCount.update((count) => Math.max(0, count - 1));
       })
       .catch((error) => {
         console.error('Error updating booking status:', error);

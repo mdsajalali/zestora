@@ -1,4 +1,15 @@
-import { Component, DestroyRef, HostListener, inject, OnInit, signal, computed } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -114,11 +125,27 @@ interface AdminProfile {
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
-export class Admin implements OnInit {
+export class Admin implements OnInit, OnDestroy {
   private readonly apiService = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private restaurantsObserver?: IntersectionObserver;
+
+  @ViewChild('adminRestaurantsSentinel')
+  set adminRestaurantsSentinel(el: ElementRef<HTMLElement> | undefined) {
+    this.restaurantsObserver?.disconnect();
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    this.restaurantsObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          this.loadMoreAdminRestaurants();
+        }
+      },
+      { rootMargin: '220px' },
+    );
+    this.restaurantsObserver.observe(el.nativeElement);
+  }
 
   readonly clientPortalUrl = environment.portalOrigins.client;
 
@@ -159,6 +186,12 @@ export class Admin implements OnInit {
   analyticsLoading = signal(true);
   cuisinesLoading = signal(true);
   restaurantsLoading = signal(true);
+  restaurantsLoadingMore = signal(false);
+  readonly adminRestaurantsPageSize = 12;
+  adminRestaurantsPage = signal(1);
+  adminRestaurantsHasMore = signal(false);
+  totalAdminRestaurants = signal(0);
+  pendingTotalCount = signal<number | null>(null);
   actionLoading = signal<string | null>(null);
   errorMessage = signal<string>('');
   restaurantsLoaded = signal(false);
@@ -205,7 +238,24 @@ export class Admin implements OnInit {
     bookings: 0,
   });
 
-  pendingCount = computed(() => this.pendingRequests().length);
+  pendingCount = computed(() => this.pendingTotalCount() ?? this.pendingRequests().length);
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (this.activeTab() !== 'restaurants') return;
+    if (this.restaurantsLoading() || this.restaurantsLoadingMore() || !this.adminRestaurantsHasMore()) {
+      return;
+    }
+    const scrollBottom = window.innerHeight + window.scrollY;
+    const docHeight = document.documentElement.scrollHeight;
+    if (docHeight - scrollBottom <= 320) {
+      this.loadMoreAdminRestaurants();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.restaurantsObserver?.disconnect();
+  }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
@@ -261,10 +311,15 @@ export class Admin implements OnInit {
         });
     }
 
-    if (initialSection !== 'approvals' && initialSection !== 'restaurants' && !this.restaurantsLoaded()) {
+    if (initialSection !== 'approvals' && !this.restaurantsLoaded()) {
       this.apiService.GET<any[]>('/admin/restaurants')
         .then((response) => {
-          this.applyRestaurantsData(Array.isArray(response.data) ? response.data : []);
+          const list = Array.isArray(response.data) ? response.data : [];
+          if (initialSection === 'restaurants') {
+            this.pendingTotalCount.set(list.filter((r: any) => r.status === 'pending').length);
+          } else {
+            this.applyRestaurantsData(list);
+          }
         })
         .catch(() => {
           // Section visit handles full error display.
@@ -285,22 +340,23 @@ export class Admin implements OnInit {
 
   private applyRestaurantsData(restaurants: any[]): void {
     this.adminRestaurants.set(restaurants as AdminRestaurant[]);
+    this.totalAdminRestaurants.set(restaurants.length);
     this.restaurantsLoaded.set(true);
 
-    this.pendingRequests.set(
-      restaurants
-        .filter((restaurant: any) => restaurant.status === 'pending')
-        .map((restaurant: any) => ({
-          id: restaurant._id,
-          name: restaurant.name,
-          description: restaurant.description ?? '',
-          cuisine: restaurant.cuisine ?? '',
-          city: restaurant.location ?? '',
-          capacity: `${restaurant.totalSeats ?? 0} seats`,
-          ownerName: restaurant.owner?.name ?? 'Unknown owner',
-          ownerEmail: restaurant.owner?.email ?? '',
-        })),
-    );
+    const pending = restaurants
+      .filter((restaurant: any) => restaurant.status === 'pending')
+      .map((restaurant: any) => ({
+        id: restaurant._id,
+        name: restaurant.name,
+        description: restaurant.description ?? '',
+        cuisine: restaurant.cuisine ?? '',
+        city: restaurant.location ?? '',
+        capacity: `${restaurant.totalSeats ?? 0} seats`,
+        ownerName: restaurant.owner?.name ?? 'Unknown owner',
+        ownerEmail: restaurant.owner?.email ?? '',
+      }));
+    this.pendingRequests.set(pending);
+    this.pendingTotalCount.set(pending.length);
 
     this.establishments.set(
       restaurants
@@ -313,6 +369,42 @@ export class Admin implements OnInit {
           status: restaurant.status === 'rejected' ? 'SUSPENDED' : 'APPROVED',
         })),
     );
+  }
+
+  loadMoreAdminRestaurants(): void {
+    if (this.restaurantsLoading() || this.restaurantsLoadingMore() || !this.adminRestaurantsHasMore()) {
+      return;
+    }
+    const nextPage = this.adminRestaurantsPage() + 1;
+    this.restaurantsLoadingMore.set(true);
+    this.apiService
+      .GET<any>(`/admin/restaurants?page=${nextPage}&limit=${this.adminRestaurantsPageSize}`)
+      .then((response) => {
+        const payload = response.data;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: AdminRestaurant[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.restaurants)
+            ? container.restaurants
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
+        this.adminRestaurants.update((existing) => {
+          const seen = new Set(existing.map((r) => r._id));
+          return [...existing, ...list.filter((r) => !seen.has(r._id))];
+        });
+        this.adminRestaurantsPage.set(pagination?.currentPage ?? pagination?.page ?? nextPage);
+        this.adminRestaurantsHasMore.set(pagination?.hasNextPage ?? pagination?.hasMore ?? false);
+        const total = pagination?.totalItems ?? pagination?.total;
+        if (typeof total === 'number') {
+          this.totalAdminRestaurants.set(total);
+        }
+      })
+      .catch((error) => {
+        console.error('Error loading more admin restaurants:', error);
+      })
+      .finally(() => this.restaurantsLoadingMore.set(false));
   }
 
   private refreshCuisineCountsSilently(): void {
@@ -404,32 +496,54 @@ export class Admin implements OnInit {
 
     this.errorMessage.set('');
 
-    if (section === 'approvals' || section === 'restaurants') {
-      const targetLoader = section === 'approvals' ? this.approvalsLoading : this.restaurantsLoading;
-      targetLoader.set(true);
-
-      const ownersRequest = section === 'restaurants'
-        ? this.apiService.GET<AdminOwner[]>('/admin/owners')
-        : Promise.resolve(null);
-
-      Promise.all([
-        this.apiService.GET<any[]>('/admin/restaurants'),
-        ownersRequest,
-      ])
-        .then(([restaurantsResponse, ownersResponse]) => {
-          const restaurants = Array.isArray(restaurantsResponse.data)
-            ? restaurantsResponse.data
-            : [];
+    if (section === 'approvals') {
+      this.approvalsLoading.set(true);
+      this.apiService.GET<any[]>('/admin/restaurants')
+        .then((response) => {
+          const restaurants = Array.isArray(response.data) ? response.data : [];
           this.applyRestaurantsData(restaurants);
-          if (ownersResponse) {
-            this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
-          }
         })
         .catch((error) => {
           console.error('Error fetching admin restaurants:', error);
           this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
         })
-        .finally(() => targetLoader.set(false));
+        .finally(() => this.approvalsLoading.set(false));
+      return;
+    }
+
+    if (section === 'restaurants') {
+      this.restaurantsLoading.set(true);
+      this.adminRestaurantsPage.set(1);
+      this.adminRestaurantsHasMore.set(false);
+
+      Promise.all([
+        this.apiService.GET<any>(`/admin/restaurants?page=1&limit=${this.adminRestaurantsPageSize}`),
+        this.apiService.GET<AdminOwner[]>('/admin/owners'),
+      ])
+        .then(([restaurantsResponse, ownersResponse]) => {
+          const payload = restaurantsResponse.data;
+          const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+          const list: AdminRestaurant[] = Array.isArray(payload)
+            ? payload
+            : Array.isArray(container?.restaurants)
+              ? container.restaurants
+              : Array.isArray(payload?.data)
+                ? payload.data
+                : [];
+          const pagination = container?.pagination ?? payload?.pagination;
+
+          this.adminRestaurants.set(list);
+          this.adminRestaurantsPage.set(pagination?.currentPage ?? 1);
+          this.adminRestaurantsHasMore.set(pagination?.hasNextPage ?? false);
+          this.totalAdminRestaurants.set(pagination?.totalItems ?? list.length);
+          this.restaurantsLoaded.set(true);
+          this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
+        })
+        .catch((error) => {
+          console.error('Error fetching admin restaurants:', error);
+          this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
+        })
+        .finally(() => this.restaurantsLoading.set(false));
       return;
     }
 

@@ -144,8 +144,8 @@ export class Owner implements OnInit {
 
   bookingsCount = computed(() =>
     this.bookingsLoaded()
-      ? this.confirmedBookingsCount()
-      : this.reservations().filter((r) => r.status === 'CONFIRMED').length,
+      ? this.bookingsTotal()
+      : this.reservations().length,
   );
 
   @HostListener('document:keydown.escape')
@@ -286,8 +286,15 @@ export class Owner implements OnInit {
       .GET<any>(`/owner/bookings?page=${page}&limit=${this.bookingsPageSize}`)
       .then((response) => {
         const payload = response.data;
-        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
-        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.bookings)
+            ? container.bookings
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
         const mapped: Reservation[] = list.map((booking: any) => ({
           id: booking._id,
@@ -304,14 +311,9 @@ export class Owner implements OnInit {
         }));
 
         this.reservations.set(mapped);
-        this.bookingsPage.set(pagination?.page ?? page);
+        this.bookingsPage.set(pagination?.currentPage ?? page);
         this.bookingsTotalPages.set(pagination?.totalPages ?? 1);
-        this.bookingsTotal.set(pagination?.total ?? mapped.length);
-        this.confirmedBookingsCount.set(
-          typeof payload?.confirmedCount === 'number'
-            ? payload.confirmedCount
-            : mapped.filter((r) => r.status === 'CONFIRMED').length,
-        );
+        this.bookingsTotal.set(pagination?.totalItems ?? mapped.length);
         this.bookingsLoaded.set(true);
       })
       .catch((error) => {
@@ -336,8 +338,15 @@ export class Owner implements OnInit {
       .GET<any>(`/owner/reviews?page=${page}&limit=${this.reviewsPageSize}`)
       .then((response) => {
         const payload = response.data;
-        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
-        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.reviews)
+            ? container.reviews
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
         this.reviews.set(
           list.map((review) => ({
@@ -348,9 +357,9 @@ export class Owner implements OnInit {
             date: this.formatDate(review.createdAt),
           })),
         );
-        this.reviewsPage.set(pagination?.page ?? page);
+        this.reviewsPage.set(pagination?.currentPage ?? pagination?.page ?? page);
         this.reviewsTotalPages.set(pagination?.totalPages ?? 1);
-        this.reviewsTotal.set(pagination?.total ?? list.length);
+        this.reviewsTotal.set(pagination?.totalItems ?? pagination?.total ?? list.length);
         this.reviewsLoaded.set(true);
       })
       .catch((error) => {

@@ -210,9 +210,14 @@
           >
             <p class="text-sm font-medium text-on-primary-container">
               <span class="text-primary font-semibold"
-                >{{ filteredRestaurants().length }} Restaurants</span
+                >{{ totalRestaurants() }} Restaurants</span
               >
               Available
+              @if (totalRestaurants() > 0) {
+                <span class="text-xs text-on-primary-container ml-1.5">
+                  (Showing {{ filteredRestaurants().length }} of {{ totalRestaurants() }})
+                </span>
+              }
             </p>
 
             <div class="flex items-center gap-3">
@@ -371,9 +376,9 @@
             </div>
           }
 
-          @if (hasMore()) {
+          @if (hasMore() && !isLoadingMore()) {
             <div #scrollSentinel class="h-8 w-full" aria-hidden="true"></div>
-          } @else if (filteredRestaurants().length > 0 && totalRestaurants() > pageSize) {
+          } @else if (!hasMore() && filteredRestaurants().length > 0 && totalRestaurants() > pageSize) {
             <p class="text-xs text-on-primary-container text-center py-8">
               Showing all {{ totalRestaurants() }} restaurants
             </p>

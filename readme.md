@@ -263,7 +263,6 @@ flowchart LR
 
 ## 🗺️ Roadmap
 
-- [ ] Pagination for restaurants, bookings and reviews
 - [ ] Email confirmation for new bookings
 - [ ] Only verified diners (with a completed booking) can leave reviews
 

@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   ViewChild,
   computed,
@@ -75,6 +76,7 @@ export class Restaurants implements OnDestroy {
   readonly isLoadingMore = signal(false);
   readonly pageSize = 12;
   readonly currentPage = signal(1);
+  readonly totalPages = signal(1);
   readonly totalRestaurants = signal(0);
   readonly hasMore = signal(false);
 
@@ -234,18 +236,19 @@ export class Restaurants implements OnDestroy {
     }
 
     this.apiService
-      .GET<
-        | Restaurant[]
-        | {
-            data: Restaurant[];
-            pagination?: { page: number; limit: number; total: number; totalPages: number; hasMore: boolean };
-          }
-      >(url)
+      .GET<any>(url)
       .then(response => {
         if (currentRequest !== this.requestId) return;
         const payload = response.data;
-        const items = Array.isArray(payload) ? payload : payload?.data ?? [];
-        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const items: Restaurant[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.restaurants)
+            ? container.restaurants
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
         if (append) {
           this.restaurants.update((existing) => {
@@ -256,9 +259,12 @@ export class Restaurants implements OnDestroy {
           this.restaurants.set(items);
         }
 
-        this.currentPage.set(pagination?.page ?? page);
-        this.totalRestaurants.set(pagination?.total ?? this.restaurants().length);
-        this.hasMore.set(pagination?.hasMore ?? false);
+        this.currentPage.set(pagination?.currentPage ?? pagination?.page ?? page);
+        this.totalPages.set(pagination?.totalPages ?? 1);
+        this.totalRestaurants.set(
+          pagination?.totalItems ?? pagination?.total ?? this.restaurants().length,
+        );
+        this.hasMore.set(pagination?.hasNextPage ?? pagination?.hasMore ?? false);
       })
       .catch(error => {
         if (currentRequest !== this.requestId) return;
@@ -274,6 +280,16 @@ export class Restaurants implements OnDestroy {
         this.isLoading.set(false);
         this.isLoadingMore.set(false);
       });
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (this.isLoading() || this.isLoadingMore() || !this.hasMore()) return;
+    const scrollBottom = window.innerHeight + window.scrollY;
+    const docHeight = document.documentElement.scrollHeight;
+    if (docHeight - scrollBottom <= 320) {
+      this.loadMoreRestaurants();
+    }
   }
 
   loadMoreRestaurants(): void {

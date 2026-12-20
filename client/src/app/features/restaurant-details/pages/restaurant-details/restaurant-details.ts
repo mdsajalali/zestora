@@ -205,8 +205,15 @@ export class RestaurantDetails implements OnDestroy {
       )
       .then(response => {
         const payload = response.data;
-        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
-        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.reviews)
+            ? container.reviews
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
         const reviews = list.map(review => ({
           id: review._id,
@@ -223,17 +230,9 @@ export class RestaurantDetails implements OnDestroy {
             : undefined,
         }));
 
-        const totalReviews = pagination?.total ?? payload?.totalReviews ?? reviews.length;
-        const averageRating =
-          typeof payload?.averageRating === 'number'
-            ? payload.averageRating
-            : reviews.length
-              ? Math.round(
-                  (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10,
-                ) / 10
-              : 0;
+        const totalReviews = pagination?.totalItems ?? reviews.length;
 
-        this.reviewPage.set(pagination?.page ?? page);
+        this.reviewPage.set(pagination?.currentPage ?? page);
         this.reviewTotalPages.set(pagination?.totalPages ?? 1);
         this.reviewTotalCount.set(totalReviews);
 
@@ -241,7 +240,11 @@ export class RestaurantDetails implements OnDestroy {
           ...curr,
           reviews,
           reviewsCount: totalReviews,
-          rating: averageRating,
+          rating: curr.rating || (reviews.length
+            ? Math.round(
+                (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10,
+              ) / 10
+            : 0),
         } : curr);
         this.fetchCurrentUser();
       })

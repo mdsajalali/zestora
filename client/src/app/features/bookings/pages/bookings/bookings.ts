@@ -119,8 +119,15 @@ export class Bookings implements OnInit {
       .GET<any>(`/bookings/my?section=upcoming&page=${page}&limit=${this.upcomingPageSize}`)
       .then((response) => {
         const payload = response.data;
-        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
-        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.bookings)
+            ? container.bookings
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
         this.upcomingBookings.set(
           list.map((b) => ({
@@ -133,9 +140,9 @@ export class Bookings implements OnInit {
             partySize: this.formatGuests(b.guests),
           })),
         );
-        this.upcomingPage.set(pagination?.page ?? page);
+        this.upcomingPage.set(pagination?.currentPage ?? pagination?.page ?? page);
         this.upcomingTotalPages.set(pagination?.totalPages ?? 1);
-        this.upcomingTotal.set(pagination?.total ?? list.length);
+        this.upcomingTotal.set(pagination?.totalItems ?? pagination?.total ?? list.length);
       })
       .catch((error) => {
         console.error('Error fetching upcoming bookings:', error);
@@ -149,8 +156,15 @@ export class Bookings implements OnInit {
       .GET<any>(`/bookings/my?section=history&page=${page}&limit=${this.historyPageSize}`)
       .then((response) => {
         const payload = response.data;
-        const list: any[] = Array.isArray(payload) ? payload : payload?.data ?? [];
-        const pagination = Array.isArray(payload) ? undefined : payload?.pagination;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.bookings)
+            ? container.bookings
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
         this.diningHistory.set(
           list.map((b) => ({
@@ -166,9 +180,9 @@ export class Bookings implements OnInit {
                   : 'CONFIRMED',
           })),
         );
-        this.historyPage.set(pagination?.page ?? page);
+        this.historyPage.set(pagination?.currentPage ?? pagination?.page ?? page);
         this.historyTotalPages.set(pagination?.totalPages ?? 1);
-        this.historyTotal.set(pagination?.total ?? list.length);
+        this.historyTotal.set(pagination?.totalItems ?? pagination?.total ?? list.length);
       })
       .catch((error) => {
         console.error('Error fetching dining history:', error);

@@ -56,10 +56,10 @@ export const getRestaurantReviews = async (req: Request, res: Response): Promise
         ]);
 
         res.json({
-            data: reviews,
-            pagination: buildPaginationMeta(page, limit, total),
-            averageRating: restaurant.rating ?? 0,
-            totalReviews: total,
+            data: {
+                reviews,
+                pagination: buildPaginationMeta(page, limit, total, reviews.length),
+            },
         });
     } catch (error: any) {
         res.status(400).json({ message: error.message });
@@ -247,8 +247,10 @@ export const getRestaurants = async (
         ]);
 
         res.json({
-            data: restaurants,
-            pagination: buildPaginationMeta(page, limit, total),
+            data: {
+                restaurants,
+                pagination: buildPaginationMeta(page, limit, total, restaurants.length),
+            },
         });
     } catch (error: any) {
         console.error(error);

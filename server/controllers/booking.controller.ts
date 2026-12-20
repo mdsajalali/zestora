@@ -152,11 +152,9 @@ export const getMyBookings = async (
 
         const paged = targetList.slice(skip, skip + limit);
         res.json({
-            data: paged,
-            pagination: buildPaginationMeta(page, limit, targetList.length),
-            counts: {
-                upcoming: upcomingList.length,
-                history: historyList.length,
+            data: {
+                bookings: paged,
+                pagination: buildPaginationMeta(page, limit, targetList.length, paged.length),
             },
         });
     } catch (error: any) {

@@ -40,8 +40,10 @@ export const getOwnerReviews = async (
         ]);
 
         res.json({
-            data: reviews,
-            pagination: buildPaginationMeta(page, limit, total),
+            data: {
+                reviews,
+                pagination: buildPaginationMeta(page, limit, total, reviews.length),
+            },
         });
     } catch (error: any) {
         res.status(400).json({ message: error.message });
@@ -338,8 +340,6 @@ export const getOwnerBookings = async (
             .populate("user", "name email phone")
             .sort({ date: -1, time: -1 });
 
-        const confirmedCount = allBookings.filter((b) => b.status === "confirmed").length;
-
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
@@ -372,10 +372,10 @@ export const getOwnerBookings = async (
 
         const paged = filtered.slice(skip, skip + limit);
         res.json({
-            data: paged,
-            pagination: buildPaginationMeta(page, limit, filtered.length),
-            confirmedCount,
-            totalAll: allBookings.length,
+            data: {
+                bookings: paged,
+                pagination: buildPaginationMeta(page, limit, filtered.length, paged.length),
+            },
         });
     } catch (error: any) {
         console.error(error);

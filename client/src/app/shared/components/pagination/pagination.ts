@@ -20,6 +20,9 @@ export type PaginationToken = number | 'ellipsis';
             <span class="font-semibold text-primary">{{ startItem() }}–{{ endItem() }}</span>
             of
             <span class="font-semibold text-primary">{{ totalItems() }}</span>
+            <span class="mx-1.5 text-outline-variant">•</span>
+            Page <span class="font-semibold text-primary">{{ currentPage() }}</span> of
+            <span class="font-semibold text-primary">{{ totalPages() }}</span>
           </p>
         } @else {
           <p class="text-xs text-on-primary-container">

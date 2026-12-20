@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../../../shared/services/api-service';
 import { AuthModal } from '../../../../shared/components/auth-modal/auth-modal';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
 import {
   LucideAngularModule,
   Star,
@@ -60,7 +61,7 @@ interface AvailabilitySlot {
 @Component({
   selector: 'app-restaurant-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, AuthModal],
+  imports: [CommonModule, FormsModule, LucideAngularModule, AuthModal, Pagination],
   templateUrl: './restaurant-details.html',
   styleUrl: './restaurant-details.css',
 })
@@ -98,6 +99,10 @@ export class RestaurantDetails implements OnDestroy {
   submittingReview = signal<boolean>(false);
   reviewError = signal<string>('');
   currentUserId = signal<string>('');
+  readonly reviewPageSize = 5;
+  reviewPage = signal<number>(1);
+  reviewTotalPages = signal<number>(1);
+  reviewTotalCount = signal<number>(0);
   visibleReviewCount = signal<number>(5);
   isEditingReview = signal<boolean>(false);
   errorMessage = signal<string>('');
@@ -189,37 +194,68 @@ export class RestaurantDetails implements OnDestroy {
     this.fetchAvailability();
   }
 
-  private fetchReviews(): void {
+  private fetchReviews(page = 1): void {
     const current = this.restaurant();
     if (!current?.slug) return;
 
     this.loadingReviews.set(true);
-    this.apiService.GET<any[]>(`/restaurants/${encodeURIComponent(current.slug)}/reviews`)
+    this.apiService
+      .GET<any>(
+        `/restaurants/${encodeURIComponent(current.slug)}/reviews?page=${page}&limit=${this.reviewPageSize}`,
+      )
       .then(response => {
-        const reviews = (response.data ?? []).map(review => ({
+        const payload = response.data;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.reviews)
+            ? container.reviews
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
+
+        const reviews = list.map(review => ({
           id: review._id,
           author: review.user?.name ?? 'Guest',
           userId: String(review.user?._id ?? ''),
           date: this.formatReviewDate(review.createdAt),
           rating: Number(review.rating),
           comment: review.comment,
+          ownerReply: review.ownerReply?.text
+            ? {
+                text: review.ownerReply.text,
+                date: this.formatReviewDate(review.ownerReply.repliedAt),
+              }
+            : undefined,
         }));
-        const averageRating = reviews.length
-          ? Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10
-          : 0;
+
+        const totalReviews = pagination?.totalItems ?? reviews.length;
+
+        this.reviewPage.set(pagination?.currentPage ?? page);
+        this.reviewTotalPages.set(pagination?.totalPages ?? 1);
+        this.reviewTotalCount.set(totalReviews);
+
         this.restaurant.update(curr => curr ? {
           ...curr,
           reviews,
-          reviewsCount: reviews.length,
-          rating: averageRating,
+          reviewsCount: totalReviews,
+          rating: curr.rating || (reviews.length
+            ? Math.round(
+                (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10,
+              ) / 10
+            : 0),
         } : curr);
-        this.visibleReviewCount.set(5);
         this.fetchCurrentUser();
       })
       .catch(error => {
         console.error('Error fetching reviews:', error);
       })
       .finally(() => this.loadingReviews.set(false));
+  }
+
+  onReviewPageChange(page: number): void {
+    this.fetchReviews(page);
   }
 
   private formatReviewDate(value: string): string {

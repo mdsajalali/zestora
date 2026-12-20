@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,10 +43,26 @@ export interface Restaurant {
   templateUrl: './restaurants.html',
   styleUrl: './restaurants.css'
 })
-export class Restaurants {
+export class Restaurants implements OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private apiService = inject(ApiService);
+  private observer?: IntersectionObserver;
+
+  @ViewChild('scrollSentinel')
+  set scrollSentinel(el: ElementRef<HTMLElement> | undefined) {
+    this.observer?.disconnect();
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          this.loadMoreRestaurants();
+        }
+      },
+      { rootMargin: '220px' },
+    );
+    this.observer.observe(el.nativeElement);
+  }
 
   readonly Search = Search;
   readonly MapPin = MapPin;
@@ -48,6 +73,26 @@ export class Restaurants {
 
   readonly cuisineOptions = signal<string[]>([]);
   readonly isLoading = signal(true);
+  readonly isLoadingMore = signal(false);
+  readonly pageSize = 12;
+  readonly currentPage = signal(1);
+  readonly totalPages = signal(1);
+  readonly totalRestaurants = signal(0);
+  readonly hasMore = signal(false);
+
+  private activeFilters: {
+    search: string;
+    location: string;
+    cuisine: string | null;
+    priceRanges: string[];
+    sort: string;
+  } = {
+    search: '',
+    location: '',
+    cuisine: null,
+    priceRanges: [],
+    sort: '',
+  };
 
   private readonly sortToParam: Record<string, string> = {
     'Rating (High to Low)': 'rating',
@@ -156,40 +201,104 @@ export class Restaurants {
   }
 
 
-  private fetchRestaurants(f: {
-    search: string;
-    location: string;
-    cuisine: string | null;
-    priceRanges: string[];
-    sort: string;
-  }): void {
+  private fetchRestaurants(
+    f: {
+      search: string;
+      location: string;
+      cuisine: string | null;
+      priceRanges: string[];
+      sort: string;
+    },
+    page = 1,
+    append = false,
+  ): void {
+    this.activeFilters = { ...f, priceRanges: [...f.priceRanges] };
+
     const qs = new URLSearchParams();
 
     if (f.cuisine) qs.append('cuisine', f.cuisine);
     if (f.search) qs.append('search', f.search);
     if (f.location) qs.append('location', f.location);
     if (f.sort && this.paramToSort[f.sort]) qs.append('sort', f.sort);
-    f.priceRanges.forEach(p => qs.append('priceRange', p)); // $ becomes %24 automatically
+    f.priceRanges.forEach(p => qs.append('priceRange', p));
+    qs.append('page', String(page));
+    qs.append('limit', String(this.pageSize));
 
-    const query = qs.toString();
-    const url = query ? `/restaurants?${query}` : '/restaurants';
+    const url = `/restaurants?${qs.toString()}`;
+    const currentRequest = append ? this.requestId : ++this.requestId;
 
-    const currentRequest = ++this.requestId;
-    this.isLoading.set(true);
+    if (append) {
+      this.isLoadingMore.set(true);
+    } else {
+      this.isLoading.set(true);
+      this.currentPage.set(1);
+      this.hasMore.set(false);
+    }
 
     this.apiService
-      .GET<Restaurant[]>(url)
+      .GET<any>(url)
       .then(response => {
         if (currentRequest !== this.requestId) return;
-        this.restaurants.set(response.data ?? []);
-        this.isLoading.set(false);
+        const payload = response.data;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const items: Restaurant[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.restaurants)
+            ? container.restaurants
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
+
+        if (append) {
+          this.restaurants.update((existing) => {
+            const seen = new Set(existing.map((r) => r._id));
+            return [...existing, ...items.filter((r) => !seen.has(r._id))];
+          });
+        } else {
+          this.restaurants.set(items);
+        }
+
+        this.currentPage.set(pagination?.currentPage ?? pagination?.page ?? page);
+        this.totalPages.set(pagination?.totalPages ?? 1);
+        this.totalRestaurants.set(
+          pagination?.totalItems ?? pagination?.total ?? this.restaurants().length,
+        );
+        this.hasMore.set(pagination?.hasNextPage ?? pagination?.hasMore ?? false);
       })
       .catch(error => {
         if (currentRequest !== this.requestId) return;
         console.error('Error fetching restaurants:', error);
-        this.restaurants.set([]);
+        if (!append) {
+          this.restaurants.set([]);
+          this.totalRestaurants.set(0);
+          this.hasMore.set(false);
+        }
+      })
+      .finally(() => {
+        if (currentRequest !== this.requestId) return;
         this.isLoading.set(false);
+        this.isLoadingMore.set(false);
       });
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (this.isLoading() || this.isLoadingMore() || !this.hasMore()) return;
+    const scrollBottom = window.innerHeight + window.scrollY;
+    const docHeight = document.documentElement.scrollHeight;
+    if (docHeight - scrollBottom <= 320) {
+      this.loadMoreRestaurants();
+    }
+  }
+
+  loadMoreRestaurants(): void {
+    if (this.isLoading() || this.isLoadingMore() || !this.hasMore()) return;
+    this.fetchRestaurants(this.activeFilters, this.currentPage() + 1, true);
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
   }
 
   private updateUrl(queryParams: Record<string, string | string[] | null>): void {

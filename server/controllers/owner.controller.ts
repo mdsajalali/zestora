@@ -4,6 +4,7 @@ import { Restaurant } from "../models/restaurant.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
+import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 
 export const getOwnerReviews = async (
     req: AuthRequest,
@@ -16,10 +17,34 @@ export const getOwnerReviews = async (
             return;
         }
 
-        const reviews = await Review.find({ restaurant: restaurant._id })
-            .populate("user", "name")
-            .sort({ createdAt: -1 });
-        res.json(reviews);
+        const { isPaginated, page, limit, skip } = parsePagination(
+            req.query as Record<string, unknown>,
+            6,
+        );
+
+        if (!isPaginated) {
+            const reviews = await Review.find({ restaurant: restaurant._id })
+                .populate("user", "name")
+                .sort({ createdAt: -1 });
+            res.json(reviews);
+            return;
+        }
+
+        const [reviews, total] = await Promise.all([
+            Review.find({ restaurant: restaurant._id })
+                .populate("user", "name")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            Review.countDocuments({ restaurant: restaurant._id }),
+        ]);
+
+        res.json({
+            data: {
+                reviews,
+                pagination: buildPaginationMeta(page, limit, total, reviews.length),
+            },
+        });
     } catch (error: any) {
         res.status(400).json({ message: error.message });
     }
@@ -293,10 +318,65 @@ export const getOwnerBookings = async (
             res.status(404).json({ message: "Restaurant profile not found" });
             return;
         }
-        const bookings = await Booking.find({ restaurant: restaurant._id })
+
+        const { isPaginated, page, limit, skip } = parsePagination(
+            req.query as Record<string, unknown>,
+            8,
+        );
+
+        if (!isPaginated) {
+            const bookings = await Booking.find({ restaurant: restaurant._id })
+                .populate("user", "name email phone")
+                .sort({ date: -1, time: -1 });
+            res.json(bookings);
+            return;
+        }
+
+        const statusParam = typeof req.query.status === "string" ? req.query.status.toLowerCase() : "";
+        const dateFilter = typeof req.query.dateFilter === "string" ? req.query.dateFilter.toLowerCase() : "";
+        const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+        const allBookings = await Booking.find({ restaurant: restaurant._id })
             .populate("user", "name email phone")
             .sort({ date: -1, time: -1 });
-        res.json(bookings);
+
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const tomorrowStart = todayStart + 24 * 60 * 60 * 1000;
+
+        const filtered = allBookings.filter((booking: any) => {
+            if (statusParam && statusParam !== "all" && booking.status !== statusParam) {
+                return false;
+            }
+            if (dateFilter && dateFilter !== "all") {
+                const parsed = new Date(booking.date);
+                if (!Number.isNaN(parsed.getTime())) {
+                    const dayTime = new Date(
+                        parsed.getUTCFullYear(),
+                        parsed.getUTCMonth(),
+                        parsed.getUTCDate(),
+                    ).getTime();
+                    if (dateFilter === "today" && (dayTime < todayStart || dayTime >= tomorrowStart)) {
+                        return false;
+                    }
+                    if (dateFilter === "upcoming" && dayTime < todayStart) return false;
+                    if (dateFilter === "past" && dayTime >= todayStart) return false;
+                }
+            }
+            if (search) {
+                const haystack = `${booking.bookingId ?? ""} ${booking._id} ${booking.user?.name ?? ""} ${booking.user?.email ?? ""} ${booking.time ?? ""}`.toLowerCase();
+                if (!haystack.includes(search)) return false;
+            }
+            return true;
+        });
+
+        const paged = filtered.slice(skip, skip + limit);
+        res.json({
+            data: {
+                bookings: paged,
+                pagination: buildPaginationMeta(page, limit, filtered.length, paged.length),
+            },
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

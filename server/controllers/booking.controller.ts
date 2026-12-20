@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { Booking } from "../models/booking.model.js";
+import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 
 // Create a new booking
 // POST /api/bookings
@@ -114,10 +115,48 @@ export const getMyBookings = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const bookings = await Booking.find({ user: req.user?._id })
+        const { isPaginated, page, limit, skip } = parsePagination(
+            req.query as Record<string, unknown>,
+            6,
+        );
+        const section = typeof req.query.section === "string" ? req.query.section : "";
+
+        const allBookings = await Booking.find({ user: req.user?._id })
             .populate("restaurant", "name location image address slug")
             .sort({ date: -1, time: -1 });
-        res.json(bookings);
+
+        if (!isPaginated) {
+            res.json(allBookings);
+            return;
+        }
+
+        const nowMs = Date.now();
+        const toTimestamp = (booking: any): number => {
+            const d = new Date(booking.date);
+            const [h, m] = String(booking.time ?? "00:00").split(":").map(Number);
+            return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h || 0, m || 0).getTime();
+        };
+
+        const upcomingList = allBookings
+            .filter((b) => b.status !== "cancelled" && toTimestamp(b) >= nowMs)
+            .sort((a, b) => toTimestamp(a) - toTimestamp(b));
+        const historyList = allBookings
+            .filter((b) => b.status === "cancelled" || toTimestamp(b) < nowMs)
+            .sort((a, b) => toTimestamp(b) - toTimestamp(a));
+
+        const targetList = section === "upcoming"
+            ? upcomingList
+            : section === "history"
+                ? historyList
+                : allBookings;
+
+        const paged = targetList.slice(skip, skip + limit);
+        res.json({
+            data: {
+                bookings: paged,
+                pagination: buildPaginationMeta(page, limit, targetList.length, paged.length),
+            },
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

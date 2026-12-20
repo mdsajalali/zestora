@@ -5,6 +5,7 @@ import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
+import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 
 const parseList = (value: unknown): string[] => {
     if (Array.isArray(value)) return value.map(item => String(item).trim()).filter(Boolean);
@@ -224,10 +225,36 @@ export const getAllRestaurants = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const restaurants = await Restaurant.find({})
-            .populate("owner", "name email phone")
-            .sort({ createdAt: -1 });
-        res.json(restaurants);
+        const { isPaginated, page, limit, skip } = parsePagination(
+            req.query as Record<string, unknown>,
+            12,
+            50,
+            false,
+        );
+
+        if (!isPaginated) {
+            const restaurants = await Restaurant.find({})
+                .populate("owner", "name email phone")
+                .sort({ createdAt: -1 });
+            res.json(restaurants);
+            return;
+        }
+
+        const [restaurants, total] = await Promise.all([
+            Restaurant.find({})
+                .populate("owner", "name email phone")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            Restaurant.countDocuments({}),
+        ]);
+
+        res.json({
+            data: {
+                restaurants,
+                pagination: buildPaginationMeta(page, limit, total, restaurants.length),
+            },
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

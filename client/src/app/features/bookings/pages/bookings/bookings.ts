@@ -12,6 +12,7 @@ import {
   CalendarDays
 } from 'lucide-angular';
 import { ApiService } from '../../../../shared/services/api-service';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { User } from '../../../../shared/models/user';
 
 export interface UpcomingBooking {
@@ -48,7 +49,7 @@ export interface RecommendedRestaurant {
 @Component({
   selector: 'app-bookings',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideAngularModule, Pagination],
   templateUrl: './bookings.html',
   styleUrl: './bookings.css'
 })
@@ -68,7 +69,18 @@ export class Bookings implements OnInit {
   diningHistory = signal<HistoryBooking[]>([]);
   recommendedRestaurants = signal<RecommendedRestaurant[]>([]);
   loadingBookings = signal<boolean>(true);
+  loadingUpcoming = signal<boolean>(true);
+  loadingHistory = signal<boolean>(true);
   loadingRecommendations = signal<boolean>(true);
+
+  readonly upcomingPageSize = 5;
+  readonly historyPageSize = 6;
+  upcomingPage = signal<number>(1);
+  upcomingTotalPages = signal<number>(1);
+  upcomingTotal = signal<number>(0);
+  historyPage = signal<number>(1);
+  historyTotalPages = signal<number>(1);
+  historyTotal = signal<number>(0);
 
   private apiService = inject(ApiService);
 
@@ -95,57 +107,95 @@ export class Bookings implements OnInit {
   // My bookings  (GET /bookings/my)
   private loadMyBookings(): void {
     this.loadingBookings.set(true);
-    this.apiService
-      .GET('/bookings/my')
-      .then((response: any) => {
-        const list: any[] = Array.isArray(response) ? response : response?.data ?? [];
-        const now = new Date();
+    Promise.all([
+      this.loadUpcomingBookings(this.upcomingPage()),
+      this.loadDiningHistory(this.historyPage()),
+    ]).finally(() => this.loadingBookings.set(false));
+  }
 
-        const upcoming: { sortKey: number; item: UpcomingBooking }[] = [];
-        const history: { sortKey: number; item: HistoryBooking }[] = [];
+  loadUpcomingBookings(page: number): Promise<void> {
+    this.loadingUpcoming.set(true);
+    return this.apiService
+      .GET<any>(`/bookings/my?section=upcoming&page=${page}&limit=${this.upcomingPageSize}`)
+      .then((response) => {
+        const payload = response.data;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.bookings)
+            ? container.bookings
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
 
-        for (const b of list) {
-          const when = this.getBookingDateTime(b.date, b.time);
-          const isCancelled = b.status === 'cancelled';
-          const isUpcoming = !isCancelled && when.getTime() >= now.getTime();
-
-          if (isUpcoming) {
-            upcoming.push({
-              sortKey: when.getTime(),
-              item: {
-                id: b._id,
-                restaurantName: b.restaurant?.name ?? '',
-                location: b.restaurant?.location ?? '',
-                image: b.restaurant?.image ?? '',
-                date: this.formatDate(b.date),
-                time: b.time,
-                partySize: this.formatGuests(b.guests)
-              }
-            });
-          } else {
-            history.push({
-              sortKey: when.getTime(),
-              item: {
-                id: b._id,
-                restaurant: b.restaurant?.name ?? '',
-                dateTime: `${this.formatDate(b.date)} at ${b.time}`,
-                party: this.formatGuests(b.guests),
-                status: isCancelled ? 'CANCELLED' : 'CONFIRMED'
-              }
-            });
-          }
-        }
-
-        upcoming.sort((a, b) => a.sortKey - b.sortKey);
-        history.sort((a, b) => b.sortKey - a.sortKey);
-
-        this.upcomingBookings.set(upcoming.map((u) => u.item));
-        this.diningHistory.set(history.map((h) => h.item));
+        this.upcomingBookings.set(
+          list.map((b) => ({
+            id: b._id,
+            restaurantName: b.restaurant?.name ?? '',
+            location: b.restaurant?.location ?? '',
+            image: b.restaurant?.image ?? '',
+            date: this.formatDate(b.date),
+            time: b.time,
+            partySize: this.formatGuests(b.guests),
+          })),
+        );
+        this.upcomingPage.set(pagination?.currentPage ?? pagination?.page ?? page);
+        this.upcomingTotalPages.set(pagination?.totalPages ?? 1);
+        this.upcomingTotal.set(pagination?.totalItems ?? pagination?.total ?? list.length);
       })
       .catch((error) => {
-        console.error('Error fetching my bookings:', error);
+        console.error('Error fetching upcoming bookings:', error);
       })
-      .finally(() => this.loadingBookings.set(false));
+      .finally(() => this.loadingUpcoming.set(false));
+  }
+
+  loadDiningHistory(page: number): Promise<void> {
+    this.loadingHistory.set(true);
+    return this.apiService
+      .GET<any>(`/bookings/my?section=history&page=${page}&limit=${this.historyPageSize}`)
+      .then((response) => {
+        const payload = response.data;
+        const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
+        const list: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(container?.bookings)
+            ? container.bookings
+            : Array.isArray(payload?.data)
+              ? payload.data
+              : [];
+        const pagination = container?.pagination ?? payload?.pagination;
+
+        this.diningHistory.set(
+          list.map((b) => ({
+            id: b._id,
+            restaurant: b.restaurant?.name ?? '',
+            dateTime: `${this.formatDate(b.date)} at ${b.time}`,
+            party: this.formatGuests(b.guests),
+            status:
+              b.status === 'cancelled'
+                ? 'CANCELLED'
+                : b.status === 'completed'
+                  ? 'COMPLETED'
+                  : 'CONFIRMED',
+          })),
+        );
+        this.historyPage.set(pagination?.currentPage ?? pagination?.page ?? page);
+        this.historyTotalPages.set(pagination?.totalPages ?? 1);
+        this.historyTotal.set(pagination?.totalItems ?? pagination?.total ?? list.length);
+      })
+      .catch((error) => {
+        console.error('Error fetching dining history:', error);
+      })
+      .finally(() => this.loadingHistory.set(false));
+  }
+
+  onUpcomingPageChange(page: number): void {
+    void this.loadUpcomingBookings(page);
+  }
+
+  onHistoryPageChange(page: number): void {
+    void this.loadDiningHistory(page);
   }
 
   private getBookingDateTime(isoDate: string, time: string): Date {
@@ -210,17 +260,7 @@ export class Bookings implements OnInit {
     this.apiService
       .PUT(`/bookings/${id}/cancel`, {})
       .then(() => {
-        this.upcomingBookings.update((list) => list.filter((b) => b.id !== id));
-        this.diningHistory.update((history) => [
-          {
-            id: bookingToCancel.id,
-            restaurant: bookingToCancel.restaurantName,
-            dateTime: `${bookingToCancel.date} at ${bookingToCancel.time}`,
-            party: bookingToCancel.partySize,
-            status: 'CANCELLED'
-          },
-          ...history
-        ]);
+        this.loadMyBookings();
       })
       .catch((error) => {
         console.error('Error cancelling booking:', error);

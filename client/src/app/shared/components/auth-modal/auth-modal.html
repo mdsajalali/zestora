@@ -13,53 +13,58 @@
     <div
       class="relative bg-surface-container-lowest border border-outline-variant/30 rounded-2xl w-full max-w-md sm:max-w-lg shadow-2xl z-10 overflow-hidden animate-fadeIn"
     >
-      <!-- Top Gold Editorial Accent -->
-      <div class="h-1 w-full bg-linear-to-r from-primary via-secondary to-primary"></div>
-
       <!-- Modal Top Bar -->
-      <div class="flex items-center justify-between px-6 sm:px-8 pt-5 pb-3">
+      <div
+        class="flex items-center justify-between px-6 sm:px-8 py-4 border-b border-outline-variant/20 bg-surface-container-lowest"
+      >
         @if (activeTab() === 'forgot') {
           <button
             type="button"
             (click)="switchTab('signin')"
-            class="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase text-secondary hover:text-primary transition-colors cursor-pointer"
+            class="group inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-secondary hover:text-primary transition-colors cursor-pointer"
           >
-            ← Back to Sign In
+            <lucide-icon
+              [img]="ArrowLeft"
+              class="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+            ></lucide-icon>
+            <span>Back to Sign In</span>
           </button>
         } @else {
-          <img src="/logo.svg" alt="Zestora" class="h-6 w-auto" />
+          <img src="/logo.svg" alt="Zestora" class="h-6 sm:h-7 w-auto" />
         }
 
         <button
           type="button"
           (click)="closeModal()"
-          [attr.aria-label]="activeTab() === 'forgot' ? 'Close password recovery' : 'Close sign-in dialog'"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/25 text-on-primary-container hover:text-primary hover:bg-surface-container-low transition-soft cursor-pointer"
+          [attr.aria-label]="
+            activeTab() === 'forgot' ? 'Close password recovery' : 'Close sign-in dialog'
+          "
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/30 text-on-primary-container hover:text-primary hover:bg-surface-container-low transition-soft cursor-pointer"
         >
           <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
         </button>
       </div>
 
       <!-- Scrollable Body -->
-      <div class="px-6 sm:px-8 pb-7 pt-1 space-y-6 max-h-[82vh] overflow-y-auto">
+      <div class="px-6 sm:px-8 py-6 space-y-6 max-h-[82vh] overflow-y-auto">
         <!-- Heading -->
         @if (activeTab() === 'forgot') {
           <div class="text-center space-y-2">
             @if (passwordResetStep() !== 'complete') {
-              <div class="flex items-center justify-center gap-1.5 pb-1" aria-hidden="true">
+              <div class="flex items-center justify-center gap-2 pb-1" aria-hidden="true">
                 <span
-                  class="h-1.5 w-6 rounded-full transition-soft"
+                  class="h-1.5 w-8 rounded-full transition-soft"
                   [class.bg-secondary]="passwordResetStep() === 'email'"
                   [class.bg-primary]="passwordResetStep() !== 'email'"
                 ></span>
                 <span
-                  class="h-1.5 w-6 rounded-full transition-soft"
+                  class="h-1.5 w-8 rounded-full transition-soft"
                   [class.bg-secondary]="passwordResetStep() === 'otp'"
                   [class.bg-primary]="passwordResetStep() === 'password'"
                   [class.bg-outline-variant/40]="passwordResetStep() === 'email'"
                 ></span>
                 <span
-                  class="h-1.5 w-6 rounded-full transition-soft"
+                  class="h-1.5 w-8 rounded-full transition-soft"
                   [class.bg-secondary]="passwordResetStep() === 'password'"
                   [class.bg-outline-variant/40]="passwordResetStep() !== 'password'"
                 ></span>
@@ -70,14 +75,14 @@
               <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
                 Forgot your password?
               </h2>
-              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+              <p class="text-sm text-on-primary-container leading-relaxed">
                 Enter your email address and we'll send you a six-digit verification code.
               </p>
             } @else if (passwordResetStep() === 'otp') {
               <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
                 Verify your email
               </h2>
-              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+              <p class="text-sm text-on-primary-container leading-relaxed">
                 Enter the six-digit code sent to
                 <span class="font-medium text-primary">{{ passwordResetEmail() }}</span>.
               </p>
@@ -85,19 +90,19 @@
               <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
                 Create a new password
               </h2>
-              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+              <p class="text-sm text-on-primary-container leading-relaxed">
                 Choose a strong password with at least 8 characters.
               </p>
             } @else {
               <div
                 class="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
               >
-                <span class="text-lg font-bold">✓</span>
+                <span class="text-xl font-bold">✓</span>
               </div>
               <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
                 Password updated
               </h2>
-              <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+              <p class="text-sm text-on-primary-container leading-relaxed">
                 Your password has been changed. You can now sign in with your new credentials.
               </p>
             }
@@ -107,7 +112,7 @@
             <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
               {{ activeTab() === 'signin' ? 'Welcome Back' : 'Join Zestora' }}
             </h2>
-            <p class="text-xs sm:text-sm text-on-primary-container leading-relaxed">
+            <p class="text-sm text-on-primary-container leading-relaxed">
               {{
                 activeTab() === 'signin'
                   ? 'Access your reservations, saved venues, and curated dining profile.'
@@ -131,7 +136,7 @@
               [class.shadow-xs]="activeTab() === 'signin'"
               [class.text-on-primary-container]="activeTab() !== 'signin'"
               [class.hover:text-primary]="activeTab() !== 'signin'"
-              class="py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer text-center"
+              class="py-2.5 rounded-lg text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer text-center"
             >
               Sign In
             </button>
@@ -146,7 +151,7 @@
               [class.shadow-xs]="activeTab() === 'signup'"
               [class.text-on-primary-container]="activeTab() !== 'signup'"
               [class.hover:text-primary]="activeTab() !== 'signup'"
-              class="py-2.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer text-center"
+              class="py-2.5 rounded-lg text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer text-center"
             >
               Sign Up
             </button>
@@ -164,7 +169,7 @@
             @if (signInError()) {
               <p
                 role="alert"
-                class="rounded-xl border border-error/20 bg-error-container/70 px-3.5 py-2.5 text-xs text-error"
+                class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
               >
                 {{ signInError() }}
               </p>
@@ -172,7 +177,7 @@
 
             <div class="space-y-1.5">
               <label
-                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
               >
                 Email Address <span class="text-red-600" aria-hidden="true">*</span>
               </label>
@@ -185,11 +190,12 @@
                 <input
                   type="email"
                   formControlName="email"
+                  autocomplete="email"
                   placeholder="you@example.com"
-                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-xs text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
                   [ngClass]="
                     signInForm.get('email')?.touched && signInForm.get('email')?.invalid
-                      ? 'border-red-500'
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                       : 'border-outline-variant/30'
                   "
                 />
@@ -197,25 +203,25 @@
               @if (
                 signInForm.get('email')?.touched && signInForm.get('email')?.hasError('required')
               ) {
-                <p class="text-[11px] text-red-600">Email address is required.</p>
+                <p class="text-xs text-red-600">Email address is required.</p>
               } @else if (
                 signInForm.get('email')?.touched && signInForm.get('email')?.hasError('email')
               ) {
-                <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+                <p class="text-xs text-red-600">Please enter a valid email address.</p>
               }
             </div>
 
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   Password <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <button
                   type="button"
                   (click)="switchTab('forgot')"
-                  class="text-[11px] font-medium text-secondary hover:text-primary hover:underline cursor-pointer"
+                  class="text-xs font-medium text-secondary hover:text-primary hover:underline cursor-pointer"
                 >
                   Forgot password?
                 </button>
@@ -229,11 +235,12 @@
                 <input
                   [type]="showSignInPassword() ? 'text' : 'password'"
                   formControlName="password"
+                  autocomplete="current-password"
                   placeholder="••••••••"
-                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-xs text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
                   [ngClass]="
                     signInForm.get('password')?.touched && signInForm.get('password')?.invalid
-                      ? 'border-red-500'
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                       : 'border-outline-variant/30'
                   "
                 />
@@ -254,12 +261,12 @@
                 signInForm.get('password')?.touched &&
                 signInForm.get('password')?.hasError('required')
               ) {
-                <p class="text-[11px] text-red-600">Password is required.</p>
+                <p class="text-xs text-red-600">Password is required.</p>
               } @else if (
                 signInForm.get('password')?.touched &&
                 signInForm.get('password')?.hasError('minlength')
               ) {
-                <p class="text-[11px] text-red-600">Password must be at least 6 characters.</p>
+                <p class="text-xs text-red-600">Password must be at least 6 characters.</p>
               }
             </div>
 
@@ -267,11 +274,11 @@
               type="submit"
               [disabled]="isSigningIn()"
               [attr.aria-busy]="isSigningIn()"
-              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-1"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-1"
             >
               @if (isSigningIn()) {
                 <span
-                  class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                  class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
                   aria-hidden="true"
                 ></span>
                 SIGNING IN...
@@ -285,7 +292,7 @@
               <div class="relative flex items-center justify-center">
                 <div class="w-full border-t border-outline-variant/25"></div>
                 <span
-                  class="bg-surface-container-lowest px-3 text-[10px] font-semibold tracking-widest uppercase text-on-primary-container whitespace-nowrap"
+                  class="bg-surface-container-lowest px-3 text-[11px] font-semibold tracking-widest uppercase text-on-primary-container whitespace-nowrap"
                 >
                   Quick Demo Access
                 </span>
@@ -304,21 +311,21 @@
                     [class.ring-secondary/40]="signInForm.get('email')?.value === account.email"
                     [class.border-outline-variant/30]="signInForm.get('email')?.value !== account.email"
                     [class.bg-surface-container-low/70]="signInForm.get('email')?.value !== account.email"
-                    class="group flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center hover:border-secondary hover:bg-surface-container-lowest hover:shadow-xs transition-soft disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                    class="group flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 text-center hover:border-secondary hover:bg-surface-container-lowest hover:shadow-xs transition-soft disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <span
                       [class.bg-secondary]="signInForm.get('email')?.value === account.email"
                       [class.text-on-secondary]="signInForm.get('email')?.value === account.email"
                       [class.bg-surface-container-lowest]="signInForm.get('email')?.value !== account.email"
                       [class.text-secondary]="signInForm.get('email')?.value !== account.email"
-                      class="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant/25 group-hover:bg-secondary group-hover:text-on-secondary transition-soft"
+                      class="flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/25 group-hover:bg-secondary group-hover:text-on-secondary transition-soft"
                     >
-                      <lucide-icon [img]="account.icon" class="w-3.5 h-3.5"></lucide-icon>
+                      <lucide-icon [img]="account.icon" class="w-4 h-4"></lucide-icon>
                     </span>
-                    <span class="text-[11px] font-semibold text-primary leading-tight">
+                    <span class="text-xs font-semibold text-primary leading-tight">
                       {{ account.label }}
                     </span>
-                    <span class="text-[9px] text-on-primary-container leading-tight">
+                    <span class="text-[11px] text-on-primary-container leading-tight">
                       {{ account.hint }}
                     </span>
                   </button>
@@ -339,7 +346,7 @@
             >
               <div class="space-y-1.5">
                 <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   Email Address <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
@@ -354,11 +361,11 @@
                     formControlName="email"
                     autocomplete="email"
                     placeholder="you@example.com"
-                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-xs text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
                     [ngClass]="
                       forgotPasswordForm.get('email')?.touched &&
                       forgotPasswordForm.get('email')?.invalid
-                        ? 'border-red-500'
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                         : 'border-outline-variant/30'
                     "
                   />
@@ -367,19 +374,19 @@
                   forgotPasswordForm.get('email')?.touched &&
                   forgotPasswordForm.get('email')?.hasError('required')
                 ) {
-                  <p class="text-[11px] text-red-600">Email address is required.</p>
+                  <p class="text-xs text-red-600">Email address is required.</p>
                 } @else if (
                   forgotPasswordForm.get('email')?.touched &&
                   forgotPasswordForm.get('email')?.hasError('email')
                 ) {
-                  <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+                  <p class="text-xs text-red-600">Please enter a valid email address.</p>
                 }
               </div>
 
               @if (passwordResetMessage()) {
                 <p
                   role="status"
-                  class="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700"
+                  class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-700"
                 >
                   {{ passwordResetMessage() }}
                 </p>
@@ -387,7 +394,7 @@
               @if (passwordResetError()) {
                 <p
                   role="alert"
-                  class="rounded-xl border border-error/20 bg-error-container/70 px-3.5 py-2.5 text-xs text-error"
+                  class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
                 >
                   {{ passwordResetError() }}
                 </p>
@@ -397,11 +404,11 @@
                 type="submit"
                 [disabled]="isSendingPasswordReset()"
                 [attr.aria-busy]="isSendingPasswordReset()"
-                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
               >
                 @if (isSendingPasswordReset()) {
                   <span
-                    class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                    class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
                     aria-hidden="true"
                   ></span>
                   SENDING CODE...
@@ -420,7 +427,7 @@
               <div class="space-y-1.5">
                 <label
                   for="password-reset-otp"
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   Six-digit code <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
@@ -432,25 +439,31 @@
                   maxlength="6"
                   formControlName="otp"
                   placeholder="000000"
-                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border border-outline-variant/30 text-center text-xl font-mono font-semibold tracking-[0.45em] text-on-surface px-4 py-3.5 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-center text-2xl font-mono font-semibold tracking-[0.45em] text-on-surface px-4 py-3.5 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                  [ngClass]="
+                    passwordResetOtpForm.get('otp')?.touched &&
+                    passwordResetOtpForm.get('otp')?.invalid
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-outline-variant/30'
+                  "
                 />
                 @if (
                   passwordResetOtpForm.get('otp')?.touched &&
                   passwordResetOtpForm.get('otp')?.hasError('required')
                 ) {
-                  <p class="text-[11px] text-red-600">Verification code is required.</p>
+                  <p class="text-xs text-red-600">Verification code is required.</p>
                 } @else if (
                   passwordResetOtpForm.get('otp')?.touched &&
                   passwordResetOtpForm.get('otp')?.hasError('pattern')
                 ) {
-                  <p class="text-[11px] text-red-600">Enter the six-digit code from your email.</p>
+                  <p class="text-xs text-red-600">Enter the exact 6-digit code from your email.</p>
                 }
               </div>
 
               @if (passwordResetMessage()) {
                 <p
                   role="status"
-                  class="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700"
+                  class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-700"
                 >
                   {{ passwordResetMessage() }}
                 </p>
@@ -458,7 +471,7 @@
               @if (passwordResetError()) {
                 <p
                   role="alert"
-                  class="rounded-xl border border-error/20 bg-error-container/70 px-3.5 py-2.5 text-xs text-error"
+                  class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
                 >
                   {{ passwordResetError() }}
                 </p>
@@ -468,11 +481,11 @@
                 type="submit"
                 [disabled]="isVerifyingPasswordResetOtp()"
                 [attr.aria-busy]="isVerifyingPasswordResetOtp()"
-                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
               >
                 @if (isVerifyingPasswordResetOtp()) {
                   <span
-                    class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                    class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
                     aria-hidden="true"
                   ></span>
                   VERIFYING CODE...
@@ -480,11 +493,11 @@
                   VERIFY CODE
                 }
               </button>
-              <div class="flex justify-between text-[11px] pt-1">
+              <div class="flex justify-between text-xs pt-1">
                 <button
                   type="button"
                   (click)="editPasswordResetEmail()"
-                  class="text-secondary hover:text-primary hover:underline cursor-pointer"
+                  class="font-medium text-secondary hover:text-primary hover:underline cursor-pointer"
                 >
                   Change email
                 </button>
@@ -492,7 +505,7 @@
                   type="button"
                   (click)="resendPasswordResetOtp()"
                   [disabled]="isSendingPasswordReset()"
-                  class="text-secondary hover:text-primary hover:underline disabled:opacity-50 cursor-pointer"
+                  class="font-medium text-secondary hover:text-primary hover:underline disabled:opacity-50 cursor-pointer"
                 >
                   @if (isSendingPasswordReset()) {
                     Sending...
@@ -512,7 +525,7 @@
               <div class="space-y-1.5">
                 <label
                   for="reset-new-password"
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   New Password <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
@@ -527,8 +540,14 @@
                     [type]="showResetPassword() ? 'text' : 'password'"
                     formControlName="password"
                     autocomplete="new-password"
-                    placeholder="••••••••"
-                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    placeholder="Minimum 8 characters"
+                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    [ngClass]="
+                      newPasswordForm.get('password')?.touched &&
+                      newPasswordForm.get('password')?.invalid
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                        : 'border-outline-variant/30'
+                    "
                   />
                   <button
                     type="button"
@@ -548,19 +567,19 @@
                   newPasswordForm.get('password')?.touched &&
                   newPasswordForm.get('password')?.hasError('required')
                 ) {
-                  <p class="text-[11px] text-red-600">Password is required.</p>
+                  <p class="text-xs text-red-600">New password is required.</p>
                 } @else if (
                   newPasswordForm.get('password')?.touched &&
                   newPasswordForm.get('password')?.hasError('minlength')
                 ) {
-                  <p class="text-[11px] text-red-600">Password must be at least 8 characters.</p>
+                  <p class="text-xs text-red-600">Password must be at least 8 characters.</p>
                 }
               </div>
 
               <div class="space-y-1.5">
                 <label
                   for="reset-confirm-password"
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   Confirm Password <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
@@ -575,8 +594,15 @@
                     [type]="showConfirmResetPassword() ? 'text' : 'password'"
                     formControlName="confirmPassword"
                     autocomplete="new-password"
-                    placeholder="••••••••"
-                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    placeholder="Re-enter your new password"
+                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    [ngClass]="
+                      newPasswordForm.get('confirmPassword')?.touched &&
+                      (newPasswordForm.get('confirmPassword')?.invalid ||
+                        newPasswordForm.hasError('passwordsDoNotMatch'))
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                        : 'border-outline-variant/30'
+                    "
                   />
                   <button
                     type="button"
@@ -598,19 +624,19 @@
                   newPasswordForm.get('confirmPassword')?.touched &&
                   newPasswordForm.get('confirmPassword')?.hasError('required')
                 ) {
-                  <p class="text-[11px] text-red-600">Please confirm your new password.</p>
+                  <p class="text-xs text-red-600">Please confirm your new password.</p>
                 } @else if (
                   newPasswordForm.get('confirmPassword')?.touched &&
                   newPasswordForm.hasError('passwordsDoNotMatch')
                 ) {
-                  <p class="text-[11px] text-red-600">Passwords do not match.</p>
+                  <p class="text-xs text-red-600">Passwords do not match.</p>
                 }
               </div>
 
               @if (passwordResetError()) {
                 <p
                   role="alert"
-                  class="rounded-xl border border-error/20 bg-error-container/70 px-3.5 py-2.5 text-xs text-error"
+                  class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
                 >
                   {{ passwordResetError() }}
                 </p>
@@ -620,11 +646,11 @@
                 type="submit"
                 [disabled]="isUpdatingPassword()"
                 [attr.aria-busy]="isUpdatingPassword()"
-                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+                class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
               >
                 @if (isUpdatingPassword()) {
                   <span
-                    class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                    class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
                     aria-hidden="true"
                   ></span>
                   UPDATING PASSWORD...
@@ -637,7 +663,7 @@
             @if (passwordResetMessage()) {
               <p
                 role="status"
-                class="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-center text-xs text-emerald-700"
+                class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-xs sm:text-sm text-emerald-700"
               >
                 {{ passwordResetMessage() }}
               </p>
@@ -645,7 +671,7 @@
             <button
               type="button"
               (click)="switchTab('signin')"
-              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
             >
               BACK TO SIGN IN
             </button>
@@ -663,7 +689,7 @@
             @if (signUpError()) {
               <p
                 role="alert"
-                class="rounded-xl border border-error/20 bg-error-container/70 px-3.5 py-2.5 text-xs text-error"
+                class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
               >
                 {{ signUpError() }}
               </p>
@@ -672,7 +698,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
                 <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   Full Name <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
@@ -685,11 +711,12 @@
                   <input
                     type="text"
                     formControlName="fullName"
+                    autocomplete="name"
                     placeholder="Sajal Ali"
-                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-xs text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
                     [ngClass]="
                       signUpForm.get('fullName')?.touched && signUpForm.get('fullName')?.invalid
-                        ? 'border-red-500'
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                         : 'border-outline-variant/30'
                     "
                   />
@@ -698,18 +725,18 @@
                   signUpForm.get('fullName')?.touched &&
                   signUpForm.get('fullName')?.hasError('required')
                 ) {
-                  <p class="text-[11px] text-red-600">Full name is required.</p>
+                  <p class="text-xs text-red-600">Full name is required.</p>
                 } @else if (
                   signUpForm.get('fullName')?.touched &&
                   signUpForm.get('fullName')?.hasError('minlength')
                 ) {
-                  <p class="text-[11px] text-red-600">At least 2 characters.</p>
+                  <p class="text-xs text-red-600">Enter at least 2 characters.</p>
                 }
               </div>
 
               <div class="space-y-1.5">
                 <label
-                  class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                  class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
                   Phone (Optional)
                 </label>
@@ -720,18 +747,31 @@
                     <lucide-icon [img]="Phone" class="w-4 h-4"></lucide-icon>
                   </div>
                   <input
-                    type="text"
+                    type="tel"
+                    inputmode="tel"
                     formControlName="phone"
+                    autocomplete="tel"
                     placeholder="+880 1700-000000"
-                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                    [ngClass]="
+                      signUpForm.get('phone')?.touched && signUpForm.get('phone')?.invalid
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                        : 'border-outline-variant/30'
+                    "
                   />
                 </div>
+                @if (
+                  signUpForm.get('phone')?.touched &&
+                  signUpForm.get('phone')?.hasError('invalidPhone')
+                ) {
+                  <p class="text-xs text-red-600">Enter a valid phone number (7–15 digits).</p>
+                }
               </div>
             </div>
 
             <div class="space-y-1.5">
               <label
-                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
               >
                 Email Address <span class="text-red-600" aria-hidden="true">*</span>
               </label>
@@ -744,11 +784,12 @@
                 <input
                   type="email"
                   formControlName="email"
+                  autocomplete="email"
                   placeholder="you@example.com"
-                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-xs text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
                   [ngClass]="
                     signUpForm.get('email')?.touched && signUpForm.get('email')?.invalid
-                      ? 'border-red-500'
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                       : 'border-outline-variant/30'
                   "
                 />
@@ -756,17 +797,17 @@
               @if (
                 signUpForm.get('email')?.touched && signUpForm.get('email')?.hasError('required')
               ) {
-                <p class="text-[11px] text-red-600">Email address is required.</p>
+                <p class="text-xs text-red-600">Email address is required.</p>
               } @else if (
                 signUpForm.get('email')?.touched && signUpForm.get('email')?.hasError('email')
               ) {
-                <p class="text-[11px] text-red-600">Please enter a valid email address.</p>
+                <p class="text-xs text-red-600">Please enter a valid email address.</p>
               }
             </div>
 
             <div class="space-y-1.5">
               <label
-                class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+                class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
               >
                 Password <span class="text-red-600" aria-hidden="true">*</span>
               </label>
@@ -779,11 +820,12 @@
                 <input
                   [type]="showSignUpPassword() ? 'text' : 'password'"
                   formControlName="password"
-                  placeholder="••••••••"
-                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-xs text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                  autocomplete="new-password"
+                  placeholder="Minimum 6 characters"
+                  class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-11 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
                   [ngClass]="
                     signUpForm.get('password')?.touched && signUpForm.get('password')?.invalid
-                      ? 'border-red-500'
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                       : 'border-outline-variant/30'
                   "
                 />
@@ -804,18 +846,18 @@
                 signUpForm.get('password')?.touched &&
                 signUpForm.get('password')?.hasError('required')
               ) {
-                <p class="text-[11px] text-red-600">Password is required.</p>
+                <p class="text-xs text-red-600">Password is required.</p>
               } @else if (
                 signUpForm.get('password')?.touched &&
                 signUpForm.get('password')?.hasError('minlength')
               ) {
-                <p class="text-[11px] text-red-600">Password must be at least 6 characters.</p>
+                <p class="text-xs text-red-600">Password must be at least 6 characters.</p>
               }
             </div>
 
             <label
               for="restaurantOwner"
-              class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low/60 px-3.5 py-3 hover:border-secondary/60 transition-soft cursor-pointer"
+              class="flex items-start gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-low/60 px-4 py-3.5 hover:border-secondary/60 transition-soft cursor-pointer"
             >
               <input
                 type="checkbox"
@@ -825,10 +867,10 @@
                 class="mt-0.5 w-4 h-4 cursor-pointer accent-secondary disabled:cursor-not-allowed disabled:opacity-70 shrink-0"
               />
               <span class="space-y-0.5">
-                <span class="block text-xs font-semibold text-primary">
+                <span class="block text-sm font-semibold text-primary">
                   I am a Restaurant Owner / Manager
                 </span>
-                <span class="block text-[11px] text-on-primary-container">
+                <span class="block text-xs text-on-primary-container">
                   Register and manage your restaurant listings & table reservations.
                 </span>
               </span>
@@ -838,11 +880,11 @@
               type="submit"
               [disabled]="isSigningUp()"
               [attr.aria-busy]="isSigningUp()"
-              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-1"
+              class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-1"
             >
               @if (isSigningUp()) {
                 <span
-                  class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+                  class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
                   aria-hidden="true"
                 ></span>
                 CREATING ACCOUNT...
@@ -854,7 +896,7 @@
         }
 
         @if (activeTab() !== 'forgot') {
-          <p class="text-[11px] text-center text-on-primary-container pt-1">
+          <p class="text-xs text-center text-on-primary-container pt-1">
             By continuing, you agree to our
             <a
               routerLink="/terms"

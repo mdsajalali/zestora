@@ -29,6 +29,7 @@ import {
   EyeOff,
   Store,
   ShieldCheck,
+  ArrowLeft,
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
@@ -41,6 +42,25 @@ const passwordConfirmationValidator: ValidatorFn = (
   control.get('password')?.value === control.get('confirmPassword')?.value
     ? null
     : { passwordsDoNotMatch: true };
+
+const optionalPhoneValidator: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const raw = String(control.value ?? '').trim();
+  if (!raw) return null;
+  if (!/^\+?[\d\s\-()]+$/.test(raw)) {
+    return { invalidPhone: true };
+  }
+  const digits = raw.replace(/\D/g, '');
+  return digits.length >= 7 && digits.length <= 15 ? null : { invalidPhone: true };
+};
+
+const nonBlankValidator: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const value = String(control.value ?? '').trim();
+  return value.length >= 2 ? null : { minlength: true };
+};
 
 @Component({
   selector: 'app-auth-modal',
@@ -68,6 +88,7 @@ export class AuthModal {
   readonly Phone = Phone;
   readonly Eye = Eye;
   readonly EyeOff = EyeOff;
+  readonly ArrowLeft = ArrowLeft;
 
   activeTab = signal<'signin' | 'signup' | 'forgot'>('signin');
   readonly showSignInPassword = signal(false);
@@ -107,9 +128,9 @@ export class AuthModal {
     });
 
     this.signUpForm = this.fb.group({
-      fullName: ['', [Validators.required, Validators.minLength(2)]],
+      fullName: ['', [Validators.required, nonBlankValidator]],
       email: ['', [Validators.required, Validators.email]],
-      phone: [''],
+      phone: ['', [optionalPhoneValidator]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       isRestaurantOwner: [false],
     });

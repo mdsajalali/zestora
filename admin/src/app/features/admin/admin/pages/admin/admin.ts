@@ -249,6 +249,11 @@ export class Admin implements OnInit, OnDestroy {
   private readonly establishmentSearch$ = new Subject<string>();
   private readonly newsletterSearch$ = new Subject<string>();
   private readonly bookingsSearch$ = new Subject<string>();
+  private readonly adminRestaurantsSearch$ = new Subject<string>();
+
+  adminRestaurantsSearch = signal('');
+  adminRestaurantsStatusFilter = signal<'all' | 'approved' | 'pending' | 'rejected'>('all');
+  filteredAdminRestaurantsTotal = signal(0);
 
   bookingsLoading = signal(true);
   bookingsPage = signal(1);
@@ -305,6 +310,8 @@ export class Admin implements OnInit, OnDestroy {
     availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
     totalSeats: 20,
     status: 'pending' as 'pending' | 'approved' | 'rejected',
+    featured: false,
+    exclusive: false,
     ownerId: '',
     ownerName: '',
     ownerEmail: '',
@@ -390,6 +397,15 @@ export class Admin implements OnInit, OnDestroy {
         this.bookingsSearch.set(value);
         if (this.activeTab() === 'analytics') {
           this.fetchAdminBookings(1);
+        }
+      });
+
+    this.adminRestaurantsSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.adminRestaurantsSearch.set(value);
+        if (this.activeTab() === 'restaurants') {
+          this.fetchAdminRestaurantsList(1, false);
         }
       });
 
@@ -496,10 +512,29 @@ export class Admin implements OnInit, OnDestroy {
     if (this.restaurantsLoading() || this.restaurantsLoadingMore() || !this.adminRestaurantsHasMore()) {
       return;
     }
-    const nextPage = this.adminRestaurantsPage() + 1;
-    this.restaurantsLoadingMore.set(true);
+    this.fetchAdminRestaurantsList(this.adminRestaurantsPage() + 1, true);
+  }
+
+  private fetchAdminRestaurantsList(page = 1, append = false): void {
+    if (append) {
+      this.restaurantsLoadingMore.set(true);
+    } else {
+      this.restaurantsLoading.set(true);
+      this.adminRestaurantsPage.set(1);
+      this.adminRestaurantsHasMore.set(false);
+    }
+
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.adminRestaurantsPageSize),
+    });
+    const search = this.adminRestaurantsSearch().trim();
+    const status = this.adminRestaurantsStatusFilter();
+    if (search) params.set('search', search);
+    if (status !== 'all') params.set('status', status);
+
     this.apiService
-      .GET<any>(`/admin/restaurants?page=${nextPage}&limit=${this.adminRestaurantsPageSize}`)
+      .GET<any>(`/admin/restaurants?${params.toString()}`)
       .then((response) => {
         const payload = response.data;
         const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
@@ -511,21 +546,53 @@ export class Admin implements OnInit, OnDestroy {
               ? payload.data
               : [];
         const pagination = container?.pagination ?? payload?.pagination;
-        this.adminRestaurants.update((existing) => {
-          const seen = new Set(existing.map((r) => r._id));
-          return [...existing, ...list.filter((r) => !seen.has(r._id))];
-        });
-        this.adminRestaurantsPage.set(pagination?.currentPage ?? pagination?.page ?? nextPage);
+
+        if (append) {
+          this.adminRestaurants.update((existing) => {
+            const seen = new Set(existing.map((r) => r._id));
+            return [...existing, ...list.filter((r) => !seen.has(r._id))];
+          });
+        } else {
+          this.adminRestaurants.set(list);
+        }
+
+        this.adminRestaurantsPage.set(pagination?.currentPage ?? pagination?.page ?? page);
         this.adminRestaurantsHasMore.set(pagination?.hasNextPage ?? pagination?.hasMore ?? false);
-        const total = pagination?.totalItems ?? pagination?.total;
-        if (typeof total === 'number') {
+        const total = pagination?.totalItems ?? pagination?.total ?? list.length;
+        this.filteredAdminRestaurantsTotal.set(total);
+        if (!search && status === 'all') {
           this.totalAdminRestaurants.set(total);
         }
+        this.restaurantsLoaded.set(true);
       })
       .catch((error) => {
-        console.error('Error loading more admin restaurants:', error);
+        console.error('Error fetching admin restaurants:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
       })
-      .finally(() => this.restaurantsLoadingMore.set(false));
+      .finally(() => {
+        if (append) {
+          this.restaurantsLoadingMore.set(false);
+        } else {
+          this.restaurantsLoading.set(false);
+        }
+      });
+  }
+
+  onAdminRestaurantsSearchChange(value: string): void {
+    this.adminRestaurantsSearch.set(value);
+    this.adminRestaurantsSearch$.next(value);
+  }
+
+  setAdminRestaurantsStatusFilter(status: 'all' | 'approved' | 'pending' | 'rejected'): void {
+    this.adminRestaurantsStatusFilter.set(status);
+    this.fetchAdminRestaurantsList(1, false);
+  }
+
+  clearAdminRestaurantsFilters(): void {
+    this.adminRestaurantsSearch.set('');
+    this.adminRestaurantsSearch$.next('');
+    this.adminRestaurantsStatusFilter.set('all');
+    this.fetchAdminRestaurantsList(1, false);
   }
 
   private refreshCuisineCountsSilently(): void {
@@ -633,38 +700,16 @@ export class Admin implements OnInit, OnDestroy {
     }
 
     if (section === 'restaurants') {
-      this.restaurantsLoading.set(true);
-      this.adminRestaurantsPage.set(1);
-      this.adminRestaurantsHasMore.set(false);
-
-      Promise.all([
-        this.apiService.GET<any>(`/admin/restaurants?page=1&limit=${this.adminRestaurantsPageSize}`),
-        this.apiService.GET<AdminOwner[]>('/admin/owners'),
-      ])
-        .then(([restaurantsResponse, ownersResponse]) => {
-          const payload = restaurantsResponse.data;
-          const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
-          const list: AdminRestaurant[] = Array.isArray(payload)
-            ? payload
-            : Array.isArray(container?.restaurants)
-              ? container.restaurants
-              : Array.isArray(payload?.data)
-                ? payload.data
-                : [];
-          const pagination = container?.pagination ?? payload?.pagination;
-
-          this.adminRestaurants.set(list);
-          this.adminRestaurantsPage.set(pagination?.currentPage ?? 1);
-          this.adminRestaurantsHasMore.set(pagination?.hasNextPage ?? false);
-          this.totalAdminRestaurants.set(pagination?.totalItems ?? list.length);
-          this.restaurantsLoaded.set(true);
-          this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
-        })
-        .catch((error) => {
-          console.error('Error fetching admin restaurants:', error);
-          this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
-        })
-        .finally(() => this.restaurantsLoading.set(false));
+      this.fetchAdminRestaurantsList(1, false);
+      if (this.owners().length === 0) {
+        this.apiService.GET<AdminOwner[]>('/admin/owners')
+          .then((ownersResponse) => {
+            this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
+          })
+          .catch(() => {
+            // Owners can be re-fetched when opening modal.
+          });
+      }
       return;
     }
 
@@ -855,17 +900,25 @@ export class Admin implements OnInit, OnDestroy {
       tags: '',
       availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
       totalSeats: 20,
-      status: 'pending',
+      status: 'approved',
+      featured: false,
+      exclusive: false,
       ownerId: '',
       ownerName: '',
       ownerEmail: '',
       ownerPhone: '',
     });
+    if (this.owners().length === 0) {
+      this.apiService.GET<AdminOwner[]>('/admin/owners')
+        .then((res) => this.owners.set(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    }
     this.isRestaurantModalOpen.set(true);
   }
 
   openEditRestaurant(restaurant: AdminRestaurant): void {
     this.errorMessage.set('');
+    this.isRestaurantDetailsOpen.set(false);
     this.selectedRestaurant.set(restaurant);
     this.selectedCover = null;
     this.selectedGallery = [];
@@ -886,11 +939,18 @@ export class Admin implements OnInit, OnDestroy {
       availableSlots: (restaurant.availableSlots ?? []).join(', '),
       totalSeats: restaurant.totalSeats ?? 20,
       status: restaurant.status ?? 'pending',
+      featured: Boolean(restaurant.featured),
+      exclusive: Boolean(restaurant.exclusive),
       ownerId: restaurant.owner?._id ?? '',
       ownerName: restaurant.owner?.name ?? '',
       ownerEmail: restaurant.owner?.email ?? '',
       ownerPhone: restaurant.owner?.phone ?? '',
     });
+    if (this.owners().length === 0) {
+      this.apiService.GET<AdminOwner[]>('/admin/owners')
+        .then((res) => this.owners.set(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    }
     this.isRestaurantModalOpen.set(true);
   }
 
@@ -941,12 +1001,12 @@ export class Admin implements OnInit, OnDestroy {
 
   removeGalleryPreview(index: number): void {
     const preview = this.galleryPreviews()[index];
-    if (preview && preview.startsWith('http')) {
+    if (preview && !preview.startsWith('data:')) {
       this.removedGalleryUrls.update((urls) => [...urls, preview]);
     } else {
       const previewIndex = this.galleryPreviews()
         .slice(0, index)
-        .filter((item) => !item.startsWith('http')).length;
+        .filter((item) => item.startsWith('data:')).length;
       this.selectedGallery = this.selectedGallery.filter(
         (_, fileIndex) => fileIndex !== previewIndex,
       );

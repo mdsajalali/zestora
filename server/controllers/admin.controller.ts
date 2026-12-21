@@ -41,6 +41,7 @@ export const createAdminRestaurant = async (
         const {
             name, description, cuisine, priceRange, location, address, chef,
             tags, availableSlots, totalSeats, openingHours, phone, status,
+            featured, exclusive,
             ownerId, ownerName, ownerEmail, ownerPhone,
         } = req.body;
 
@@ -100,6 +101,8 @@ export const createAdminRestaurant = async (
             phone: phone?.trim() || "",
             owner: owner._id,
             status: ["approved", "rejected", "pending"].includes(status) ? status : "pending",
+            featured: featured === true || featured === "true",
+            exclusive: exclusive === true || exclusive === "true",
         });
 
         owner.role = "owner";
@@ -128,6 +131,7 @@ export const updateAdminRestaurant = async (
         const {
             name, description, cuisine, priceRange, location, address, chef,
             tags, availableSlots, totalSeats, openingHours, phone, status,
+            featured, exclusive,
             ownerId, ownerName, ownerEmail, ownerPhone, removeCover, removeGallery,
         } = req.body;
 
@@ -157,6 +161,8 @@ export const updateAdminRestaurant = async (
         if (openingHours !== undefined) restaurant.openingHours = openingHours.trim();
         if (phone !== undefined) restaurant.phone = phone.trim();
         if (["approved", "rejected", "pending"].includes(status)) restaurant.status = status;
+        if (featured !== undefined) restaurant.featured = featured === true || featured === "true";
+        if (exclusive !== undefined) restaurant.exclusive = exclusive === true || exclusive === "true";
 
         const uploadedFiles = req.files as {
             image?: Express.Multer.File[];
@@ -233,21 +239,51 @@ export const getAllRestaurants = async (
             false,
         );
 
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const rawStatus = typeof req.query.status === "string" ? req.query.status.trim().toLowerCase() : "";
+
+        const filter: Record<string, unknown> = {};
+        if (["approved", "pending", "rejected"].includes(rawStatus)) {
+            filter.status = rawStatus;
+        }
+
+        if (search) {
+            const safeRegex = { $regex: escapeRegex(search), $options: "i" };
+            const matchingOwners = await User.find({
+                $or: [{ name: safeRegex }, { email: safeRegex }],
+            })
+                .select("_id")
+                .lean();
+
+            const orConditions: Record<string, unknown>[] = [
+                { name: safeRegex },
+                { cuisine: safeRegex },
+                { location: safeRegex },
+                { address: safeRegex },
+                { chef: safeRegex },
+                { slug: safeRegex },
+            ];
+            if (matchingOwners.length > 0) {
+                orConditions.push({ owner: { $in: matchingOwners.map((o) => o._id) } });
+            }
+            filter.$or = orConditions;
+        }
+
         if (!isPaginated) {
-            const restaurants = await Restaurant.find({})
+            const restaurants = await Restaurant.find(filter)
                 .populate("owner", "name email phone")
-                .sort({ createdAt: -1 });
+                .sort({ createdAt: -1, _id: -1 });
             res.json(restaurants);
             return;
         }
 
         const [restaurants, total] = await Promise.all([
-            Restaurant.find({})
+            Restaurant.find(filter)
                 .populate("owner", "name email phone")
-                .sort({ createdAt: -1 })
+                .sort({ createdAt: -1, _id: -1 })
                 .skip(skip)
                 .limit(limit),
-            Restaurant.countDocuments({}),
+            Restaurant.countDocuments(filter),
         ]);
 
         res.json({

@@ -969,21 +969,104 @@
         <!-- ROUTE 4: RESTAURANTS -->
         @if (activeTab() === 'restaurants') {
           <div class="w-full space-y-5 animate-fadeIn">
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-1">
-              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                All Restaurants
-                @if (!restaurantsLoading()) {
-                  ({{ totalAdminRestaurants() }})
-                }
-              </h2>
-              <button
-                type="button"
-                (click)="openCreateRestaurant()"
-                class="inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-xs"
-              >
-                <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
-                Add Restaurant
-              </button>
+            <div class="flex flex-col gap-4 pb-1">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                  All Restaurants
+                  @if (!restaurantsLoading()) {
+                    <span class="text-on-primary-container text-lg">
+                      ({{ filteredAdminRestaurantsTotal() }})
+                    </span>
+                  }
+                </h2>
+                <button
+                  type="button"
+                  (click)="openCreateRestaurant()"
+                  class="inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-xs"
+                >
+                  <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
+                  Add Restaurant
+                </button>
+              </div>
+
+              <!-- Debounced Search & Status Filter -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div
+                  class="flex items-center gap-2.5 flex-1 sm:max-w-sm rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-2.5 focus-within:border-primary transition-soft shadow-2xs"
+                >
+                  <lucide-icon
+                    [img]="Search"
+                    class="w-4 h-4 text-on-primary-container shrink-0 pointer-events-none"
+                  ></lucide-icon>
+                  <input
+                    type="text"
+                    [ngModel]="adminRestaurantsSearch()"
+                    (ngModelChange)="onAdminRestaurantsSearchChange($event)"
+                    name="adminRestaurantsSearch"
+                    placeholder="Search name, cuisine, city, chef, owner..."
+                    class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                  />
+                  @if (adminRestaurantsSearch()) {
+                    <button
+                      type="button"
+                      (click)="onAdminRestaurantsSearchChange('')"
+                      class="text-on-primary-container hover:text-primary cursor-pointer shrink-0"
+                      aria-label="Clear restaurant search"
+                    >
+                      <lucide-icon [img]="X" class="w-3.5 h-3.5"></lucide-icon>
+                    </button>
+                  }
+                </div>
+
+                <div
+                  class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs overflow-x-auto"
+                >
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('all')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'all'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'all'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'all'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'all'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('approved')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'approved'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'approved'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'approved'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'approved'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    Approved
+                  </button>
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('pending')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'pending'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'pending'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'pending'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'pending'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    Pending
+                  </button>
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('rejected')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'rejected'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'rejected'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'rejected'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'rejected'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    Rejected
+                  </button>
+                </div>
+              </div>
             </div>
 
             @if (restaurantsLoading()) {
@@ -1104,17 +1187,28 @@
 
                 @if (adminRestaurantsHasMore() && !restaurantsLoadingMore()) {
                   <div #adminRestaurantsSentinel class="h-8 w-full" aria-hidden="true"></div>
-                } @else if (!adminRestaurantsHasMore() && totalAdminRestaurants() > adminRestaurantsPageSize) {
+                } @else if (!adminRestaurantsHasMore() && filteredAdminRestaurantsTotal() > adminRestaurantsPageSize) {
                   <p class="text-xs text-on-primary-container text-center py-4">
-                    Showing all {{ totalAdminRestaurants() }} restaurants
+                    Showing all {{ filteredAdminRestaurantsTotal() }} restaurants
                   </p>
                 }
               </div>
             } @else {
               <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container shadow-sm space-y-2.5"
               >
-                No restaurants found.
+                @if (adminRestaurantsSearch() || adminRestaurantsStatusFilter() !== 'all') {
+                  <p>No restaurants match your current search or filter.</p>
+                  <button
+                    type="button"
+                    (click)="clearAdminRestaurantsFilters()"
+                    class="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+                  >
+                    Clear filters
+                  </button>
+                } @else {
+                  <p class="italic">No restaurants found.</p>
+                }
               </div>
             }
           </div>
@@ -1791,6 +1885,26 @@
               class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
             />
           </div>
+          <div class="sm:col-span-2 flex flex-wrap items-center gap-6 pt-1">
+            <label class="inline-flex items-center gap-2.5 text-xs font-medium text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                [(ngModel)]="restaurantForm().featured"
+                name="adminFeatured"
+                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+              />
+              <span>Featured Restaurant</span>
+            </label>
+            <label class="inline-flex items-center gap-2.5 text-xs font-medium text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                [(ngModel)]="restaurantForm().exclusive"
+                name="adminExclusive"
+                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+              />
+              <span>Exclusive Listing</span>
+            </label>
+          </div>
           <div class="space-y-2 sm:col-span-2">
             <label class="text-[10px] font-semibold uppercase text-on-primary-container"
               >Owner Account *</label
@@ -1935,7 +2049,7 @@
   }
 
   <!-- Restaurant Details Modal -->
-  @if (isRestaurantDetailsOpen(); as open) {
+  @if (isRestaurantDetailsOpen()) {
     @if (selectedRestaurant(); as restaurant) {
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
@@ -1943,66 +2057,205 @@
           (click)="isRestaurantDetailsOpen.set(false)"
         ></div>
         <div
-          class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-5 animate-fadeIn"
+          class="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-6 animate-fadeIn"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0">
-              <h3 class="font-display text-2xl text-primary truncate">{{ restaurant.name }}</h3>
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-4 border-b border-outline-variant/20 pb-4">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-display text-2xl text-primary truncate">{{ restaurant.name }}</h3>
+                <span
+                  [class.bg-success-container]="restaurant.status === 'approved'"
+                  [class.text-success]="restaurant.status === 'approved'"
+                  [class.bg-error-container]="restaurant.status === 'rejected'"
+                  [class.text-error]="restaurant.status === 'rejected'"
+                  [class.bg-secondary-container]="restaurant.status === 'pending'"
+                  [class.text-secondary]="restaurant.status === 'pending'"
+                  class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                >
+                  {{ restaurant.status }}
+                </span>
+                @if (restaurant.featured) {
+                  <span
+                    class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container/60 text-secondary"
+                  >
+                    Featured
+                  </span>
+                }
+                @if (restaurant.exclusive) {
+                  <span
+                    class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary text-on-primary"
+                  >
+                    Exclusive
+                  </span>
+                }
+              </div>
               <p class="text-xs text-on-primary-container">
-                {{ restaurant.cuisine }} • {{ restaurant.location }}
+                {{ restaurant.cuisine }} • {{ restaurant.location }} • {{ restaurant.priceRange }}
               </p>
             </div>
-            <button
-              type="button"
-              (click)="isRestaurantDetailsOpen.set(false)"
-              class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer shrink-0"
-              aria-label="Close details"
-            >
-              <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                (click)="openEditRestaurant(restaurant)"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-xs font-semibold uppercase tracking-wider text-primary hover:bg-primary hover:text-on-primary transition-soft cursor-pointer"
+              >
+                <lucide-icon [img]="Edit" class="w-3.5 h-3.5"></lucide-icon>
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                (click)="isRestaurantDetailsOpen.set(false)"
+                class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer"
+                aria-label="Close details"
+              >
+                <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+              </button>
+            </div>
           </div>
+
+          <!-- Cover Image -->
           <img
             [src]="restaurant.image || '/restaurant_1.png'"
             [alt]="restaurant.name"
-            class="w-full h-52 object-cover rounded-xl"
+            class="w-full h-56 sm:h-64 object-cover rounded-xl border border-outline-variant/20"
           />
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <p><strong>Slug:</strong> {{ restaurant.slug || 'N/A' }}</p>
-            <p><strong>Status:</strong> {{ restaurant.status }}</p>
-            <p><strong>Address:</strong> {{ restaurant.address }}</p>
-            <p><strong>Chef:</strong> {{ restaurant.chef }}</p>
-            <p><strong>Phone:</strong> {{ restaurant.phone || 'Not provided' }}</p>
-            <p><strong>Hours:</strong> {{ restaurant.openingHours }}</p>
-            <p><strong>Seats:</strong> {{ restaurant.totalSeats }}</p>
-            <p><strong>Price:</strong> {{ restaurant.priceRange }}</p>
-            <p><strong>Slots:</strong> {{ restaurant.availableSlots.join(', ') || 'None' }}</p>
-            <p><strong>Tags:</strong> {{ restaurant.tags.join(', ') || 'None' }}</p>
-            <p>
-              <strong>Rating:</strong> {{ restaurant.rating || 0 }} / 5 ({{
-                restaurant.reviewCount || 0
-              }}
-              reviews)
-            </p>
-            <p><strong>Featured:</strong> {{ restaurant.featured ? 'Yes' : 'No' }}</p>
-            <p><strong>Exclusive:</strong> {{ restaurant.exclusive ? 'Yes' : 'No' }}</p>
-            <p class="sm:col-span-2 break-all">
-              <strong>Owner:</strong> {{ restaurant.owner?.name }} •
-              {{ restaurant.owner?.email }} • {{ restaurant.owner?.phone || 'No phone' }}
-            </p>
-            <p class="sm:col-span-2">
-              <strong>Created:</strong> {{ restaurant.createdAt || 'N/A' }}
+
+          <!-- Description -->
+          <div class="space-y-1.5">
+            <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+              About
+            </h4>
+            <p class="text-sm text-primary/90 leading-relaxed">
+              {{ restaurant.description || 'No description provided.' }}
             </p>
           </div>
-          <p class="text-sm text-on-primary-container">{{ restaurant.description }}</p>
+
+          <!-- Core Details Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Slug
+              </span>
+              <span class="font-mono text-primary break-all">{{ restaurant.slug || 'N/A' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Executive Chef
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.chef || 'Not provided' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Phone
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.phone || 'Not provided' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Opening Hours
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.openingHours || 'N/A' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Capacity
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.totalSeats }} seats</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Rating
+              </span>
+              <span class="font-medium text-primary">
+                {{ restaurant.rating || 0 }} / 5 ({{ restaurant.reviewCount || 0 }} reviews)
+              </span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1 sm:col-span-2">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Full Address
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.address || 'Not provided' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Created
+              </span>
+              <span class="font-medium text-primary">
+                {{ restaurant.createdAt ? (restaurant.createdAt | date: 'MMM d, y') : 'N/A' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Owner Info -->
+          <div class="rounded-xl border border-outline-variant/25 bg-surface-container-low/40 p-4 space-y-1.5">
+            <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+              Owner Account
+            </h4>
+            <p class="text-xs font-semibold text-primary">
+              {{ restaurant.owner?.name || 'Unknown Owner' }}
+            </p>
+            <p class="text-xs text-on-primary-container break-all">
+              {{ restaurant.owner?.email || 'No email' }}
+              @if (restaurant.owner?.phone) {
+                <span> • {{ restaurant.owner?.phone }}</span>
+              }
+            </p>
+          </div>
+
+          <!-- Available Slots & Tags -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+                Available Time Slots
+              </h4>
+              @if (restaurant.availableSlots.length) {
+                <div class="flex flex-wrap gap-1.5">
+                  @for (slot of restaurant.availableSlots; track slot) {
+                    <span
+                      class="rounded-md border border-outline-variant/30 bg-surface-container-low px-2.5 py-1 text-[11px] font-medium text-primary"
+                    >
+                      {{ slot }}
+                    </span>
+                  }
+                </div>
+              } @else {
+                <p class="text-xs text-on-primary-container italic">No slots configured.</p>
+              }
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+                Tags
+              </h4>
+              @if (restaurant.tags.length) {
+                <div class="flex flex-wrap gap-1.5">
+                  @for (tag of restaurant.tags; track tag) {
+                    <span
+                      class="rounded-full bg-secondary-container/40 px-2.5 py-1 text-[11px] font-medium text-secondary"
+                    >
+                      {{ tag }}
+                    </span>
+                  }
+                </div>
+              } @else {
+                <p class="text-xs text-on-primary-container italic">No tags added.</p>
+              }
+            </div>
+          </div>
+
+          <!-- Gallery -->
           @if (restaurant.galleryImages.length) {
-            <div class="space-y-3">
-              <h4 class="font-display text-lg text-primary">Gallery</h4>
+            <div class="space-y-3 pt-1">
+              <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+                Gallery ({{ restaurant.galleryImages.length }})
+              </h4>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 @for (image of restaurant.galleryImages; track image) {
                   <img
                     [src]="image"
                     [alt]="restaurant.name + ' gallery'"
-                    class="w-full h-28 rounded-lg object-cover"
+                    class="w-full h-28 rounded-xl object-cover border border-outline-variant/20"
                   />
                 }
               </div>

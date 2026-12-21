@@ -19,20 +19,19 @@
   >
     <!-- Brand / Logo Header -->
     <div
-      class="flex items-center justify-between gap-2 px-5 py-4 border-b border-outline-variant/20 shrink-0"
+      class="flex h-20 items-center justify-between gap-2 px-5 border-b border-outline-variant/20 shrink-0"
     >
       <a
         [href]="clientPortalUrl"
-        class="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
+        class="flex items-center gap-2.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
         aria-label="Go to Zestora Home"
       >
-        <div class="h-12 w-44 overflow-hidden">
-          <img
-            src="/zestora-admin.webp"
-            alt="Zestora Admin"
-            class="h-full w-full object-cover object-center mix-blend-multiply"
-          />
-        </div>
+        <img src="/logo.svg" alt="Zestora" class="h-9 w-auto shrink-0" />
+        <span
+          class="translate-y-1 rounded-full bg-secondary-container/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary leading-none shrink-0"
+        >
+          Admin
+        </span>
       </a>
 
       <button
@@ -232,9 +231,9 @@
   <div class="min-h-screen flex flex-col lg:pl-72">
     <!-- Sticky Top Header -->
     <header
-      class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8 py-4"
+      class="sticky top-0 z-30 h-20 flex items-center bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8"
     >
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-4">
         <!-- Left: Mobile Toggle + Title -->
         <div class="flex items-center gap-3 min-w-0">
           <button

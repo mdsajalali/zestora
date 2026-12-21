@@ -248,6 +248,15 @@ export class Admin implements OnInit, OnDestroy {
 
   private readonly establishmentSearch$ = new Subject<string>();
   private readonly newsletterSearch$ = new Subject<string>();
+  private readonly bookingsSearch$ = new Subject<string>();
+
+  bookingsLoading = signal(true);
+  bookingsPage = signal(1);
+  bookingsTotalPages = signal(1);
+  bookingsTotalItems = signal(0);
+  readonly bookingsPageSize = 10;
+  bookingsSearch = signal('');
+  bookingsStatusFilter = signal<'all' | 'confirmed' | 'cancelled'>('all');
 
   readonly filteredEstablishments = computed(() => {
     const query = this.establishmentSearch().trim().toLowerCase();
@@ -372,6 +381,15 @@ export class Admin implements OnInit, OnDestroy {
         this.newsletterSearch.set(value);
         if (this.activeTab() === 'newsletter') {
           this.fetchNewsletterSubscribers(1);
+        }
+      });
+
+    this.bookingsSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.bookingsSearch.set(value);
+        if (this.activeTab() === 'analytics') {
+          this.fetchAdminBookings(1);
         }
       });
 
@@ -661,22 +679,14 @@ export class Admin implements OnInit, OnDestroy {
             venues: statsData.restaurants?.total ?? 0,
             bookings: statsData.bookings?.total ?? 0,
           });
-          this.recentBookings.set(
-            (statsData.latestBookings ?? []).map((booking: any) => ({
-              refCode: booking._id,
-              dinerName: booking.user?.name ?? 'Unknown diner',
-              dinerEmail: booking.user?.email ?? '',
-              restaurant: booking.restaurant?.name ?? '',
-              details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-              status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
-            })),
-          );
         })
         .catch((error) => {
           console.error('Error fetching admin analytics:', error);
           this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch analytics');
         })
         .finally(() => this.analyticsLoading.set(false));
+
+      this.fetchAdminBookings(1);
       return;
     }
 
@@ -744,6 +754,66 @@ export class Admin implements OnInit, OnDestroy {
 
   onEstablishmentsPageChange(page: number): void {
     this.establishmentsPage.set(page);
+  }
+
+  fetchAdminBookings(page = 1): void {
+    this.bookingsLoading.set(true);
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.bookingsPageSize),
+    });
+    const search = this.bookingsSearch().trim();
+    const status = this.bookingsStatusFilter();
+    if (search) params.set('search', search);
+    if (status !== 'all') params.set('status', status);
+
+    this.apiService
+      .GET<any>(`/admin/bookings?${params.toString()}`)
+      .then((response) => {
+        const container = response.data?.data ?? response.data;
+        const list = Array.isArray(container?.bookings) ? container.bookings : [];
+        const pagination = container?.pagination;
+
+        this.recentBookings.set(
+          list.map((booking: any) => ({
+            refCode: booking._id,
+            dinerName: booking.user?.name ?? 'Unknown diner',
+            dinerEmail: booking.user?.email ?? '',
+            restaurant: booking.restaurant?.name ?? '',
+            details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+            status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
+          })),
+        );
+        this.bookingsPage.set(pagination?.currentPage ?? page);
+        this.bookingsTotalPages.set(pagination?.totalPages ?? 1);
+        this.bookingsTotalItems.set(pagination?.totalItems ?? list.length);
+      })
+      .catch((error) => {
+        console.error('Error fetching admin bookings:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch bookings');
+      })
+      .finally(() => this.bookingsLoading.set(false));
+  }
+
+  onBookingsSearchChange(value: string): void {
+    this.bookingsSearch.set(value);
+    this.bookingsSearch$.next(value);
+  }
+
+  setBookingsStatusFilter(status: 'all' | 'confirmed' | 'cancelled'): void {
+    this.bookingsStatusFilter.set(status);
+    this.fetchAdminBookings(1);
+  }
+
+  clearBookingsFilters(): void {
+    this.bookingsSearch.set('');
+    this.bookingsSearch$.next('');
+    this.bookingsStatusFilter.set('all');
+    this.fetchAdminBookings(1);
+  }
+
+  onBookingsPageChange(page: number): void {
+    this.fetchAdminBookings(page);
   }
 
   private updateRestaurantStatus(

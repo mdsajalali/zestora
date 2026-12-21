@@ -1,4 +1,5 @@
 import { Response } from "express"; 
+import mongoose from "mongoose";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { User } from "../models/user.model.js";
@@ -327,5 +328,83 @@ export const getAdminStats = async (
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });
+    }
+};
+
+const escapeRegex = (value: string): string =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Get paginated platform bookings with search & status filter
+// GET /api/admin/bookings
+export const getAdminBookings = async (
+    req: AuthRequest,
+    res: Response,
+): Promise<void> => {
+    try {
+        const paginationParams = parsePagination(req.query as Record<string, unknown>, 10, 50, true);
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const rawStatus = typeof req.query.status === "string" ? req.query.status.trim().toLowerCase() : "";
+
+        const filter: Record<string, unknown> = {};
+        if (["confirmed", "cancelled", "completed"].includes(rawStatus)) {
+            filter.status = rawStatus;
+        }
+
+        if (search) {
+            const safeRegex = { $regex: escapeRegex(search), $options: "i" };
+            const [matchingUsers, matchingRestaurants] = await Promise.all([
+                User.find({ $or: [{ name: safeRegex }, { email: safeRegex }] }).select("_id").lean(),
+                Restaurant.find({ name: safeRegex }).select("_id").lean(),
+            ]);
+
+            const orConditions: Record<string, unknown>[] = [
+                { time: safeRegex },
+                { bookingId: safeRegex },
+            ];
+            if (matchingUsers.length > 0) {
+                orConditions.push({ user: { $in: matchingUsers.map((u) => u._id) } });
+            }
+            if (matchingRestaurants.length > 0) {
+                orConditions.push({ restaurant: { $in: matchingRestaurants.map((r) => r._id) } });
+            }
+            if (mongoose.Types.ObjectId.isValid(search)) {
+                orConditions.push({ _id: new mongoose.Types.ObjectId(search) });
+            }
+            if (/^\d{4}-\d{2}-\d{2}$/.test(search)) {
+                const startOfDay = new Date(`${search}T00:00:00.000Z`);
+                const endOfDay = new Date(`${search}T23:59:59.999Z`);
+                if (!Number.isNaN(startOfDay.getTime())) {
+                    orConditions.push({ date: { $gte: startOfDay, $lte: endOfDay } });
+                }
+            }
+
+            filter.$or = orConditions;
+        }
+
+        const total = await Booking.countDocuments(filter);
+        const bookings = await Booking.find(filter)
+            .populate("user", "name email")
+            .populate("restaurant", "name")
+            .sort({ createdAt: -1, _id: -1 })
+            .skip(paginationParams.skip)
+            .limit(paginationParams.limit)
+            .lean();
+
+        const pagination = buildPaginationMeta(
+            paginationParams.page,
+            paginationParams.limit,
+            total,
+            bookings.length,
+        );
+
+        res.json({
+            data: {
+                bookings,
+                pagination,
+            },
+        });
+    } catch (error: any) {
+        console.error(error);
+        res.status(500).json({ message: error.message || "Failed to fetch bookings" });
     }
 };

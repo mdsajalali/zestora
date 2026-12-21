@@ -4,6 +4,7 @@ import {
     approveRestaurant,
     createAdminRestaurant,
     deleteAdminRestaurant,
+    getAdminBookings,
     getAdminOwners,
     getAdminStats,
     getAllRestaurants,
@@ -34,6 +35,7 @@ adminRouter.put("/restaurants/:id", upload.fields([
 ]), updateAdminRestaurant);
 adminRouter.delete("/restaurants/:id", deleteAdminRestaurant);
 adminRouter.get("/stats", getAdminStats);
+adminRouter.get("/bookings", getAdminBookings);
 
 adminRouter.get("/newsletter", getNewsletterSubscribers);
 adminRouter.delete("/newsletter/:id", deleteNewsletterSubscriber);

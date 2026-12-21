@@ -307,13 +307,21 @@
 
               <div class="relative">
                 <div class="keen-slider restaurant-gallery-slider overflow-hidden">
-                  @for (galleryImage of item.galleryImages; track galleryImage) {
+                  @for (galleryImage of item.galleryImages; track galleryImage; let idx = $index) {
                     <div class="keen-slider__slide">
-                      <img
-                        [src]="galleryImage"
-                        alt="{{ item.title }} gallery"
-                        class="w-full h-44 sm:h-52 lg:h-56 rounded-xl object-cover border border-outline-variant/20"
-                      />
+                      <button
+                        type="button"
+                        (pointerdown)="onGalleryPointerDown($event)"
+                        (click)="openGalleryLightbox(idx, $event)"
+                        class="group block w-full overflow-hidden rounded-xl border border-outline-variant/20 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-secondary"
+                        [attr.aria-label]="'View ' + item.title + ' gallery image ' + (idx + 1)"
+                      >
+                        <img
+                          [src]="galleryImage"
+                          alt="{{ item.title }} gallery"
+                          class="w-full h-44 sm:h-52 lg:h-56 object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </button>
                     </div>
                   }
                 </div>
@@ -704,6 +712,68 @@
         </div>
       </div>
     </div>
+
+    <!-- Gallery Lightbox Modal -->
+    @if (lightboxImageIndex() !== null) {
+      @if (item.galleryImages[lightboxImageIndex()!]; as activeImage) {
+        <div
+          class="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-8 bg-black/80 backdrop-blur-md animate-fadeIn"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Restaurant gallery image preview"
+          (click)="closeGalleryLightbox()"
+        >
+          <!-- Close Button -->
+          <button
+            type="button"
+            (click)="closeGalleryLightbox(); $event.stopPropagation()"
+            aria-label="Close image preview"
+            class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 transition-soft cursor-pointer shadow-lg"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+
+          <!-- Previous / Next Buttons -->
+          @if (item.galleryImages.length > 1) {
+            <button
+              type="button"
+              (click)="lightboxPrev($event)"
+              aria-label="Previous image"
+              class="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 transition-soft cursor-pointer shadow-lg"
+            >
+              <lucide-icon [img]="ChevronLeft" class="w-5 h-5"></lucide-icon>
+            </button>
+            <button
+              type="button"
+              (click)="lightboxNext($event)"
+              aria-label="Next image"
+              class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 transition-soft cursor-pointer shadow-lg"
+            >
+              <lucide-icon [img]="ChevronRight" class="w-5 h-5"></lucide-icon>
+            </button>
+          }
+
+          <!-- Image Container -->
+          <div
+            class="relative z-10 flex flex-col items-center gap-3 max-w-5xl w-full"
+            (click)="$event.stopPropagation()"
+          >
+            <img
+              [src]="activeImage"
+              [alt]="item.title + ' gallery photo ' + (lightboxImageIndex()! + 1)"
+              class="max-h-[82vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/15"
+            />
+            @if (item.galleryImages.length > 1) {
+              <span
+                class="rounded-full bg-white/15 border border-white/20 backdrop-blur-md px-3.5 py-1 text-xs font-medium text-white/90"
+              >
+                {{ lightboxImageIndex()! + 1 }} / {{ item.galleryImages.length }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    }
 
     <!--   Modal Popup for Adding Review -->
     @if (isReviewModalOpen()) {

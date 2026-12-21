@@ -236,6 +236,9 @@ export class RestaurantDetails implements OnDestroy {
 
   isReviewModalOpen = signal<boolean>(false);
   isAuthModalOpen = signal<boolean>(false);
+  lightboxImageIndex = signal<number | null>(null);
+  private galleryPointerX = 0;
+  private galleryPointerY = 0;
 
   restaurant = signal<IRestaurantDetails | null>(null);
 
@@ -430,9 +433,63 @@ export class RestaurantDetails implements OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    if (this.lightboxImageIndex() !== null) {
+      this.closeGalleryLightbox();
+      return;
+    }
     if (this.isDatePickerOpen()) {
       this.isDatePickerOpen.set(false);
     }
+  }
+
+  @HostListener('document:keydown.arrowleft', ['$event'])
+  onArrowLeft(event: Event): void {
+    if (this.lightboxImageIndex() !== null) {
+      this.lightboxPrev(event);
+    }
+  }
+
+  @HostListener('document:keydown.arrowright', ['$event'])
+  onArrowRight(event: Event): void {
+    if (this.lightboxImageIndex() !== null) {
+      this.lightboxNext(event);
+    }
+  }
+
+  onGalleryPointerDown(event: PointerEvent): void {
+    this.galleryPointerX = event.clientX;
+    this.galleryPointerY = event.clientY;
+  }
+
+  openGalleryLightbox(index: number, event?: MouseEvent): void {
+    if (event && event.detail > 0) {
+      const moved = Math.hypot(
+        event.clientX - this.galleryPointerX,
+        event.clientY - this.galleryPointerY,
+      );
+      if (moved > 8) return;
+    }
+    this.lightboxImageIndex.set(index);
+  }
+
+  closeGalleryLightbox(): void {
+    this.lightboxImageIndex.set(null);
+  }
+
+  lightboxPrev(event: Event): void {
+    event.stopPropagation();
+    const images = this.restaurant()?.galleryImages ?? [];
+    const current = this.lightboxImageIndex();
+    if (!images.length || current === null) return;
+    this.lightboxImageIndex.set((current - 1 + images.length) % images.length);
+  }
+
+  lightboxNext(event: Event): void {
+    event.stopPropagation();
+    const images = this.restaurant()?.galleryImages ?? [];
+    const current = this.lightboxImageIndex();
+    if (!images.length || current === null) return;
+    this.lightboxImageIndex.set((current + 1) % images.length);
   }
 
   private formatLocalDate(date: Date): string {

@@ -35,6 +35,7 @@ import {
   Mail,
   Send,
   Search,
+  Clock,
 } from 'lucide-angular';
 import { ApiService } from '../../../../../shared/services/api-service';
 import { Pagination } from '../../../../../shared/components/pagination/pagination';
@@ -115,6 +116,20 @@ export interface NewsletterSubscriber {
   createdAt?: string;
 }
 
+export interface NewsletterCampaign {
+  _id: string;
+  subject: string;
+  message: string;
+  target: 'all' | 'selected';
+  recipients: string[];
+  failedRecipients: string[];
+  sentCount: number;
+  failedCount: number;
+  totalRecipients: number;
+  sentBy?: { _id: string; name: string; email: string };
+  sentAt: string;
+}
+
 type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'newsletter' | 'profile';
 
 const isAdminSection = (value: string | null): value is AdminSection =>
@@ -181,6 +196,7 @@ export class Admin implements OnInit, OnDestroy {
   readonly Mail = Mail;
   readonly Send = Send;
   readonly Search = Search;
+  readonly Clock = Clock;
 
   readonly skeletonTwo = [1, 2];
   readonly skeletonFour = [1, 2, 3, 4];
@@ -228,6 +244,15 @@ export class Admin implements OnInit, OnDestroy {
   newsletterSending = signal(false);
   newsletterFeedback = signal('');
   newsletterError = signal('');
+  newsletterCampaigns = signal<NewsletterCampaign[]>([]);
+  campaignsLoading = signal(true);
+  campaignsPage = signal(1);
+  campaignsTotalPages = signal(1);
+  campaignsTotalItems = signal(0);
+  readonly campaignsPageSize = 5;
+  lastSentAt = signal<string | null>(null);
+  selectedCampaign = signal<NewsletterCampaign | null>(null);
+  newsletterSubTab = signal<'compose' | 'history'>('compose');
   private sidebarPreloaded = false;
 
   readonly selectedSubscriberCount = computed(() => this.selectedSubscriberIds().length);
@@ -350,7 +375,9 @@ export class Admin implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
-    if (this.isRestaurantModalOpen()) {
+    if (this.selectedCampaign()) {
+      this.selectedCampaign.set(null);
+    } else if (this.isRestaurantModalOpen()) {
       this.isRestaurantModalOpen.set(false);
     } else if (this.isRestaurantDetailsOpen()) {
       this.isRestaurantDetailsOpen.set(false);
@@ -737,6 +764,7 @@ export class Admin implements OnInit, OnDestroy {
 
     if (section === 'newsletter') {
       this.fetchNewsletterSubscribers(this.newsletterPage());
+      this.fetchNewsletterCampaigns(1);
       return;
     }
 
@@ -1265,6 +1293,11 @@ export class Admin implements OnInit, OnDestroy {
         );
         this.newsletterSubject.set('');
         this.newsletterMessage.set('');
+        const sentAt = response.data?.data?.campaign?.sentAt;
+        if (sentAt) {
+          this.lastSentAt.set(sentAt);
+        }
+        this.fetchNewsletterCampaigns(1);
       })
       .catch((error) => {
         this.newsletterError.set(
@@ -1272,6 +1305,50 @@ export class Admin implements OnInit, OnDestroy {
         );
       })
       .finally(() => this.newsletterSending.set(false));
+  }
+
+  fetchNewsletterCampaigns(page = 1): void {
+    this.campaignsLoading.set(true);
+    this.apiService
+      .GET<any>(`/admin/newsletter/campaigns?page=${page}&limit=${this.campaignsPageSize}`)
+      .then((response) => {
+        const container = response.data?.data ?? response.data;
+        const list: NewsletterCampaign[] = Array.isArray(container?.campaigns)
+          ? container.campaigns
+          : [];
+        const pagination = container?.pagination;
+
+        this.newsletterCampaigns.set(list);
+        this.campaignsPage.set(pagination?.currentPage ?? page);
+        this.campaignsTotalPages.set(pagination?.totalPages ?? 1);
+        this.campaignsTotalItems.set(pagination?.totalItems ?? list.length);
+        if (page === 1) {
+          this.lastSentAt.set(list[0]?.sentAt ?? null);
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching newsletter campaigns:', error);
+      })
+      .finally(() => this.campaignsLoading.set(false));
+  }
+
+  onCampaignsPageChange(page: number): void {
+    this.fetchNewsletterCampaigns(page);
+  }
+
+  openCampaignDetails(campaign: NewsletterCampaign): void {
+    this.selectedCampaign.set(campaign);
+  }
+
+  closeCampaignDetails(): void {
+    this.selectedCampaign.set(null);
+  }
+
+  switchNewsletterSubTab(tab: 'compose' | 'history'): void {
+    this.newsletterSubTab.set(tab);
+    if (tab === 'history') {
+      this.fetchNewsletterCampaigns(this.campaignsPage());
+    }
   }
 
   async onSignOut(): Promise<void> {

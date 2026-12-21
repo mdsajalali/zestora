@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { NewsletterSubscriber } from "../models/newsletter.model.js";
+import { NewsletterCampaign } from "../models/newsletter-campaign.model.js";
+import { AuthRequest } from "../middlewares/auth.middleware.js";
 import {
     sendNewsletterBroadcastEmail,
     sendNewsletterWelcomeEmail,
@@ -209,6 +211,22 @@ export const sendNewsletterCampaign = async (req: Request, res: Response): Promi
 
         const totalRecipients = validEmails.length;
         const failedCount = failedEmails.length;
+        const failedSet = new Set(failedEmails.map((e) => e.toLowerCase()));
+        const deliveredEmails = validEmails.filter((e) => !failedSet.has(e.toLowerCase()));
+
+        const campaign = await NewsletterCampaign.create({
+            subject: rawSubject.trim(),
+            message: rawMessage.trim(),
+            target: sendToAll ? "all" : "selected",
+            recipients: deliveredEmails,
+            failedRecipients: failedEmails,
+            sentCount,
+            failedCount,
+            totalRecipients,
+            sentBy: (req as AuthRequest).user?._id,
+            sentAt: new Date(),
+        });
+
         const summaryMessage =
             failedCount > 0
                 ? `Newsletter sent to ${sentCount} of ${totalRecipients} subscribers (${failedCount} failed).`
@@ -220,6 +238,7 @@ export const sendNewsletterCampaign = async (req: Request, res: Response): Promi
                 sentCount,
                 failedCount,
                 totalRecipients,
+                campaign,
             },
         });
     } catch (error: any) {
@@ -227,5 +246,37 @@ export const sendNewsletterCampaign = async (req: Request, res: Response): Promi
         res.status(500).json({
             message: error?.message || "Failed to send newsletter emails.",
         });
+    }
+};
+
+// Admin: Get paginated history of sent newsletter campaigns
+// GET /api/admin/newsletter/campaigns
+export const getNewsletterCampaigns = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const paginationParams = parsePagination(req.query as Record<string, unknown>, 5, 50, true);
+        const total = await NewsletterCampaign.countDocuments({});
+        const campaigns = await NewsletterCampaign.find({})
+            .populate("sentBy", "name email")
+            .sort({ sentAt: -1, _id: -1 })
+            .skip(paginationParams.skip)
+            .limit(paginationParams.limit)
+            .lean();
+
+        const pagination = buildPaginationMeta(
+            paginationParams.page,
+            paginationParams.limit,
+            total,
+            campaigns.length
+        );
+
+        res.json({
+            data: {
+                campaigns,
+                pagination,
+            },
+        });
+    } catch (error: any) {
+        console.error("Get newsletter campaigns error:", error);
+        res.status(500).json({ message: "Failed to load newsletter send history." });
     }
 };

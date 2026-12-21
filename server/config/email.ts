@@ -1,6 +1,30 @@
 import nodemailer, { Transporter } from "nodemailer";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 let transporter: Transporter | undefined;
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const emailLogoPath = path.resolve(currentDir, "../assets/zestora-logo.png");
+const EMAIL_LOGO_CID = "zestora-logo";
+
+const getEmailLogoAttachment = () =>
+    fs.existsSync(emailLogoPath)
+        ? [
+              {
+                  filename: "zestora-logo.png",
+                  path: emailLogoPath,
+                  cid: EMAIL_LOGO_CID,
+                  contentDisposition: "inline" as const,
+              },
+          ]
+        : [];
+
+const getEmailLogoHtml = (): string =>
+    fs.existsSync(emailLogoPath)
+        ? `<img src="cid:${EMAIL_LOGO_CID}" alt="Zestora" width="168" style="display:block;margin:0 auto 14px;height:auto;border:0;max-width:100%;" />`
+        : `<p style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;color:#ffffff;letter-spacing:1px;">Zestora</p>`;
 
 const getTransporter = (): { transporter: Transporter; sender: string } => {
     const sender = process.env.GMAIL_USER?.trim();
@@ -67,11 +91,14 @@ const formatMessageHtml = (message: string): string =>
 
 export const sendNewsletterWelcomeEmail = async (recipient: string): Promise<void> => {
     const { transporter: mailTransporter, sender } = getTransporter();
+    const logoHtml = getEmailLogoHtml();
+    const attachments = getEmailLogoAttachment();
 
     await mailTransporter.sendMail({
         from: `"Zestora Culinary Inner Circle" <${sender}>`,
         to: recipient,
         subject: "Welcome to the Zestora Culinary Inner Circle",
+        attachments,
         text: [
             "Welcome to the Zestora Culinary Inner Circle!",
             "Thank you for subscribing. You'll now receive first access to newly curated restaurants, seasonal tasting menus, and exclusive dining highlights.",
@@ -81,11 +108,12 @@ export const sendNewsletterWelcomeEmail = async (recipient: string): Promise<voi
           <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
             <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
               <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+                ${logoHtml}
                 <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#d6b88d;">
-                  Zestora Concierge
+                  Culinary Inner Circle
                 </p>
-                <h1 style="margin:0;font-size:26px;font-weight:400;color:#ffffff;">
-                  Welcome to the Culinary Inner Circle
+                <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
+                  Welcome to Zestora
                 </h1>
               </div>
               <div style="padding:32px;font-family:Arial,sans-serif;">
@@ -120,13 +148,16 @@ export const sendNewsletterBroadcastEmail = async (
     const uniqueRecipients = Array.from(new Set(recipients.map((e) => e.trim().toLowerCase()).filter(Boolean)));
     const safeSubject = subject.trim();
     const bodyHtml = formatMessageHtml(message);
+    const logoHtml = getEmailLogoHtml();
+    const attachments = getEmailLogoAttachment();
 
     const html = `
       <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
         <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
           <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+            ${logoHtml}
             <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#d6b88d;">
-              Zestora • Culinary Inner Circle
+              Culinary Inner Circle
             </p>
             <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
               ${escapeHtml(safeSubject)}
@@ -155,6 +186,7 @@ export const sendNewsletterBroadcastEmail = async (
                 to: sender,
                 bcc: batch,
                 subject: safeSubject,
+                attachments,
                 text: `${message.trim()}\n\n--\nZestora • Culinary Inner Circle`,
                 html,
             });

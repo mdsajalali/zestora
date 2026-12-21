@@ -12,6 +12,7 @@ import {
 } from "../controllers/admin.controller.js";
 import {
     deleteNewsletterSubscriber,
+    getNewsletterCampaigns,
     getNewsletterSubscribers,
     sendNewsletterCampaign,
 } from "../controllers/newsletter.controller.js";
@@ -38,6 +39,7 @@ adminRouter.get("/stats", getAdminStats);
 adminRouter.get("/bookings", getAdminBookings);
 
 adminRouter.get("/newsletter", getNewsletterSubscribers);
+adminRouter.get("/newsletter/campaigns", getNewsletterCampaigns);
 adminRouter.delete("/newsletter/:id", deleteNewsletterSubscriber);
 adminRouter.post("/newsletter/send", sendNewsletterCampaign);
 

@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   LucideAngularModule,
   ShieldCheck,
@@ -239,6 +240,41 @@ export class Admin implements OnInit, OnDestroy {
 
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
+  establishmentSearchInput = signal('');
+  establishmentSearch = signal('');
+  establishmentStatusFilter = signal<'ALL' | 'APPROVED' | 'SUSPENDED'>('ALL');
+  establishmentsPage = signal(1);
+  readonly establishmentsPageSize = 10;
+
+  private readonly establishmentSearch$ = new Subject<string>();
+  private readonly newsletterSearch$ = new Subject<string>();
+
+  readonly filteredEstablishments = computed(() => {
+    const query = this.establishmentSearch().trim().toLowerCase();
+    const status = this.establishmentStatusFilter();
+    return this.establishments().filter((est) => {
+      if (status !== 'ALL' && est.status !== status) return false;
+      if (!query) return true;
+      return (
+        est.establishment.toLowerCase().includes(query)
+        || est.cuisineCity.toLowerCase().includes(query)
+        || est.ownerAccount.toLowerCase().includes(query)
+      );
+    });
+  });
+
+  readonly establishmentsTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredEstablishments().length / this.establishmentsPageSize)),
+  );
+
+  readonly paginatedEstablishments = computed(() => {
+    const list = this.filteredEstablishments();
+    const totalPages = this.establishmentsTotalPages();
+    const safePage = Math.min(this.establishmentsPage(), totalPages);
+    const start = (safePage - 1) * this.establishmentsPageSize;
+    return list.slice(start, start + this.establishmentsPageSize);
+  });
+
   recentBookings = signal<BookingActivity[]>([]);
   cuisines = signal<CuisineSummary[]>([]);
   adminRestaurants = signal<AdminRestaurant[]>([]);
@@ -323,6 +359,22 @@ export class Admin implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.establishmentSearch$
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.establishmentSearch.set(value);
+        this.establishmentsPage.set(1);
+      });
+
+    this.newsletterSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.newsletterSearch.set(value);
+        if (this.activeTab() === 'newsletter') {
+          this.fetchNewsletterSubscribers(1);
+        }
+      });
+
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -668,6 +720,32 @@ export class Admin implements OnInit, OnDestroy {
     );
   }
 
+  onEstablishmentSearchChange(value: string): void {
+    this.establishmentSearchInput.set(value);
+    if (!value.trim()) {
+      this.establishmentSearch.set('');
+      this.establishmentsPage.set(1);
+    }
+    this.establishmentSearch$.next(value);
+  }
+
+  setEstablishmentStatusFilter(status: 'ALL' | 'APPROVED' | 'SUSPENDED'): void {
+    this.establishmentStatusFilter.set(status);
+    this.establishmentsPage.set(1);
+  }
+
+  clearEstablishmentFilters(): void {
+    this.establishmentSearchInput.set('');
+    this.establishmentSearch.set('');
+    this.establishmentSearch$.next('');
+    this.establishmentStatusFilter.set('ALL');
+    this.establishmentsPage.set(1);
+  }
+
+  onEstablishmentsPageChange(page: number): void {
+    this.establishmentsPage.set(page);
+  }
+
   private updateRestaurantStatus(
     id: string,
     status: 'approved' | 'rejected',
@@ -920,6 +998,11 @@ export class Admin implements OnInit, OnDestroy {
       .finally(() => this.newsletterLoading.set(false));
   }
 
+  onNewsletterSearchChange(value: string): void {
+    this.newsletterSearch.set(value);
+    this.newsletterSearch$.next(value);
+  }
+
   onNewsletterSearchSubmit(event: Event): void {
     event.preventDefault();
     this.fetchNewsletterSubscribers(1);
@@ -927,6 +1010,7 @@ export class Admin implements OnInit, OnDestroy {
 
   clearNewsletterSearch(): void {
     this.newsletterSearch.set('');
+    this.newsletterSearch$.next('');
     this.fetchNewsletterSubscribers(1);
   }
 

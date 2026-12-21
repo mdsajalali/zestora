@@ -435,12 +435,84 @@
             </section>
 
             <section class="space-y-4">
-              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                Registered Establishments
-                @if (!approvalsLoading()) {
-                  ({{ establishments().length }})
-                }
-              </h2>
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                  Registered Establishments
+                  @if (!approvalsLoading()) {
+                    <span class="text-on-primary-container text-lg">
+                      ({{ filteredEstablishments().length }})
+                    </span>
+                  }
+                </h2>
+
+                <!-- Search & Status Filters -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div
+                    class="flex items-center gap-2.5 sm:w-64 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 focus-within:border-primary transition-soft shadow-2xs"
+                  >
+                    <lucide-icon
+                      [img]="Search"
+                      class="w-3.5 h-3.5 text-on-primary-container shrink-0 pointer-events-none"
+                    ></lucide-icon>
+                    <input
+                      type="text"
+                      [ngModel]="establishmentSearchInput()"
+                      (ngModelChange)="onEstablishmentSearchChange($event)"
+                      name="establishmentSearch"
+                      placeholder="Search venue, cuisine, city, owner..."
+                      class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                    />
+                    @if (establishmentSearchInput()) {
+                      <button
+                        type="button"
+                        (click)="onEstablishmentSearchChange('')"
+                        class="text-on-primary-container hover:text-primary cursor-pointer shrink-0"
+                        aria-label="Clear search"
+                      >
+                        <lucide-icon [img]="X" class="w-3.5 h-3.5"></lucide-icon>
+                      </button>
+                    }
+                  </div>
+
+                  <div
+                    class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs"
+                  >
+                    <button
+                      type="button"
+                      (click)="setEstablishmentStatusFilter('ALL')"
+                      [class.bg-primary]="establishmentStatusFilter() === 'ALL'"
+                      [class.text-on-primary]="establishmentStatusFilter() === 'ALL'"
+                      [class.text-on-primary-container]="establishmentStatusFilter() !== 'ALL'"
+                      [class.hover:text-primary]="establishmentStatusFilter() !== 'ALL'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setEstablishmentStatusFilter('APPROVED')"
+                      [class.bg-primary]="establishmentStatusFilter() === 'APPROVED'"
+                      [class.text-on-primary]="establishmentStatusFilter() === 'APPROVED'"
+                      [class.text-on-primary-container]="establishmentStatusFilter() !== 'APPROVED'"
+                      [class.hover:text-primary]="establishmentStatusFilter() !== 'APPROVED'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Approved
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setEstablishmentStatusFilter('SUSPENDED')"
+                      [class.bg-primary]="establishmentStatusFilter() === 'SUSPENDED'"
+                      [class.text-on-primary]="establishmentStatusFilter() === 'SUSPENDED'"
+                      [class.text-on-primary-container]="establishmentStatusFilter() !== 'SUSPENDED'"
+                      [class.hover:text-primary]="establishmentStatusFilter() !== 'SUSPENDED'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Suspended
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               <div
                 class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
@@ -478,8 +550,8 @@
                             </td>
                           </tr>
                         }
-                      } @else if (establishments().length > 0) {
-                        @for (est of establishments(); track est.id) {
+                      } @else if (paginatedEstablishments().length > 0) {
+                        @for (est of paginatedEstablishments(); track est.id) {
                           <tr class="hover:bg-surface-container-low/50 transition-soft">
                             <td class="py-4 px-6 font-medium text-primary">
                               {{ est.establishment }}
@@ -516,15 +588,38 @@
                         <tr>
                           <td
                             colspan="4"
-                            class="py-10 px-6 text-center text-xs text-on-primary-container italic"
+                            class="py-10 px-6 text-center text-xs text-on-primary-container space-y-2"
                           >
-                            No registered establishments yet.
+                            @if (establishmentSearch() || establishmentStatusFilter() !== 'ALL') {
+                              <p>No establishments match your current search or filter.</p>
+                              <button
+                                type="button"
+                                (click)="clearEstablishmentFilters()"
+                                class="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+                              >
+                                Clear filters
+                              </button>
+                            } @else {
+                              <p class="italic">No registered establishments yet.</p>
+                            }
                           </td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 </div>
+
+                @if (!approvalsLoading() && establishmentsTotalPages() > 1) {
+                  <div class="px-5 sm:px-6 pb-5">
+                    <app-pagination
+                      [currentPage]="establishmentsPage()"
+                      [totalPages]="establishmentsTotalPages()"
+                      [totalItems]="filteredEstablishments().length"
+                      [pageSize]="establishmentsPageSize"
+                      (pageChange)="onEstablishmentsPageChange($event)"
+                    ></app-pagination>
+                  </div>
+                }
               </div>
             </section>
           </div>
@@ -1144,7 +1239,7 @@
                       <input
                         type="text"
                         [ngModel]="newsletterSearch()"
-                        (ngModelChange)="newsletterSearch.set($event)"
+                        (ngModelChange)="onNewsletterSearchChange($event)"
                         name="newsletterSearch"
                         placeholder="Search by email..."
                         class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"

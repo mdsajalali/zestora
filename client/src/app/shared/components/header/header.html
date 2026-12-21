@@ -252,11 +252,38 @@
       }
     </div>
 
-    <div class="flex md:hidden items-center">
+    <!-- Mobile Right Controls: Profile Avatar + Hamburger -->
+    <div class="flex md:hidden items-center gap-2.5">
+      @if (isProfileLoading()) {
+        <div
+          class="h-8 w-8 rounded-full bg-white/30 animate-pulse"
+          role="status"
+          aria-label="Loading profile"
+        ></div>
+      } @else if (isProfile()) {
+        <a
+          routerLink="/profile"
+          (click)="closeMobileMenu()"
+          aria-label="Open my profile"
+          class="flex items-center justify-center rounded-full bg-white p-0.5 transition duration-200 hover:scale-105"
+        >
+          <img
+            class="block h-8 w-8 rounded-full object-cover"
+            [src]="
+              userData()?.profileImage ||
+              ('https://ui-avatars.com/api/?name=' +
+                userData()?.name +
+                '&background=ffe2b8&color=4a2a10&bold=true')
+            "
+            [alt]="userData()?.name"
+          />
+        </a>
+      }
+
       <button
         type="button"
         (click)="toggleMobileMenu()"
-        class="text-on-primary p-2 focus:outline-none focus:ring-2 focus:ring-secondary rounded-md cursor-pointer"
+        class="text-on-primary p-2 focus:outline-none focus:ring-2 focus:ring-secondary rounded-lg hover:bg-white/10 transition-soft cursor-pointer"
         [attr.aria-expanded]="isMobileMenuOpen()"
         aria-label="Toggle Navigation Menu"
       >
@@ -268,71 +295,138 @@
   <!-- Mobile Dropdown Navigation Menu -->
   @if (isMobileMenuOpen()) {
     <div
-      class="absolute top-15 left-0 w-full bg-primary-container border-b border-outline-variant/20 shadow-2xl px-6 py-6 flex flex-col gap-4 md:hidden animate-fadeIn"
+      (click)="closeMobileMenu()"
+      class="fixed inset-0 top-15 z-40 bg-black/50 backdrop-blur-[2px] md:hidden"
+      aria-hidden="true"
+    ></div>
+
+    <div
+      class="relative z-50 w-full bg-primary-container border-b border-outline-variant/20 shadow-2xl px-5 py-5 flex flex-col gap-4 md:hidden animate-fadeIn max-h-[calc(100vh-3.75rem)] overflow-y-auto"
     >
-      <nav class="flex flex-col space-y-3">
+      <!-- Mobile Profile Card (when signed in) -->
+      @if (isProfileLoading()) {
+        <div class="flex items-center gap-3 rounded-xl bg-white/10 p-3 animate-pulse">
+          <div class="h-11 w-11 rounded-full bg-white/25 shrink-0"></div>
+          <div class="space-y-2 flex-1">
+            <div class="h-3.5 w-28 rounded bg-white/25"></div>
+            <div class="h-3 w-40 rounded bg-white/20"></div>
+          </div>
+        </div>
+      } @else if (isProfile()) {
         <a
-          routerLink="/discover"
+          routerLink="/profile"
           (click)="closeMobileMenu()"
-          routerLinkActive="text-secondary font-semibold"
-          class="text-base text-on-primary/90 hover:text-secondary transition-soft py-1"
+          class="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3 hover:bg-white/15 transition-soft"
+        >
+          <img
+            class="h-11 w-11 rounded-full border-2 border-secondary-container object-cover shrink-0"
+            [src]="
+              userData()?.profileImage ||
+              ('https://ui-avatars.com/api/?name=' +
+                userData()?.name +
+                '&background=ffe2b8&color=4a2a10&bold=true')
+            "
+            [alt]="userData()?.name"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-on-primary">
+              {{ userData()?.name }}
+            </p>
+            <p class="truncate text-xs text-on-primary/70">
+              {{ userData()?.email }}
+            </p>
+          </div>
+          <span
+            class="shrink-0 rounded-full bg-secondary-container/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-secondary-container"
+          >
+            Profile
+          </span>
+        </a>
+      }
+
+      <nav class="flex flex-col space-y-1">
+        <a
+          routerLink="/"
+          (click)="closeMobileMenu()"
+          routerLinkActive="bg-white/10 text-secondary-container font-semibold"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="rounded-xl px-3.5 py-2.5 text-sm text-on-primary/90 hover:bg-white/10 hover:text-on-primary transition-soft"
         >
           Discover
         </a>
         <a
           routerLink="/restaurants"
           (click)="closeMobileMenu()"
-          routerLinkActive="text-secondary font-semibold"
-          class="text-base text-on-primary/90 hover:text-secondary transition-soft py-1"
+          routerLinkActive="bg-white/10 text-secondary-container font-semibold"
+          class="rounded-xl px-3.5 py-2.5 text-sm text-on-primary/90 hover:bg-white/10 hover:text-on-primary transition-soft"
         >
           Restaurants
         </a>
         <a
           routerLink="/bookings"
           (click)="closeMobileMenu()"
-          routerLinkActive="text-secondary font-semibold"
-          class="text-base text-on-primary/90 hover:text-secondary transition-soft py-1"
+          routerLinkActive="bg-white/10 text-secondary-container font-semibold"
+          class="rounded-xl px-3.5 py-2.5 text-sm text-on-primary/90 hover:bg-white/10 hover:text-on-primary transition-soft"
         >
           My Bookings
         </a>
+        @if (isProfile()) {
+          <a
+            routerLink="/profile"
+            (click)="closeMobileMenu()"
+            routerLinkActive="bg-white/10 text-secondary-container font-semibold"
+            class="rounded-xl px-3.5 py-2.5 text-sm text-on-primary/90 hover:bg-white/10 hover:text-on-primary transition-soft"
+          >
+            My Profile
+          </a>
+        }
         @if (userData()?.role === 'owner') {
           <a
             [href]="ownerPortalUrl"
             (click)="closeMobileMenu()"
-            class="text-base text-on-primary/90 hover:text-secondary py-1"
+            class="rounded-xl px-3.5 py-2.5 text-sm text-secondary-container hover:bg-white/10 transition-soft font-medium"
           >
-            Owner
+            Owner Dashboard
           </a>
-        }
-        @if (userData()?.role === 'admin') {
+        } @else if (userData()?.role === 'admin') {
           <a
             [href]="adminPortalUrl"
             (click)="closeMobileMenu()"
-            class="text-base text-on-primary/90 hover:text-secondary py-1"
+            class="rounded-xl px-3.5 py-2.5 text-sm text-secondary-container hover:bg-white/10 transition-soft font-medium"
           >
-            Admin
+            Admin Dashboard
           </a>
         }
       </nav>
 
-      <div class="w-full h-px bg-outline-variant/20 my-2"></div>
+      <div class="w-full h-px bg-white/15"></div>
 
-      <div class="flex flex-col gap-3">
+      @if (isProfile()) {
         <button
           type="button"
-          (click)="openAuthModal('signin')"
-          class="text-xs font-semibold tracking-wider uppercase text-on-primary/90 hover:text-secondary transition-soft py-2 text-left bg-transparent border-none cursor-pointer"
+          (click)="logout()"
+          class="w-full rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-xs font-semibold uppercase tracking-widest text-red-200 hover:bg-red-500/25 transition-soft cursor-pointer text-center"
         >
-          Sign In
+          Logout
         </button>
-        <button
-          type="button"
-          (click)="openAuthModal('signup')"
-          class="bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary text-center px-5 py-3 rounded-md text-xs font-semibold tracking-widest uppercase transition-soft border-none cursor-pointer"
-        >
-          SIGN UP
-        </button>
-      </div>
+      } @else if (!isProfileLoading()) {
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            (click)="openAuthModal('signin')"
+            class="rounded-xl border border-white/25 bg-transparent px-4 py-3 text-xs font-semibold tracking-widest uppercase text-on-primary hover:bg-white/10 transition-soft text-center cursor-pointer"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            (click)="openAuthModal('signup')"
+            class="rounded-xl bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary text-center px-4 py-3 text-xs font-semibold tracking-widest uppercase transition-soft border-none cursor-pointer"
+          >
+            Sign Up
+          </button>
+        </div>
+      }
     </div>
   }
 </header>

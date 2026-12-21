@@ -350,7 +350,7 @@ export class Owner implements OnInit {
           dinerName: booking.user?.name ?? 'Guest',
           dinerEmail: booking.user?.email ?? '',
           partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-          time: booking.time,
+          time: this.formatTimeRange(booking.time),
           date: this.formatDate(booking.date),
           status:
             booking.status === 'cancelled'
@@ -478,6 +478,20 @@ export class Owner implements OnInit {
 
   onReviewsPageChange(page: number): void {
     this.fetchOwnerReviews(page, true);
+  }
+
+  private formatTimeRange(value: string): string {
+    if (!value) return '';
+    const trimmed = value.trim();
+    const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+    if (!match) return trimmed;
+    const startHour = Number(match[1]);
+    const minutes = match[2];
+    if (Number.isNaN(startHour) || startHour < 0 || startHour > 23) return trimmed;
+    const endHour = (startHour + 1) % 24;
+    const startStr = `${String(startHour).padStart(2, '0')}:${minutes}`;
+    const endStr = `${String(endHour).padStart(2, '0')}:${minutes}`;
+    return `${startStr} to ${endStr}`;
   }
 
   private formatDate(value: string): string {

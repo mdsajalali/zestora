@@ -18,21 +18,38 @@
       class="fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col bg-surface-container-lowest border-r border-outline-variant/30 shadow-2xl lg:shadow-none transition-transform duration-300 ease-out lg:translate-x-0"
       aria-label="Owner navigation"
     >
-      <!-- Brand / Logo Header (aligned with Admin) -->
+      <!-- Owner Restaurant Logo & Name Header (h-20 aligned with top bar) -->
       <div
         class="flex h-20 items-center justify-between gap-2 px-5 border-b border-outline-variant/20 shrink-0"
       >
         <a
           [href]="clientPortalUrl"
-          class="flex items-center gap-2.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
+          class="flex items-center gap-3 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
           aria-label="Go to Zestora Home"
         >
-          <img src="/logo.svg" alt="Zestora" class="h-9 w-auto shrink-0" />
-          <span
-            class="translate-y-1 rounded-full bg-secondary-container/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary leading-none shrink-0"
+          <div
+            class="w-11 h-11 rounded-full bg-surface-container-low text-primary font-display text-base font-bold flex items-center justify-center shrink-0 border border-outline-variant/30 overflow-hidden"
           >
-            Owner
-          </span>
+            @if (restaurantInfo().coverImage) {
+              <img
+                [src]="restaurantInfo().coverImage"
+                [alt]="restaurantInfo().name + ' logo'"
+                class="w-full h-full object-cover"
+              />
+            } @else {
+              {{ restaurantInfo().name.charAt(0) || 'Z' }}
+            }
+          </div>
+          <div class="min-w-0">
+            <h2 class="font-display text-base font-medium text-primary truncate leading-tight">
+              {{ restaurantInfo().name || 'Owner Portal' }}
+            </h2>
+            <span
+              class="mt-1 inline-block rounded-full bg-secondary-container/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-secondary leading-none"
+            >
+              Owner
+            </span>
+          </div>
         </a>
 
         <button

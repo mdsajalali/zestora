@@ -1303,38 +1303,77 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <label
-                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-                  >
-                    Name
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfileName"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Name
+                    </label>
                     <input
+                      id="adminProfileName"
+                      type="text"
                       [value]="adminProfile()?.name"
                       readonly
-                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+                      aria-readonly="true"
+                      tabindex="-1"
+                      (mousedown)="$event.preventDefault()"
+                      class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-primary-container/80 outline-none"
                     />
-                  </label>
-                  <label
-                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-                  >
-                    Email
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfileEmail"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Email
+                    </label>
                     <input
+                      id="adminProfileEmail"
+                      type="email"
                       [value]="adminProfile()?.email"
                       readonly
-                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+                      aria-readonly="true"
+                      tabindex="-1"
+                      (mousedown)="$event.preventDefault()"
+                      class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-primary-container/80 outline-none"
                     />
-                  </label>
-                  <label
-                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container sm:col-span-2"
-                  >
-                    Phone
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfilePhone"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Phone
+                    </label>
                     <input
+                      id="adminProfilePhone"
                       type="tel"
                       [ngModel]="profilePhone()"
                       (ngModelChange)="profilePhone.set($event)"
                       name="adminProfilePhone"
+                      placeholder="Add your phone number"
                       class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm normal-case text-on-surface focus:border-primary focus:outline-none"
                     />
-                  </label>
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfileRole"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Role
+                    </label>
+                    <input
+                      id="adminProfileRole"
+                      type="text"
+                      value="Admin"
+                      readonly
+                      aria-readonly="true"
+                      tabindex="-1"
+                      (mousedown)="$event.preventDefault()"
+                      class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm capitalize text-on-primary-container/80 outline-none"
+                    />
+                  </div>
                 </div>
 
                 <div class="flex justify-end">

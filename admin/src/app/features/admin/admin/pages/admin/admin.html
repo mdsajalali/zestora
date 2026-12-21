@@ -162,6 +162,37 @@
         }
       </button>
 
+      <button
+        type="button"
+        (click)="switchTab('newsletter')"
+        [class.bg-primary]="activeTab() === 'newsletter'"
+        [class.text-on-primary]="activeTab() === 'newsletter'"
+        [class.shadow-sm]="activeTab() === 'newsletter'"
+        [class.hover:bg-surface-container-low]="activeTab() !== 'newsletter'"
+        [class.text-primary]="activeTab() !== 'newsletter'"
+        class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <lucide-icon [img]="Mail" class="w-4 h-4 shrink-0"></lucide-icon>
+          <span class="truncate">Newsletter</span>
+        </span>
+        @if (newsletterLoaded()) {
+          <span
+            [class.bg-on-primary/15]="activeTab() === 'newsletter'"
+            [class.text-on-primary]="activeTab() === 'newsletter'"
+            [class.bg-surface-container-low]="activeTab() !== 'newsletter'"
+            [class.text-on-primary-container]="activeTab() !== 'newsletter'"
+            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-normal"
+          >
+            {{ newsletterTotalItems() }}
+          </span>
+        } @else {
+          <span
+            class="h-4 w-7 animate-pulse rounded-full bg-surface-container-high shrink-0"
+          ></span>
+        }
+      </button>
+
       <div class="pt-4">
         <p
           class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container/80"
@@ -1030,6 +1061,346 @@
                 </div>
               </div>
             }
+          </section>
+        }
+
+        @if (activeTab() === 'newsletter') {
+          <section class="space-y-6 animate-fadeIn">
+            <!-- Header & Summary -->
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                  Culinary Inner Circle
+                </h2>
+                <p class="text-xs sm:text-sm text-on-primary-container mt-1">
+                  Manage newsletter subscribers and send curated updates via Gmail to all or
+                  selected diners.
+                </p>
+              </div>
+              <div
+                class="inline-flex items-center gap-2.5 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 shadow-xs self-start sm:self-auto"
+              >
+                <lucide-icon [img]="Mail" class="w-4 h-4 text-secondary"></lucide-icon>
+                <span class="text-xs text-on-primary-container">Total Subscribers:</span>
+                <span class="text-sm font-semibold text-primary">
+                  {{ newsletterTotalItems() }}
+                </span>
+              </div>
+            </div>
+
+            @if (newsletterError()) {
+              <div
+                role="alert"
+                class="rounded-xl border border-error/30 bg-error-container/60 px-4 py-3 text-xs font-medium text-error animate-fadeIn"
+              >
+                {{ newsletterError() }}
+              </div>
+            }
+
+            @if (newsletterFeedback()) {
+              <div
+                role="status"
+                class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 animate-fadeIn"
+              >
+                {{ newsletterFeedback() }}
+              </div>
+            }
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <!-- Left: Subscribers List & Pagination -->
+              <div
+                class="xl:col-span-7 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 class="font-display text-lg text-primary">Subscribed Emails</h3>
+                    @if (selectedSubscriberCount() > 0) {
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs font-medium text-secondary">
+                          {{ selectedSubscriberCount() }} selected
+                        </span>
+                        <button
+                          type="button"
+                          (click)="clearSubscriberSelection()"
+                          class="text-[11px] font-semibold text-on-primary-container hover:text-primary underline cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <form
+                    (submit)="onNewsletterSearchSubmit($event)"
+                    class="flex items-center gap-2 w-full sm:w-auto"
+                  >
+                    <div
+                      class="flex items-center gap-2.5 flex-1 sm:w-64 rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 focus-within:border-primary focus-within:bg-surface-container-lowest transition-soft"
+                    >
+                      <lucide-icon
+                        [img]="Search"
+                        class="w-3.5 h-3.5 text-on-primary-container shrink-0 pointer-events-none"
+                      ></lucide-icon>
+                      <input
+                        type="text"
+                        [ngModel]="newsletterSearch()"
+                        (ngModelChange)="newsletterSearch.set($event)"
+                        name="newsletterSearch"
+                        placeholder="Search by email..."
+                        class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      class="rounded-lg bg-primary px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary transition-soft cursor-pointer"
+                    >
+                      Search
+                    </button>
+                    @if (newsletterSearch()) {
+                      <button
+                        type="button"
+                        (click)="clearNewsletterSearch()"
+                        class="rounded-lg border border-outline-variant/30 px-2.5 py-2 text-[11px] font-semibold text-on-primary-container hover:text-primary cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    }
+                  </form>
+                </div>
+
+                @if (newsletterLoading()) {
+                  <div class="space-y-3 animate-pulse">
+                    @for (item of skeletonFive; track item) {
+                      <div
+                        class="flex items-center justify-between gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low/50 px-4 py-3.5"
+                      >
+                        <div class="flex items-center gap-3 flex-1">
+                          <div class="h-4 w-4 rounded bg-surface-container-high"></div>
+                          <div class="space-y-1.5 flex-1">
+                            <div class="h-3.5 w-48 rounded bg-surface-container-high"></div>
+                            <div class="h-2.5 w-28 rounded bg-surface-container-high"></div>
+                          </div>
+                        </div>
+                        <div class="h-7 w-7 rounded-lg bg-surface-container-high"></div>
+                      </div>
+                    }
+                  </div>
+                } @else if (newsletterSubscribers().length === 0) {
+                  <div
+                    class="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-low/40 p-10 text-center space-y-2"
+                  >
+                    <lucide-icon
+                      [img]="Mail"
+                      class="w-8 h-8 text-on-primary-container/60 mx-auto"
+                    ></lucide-icon>
+                    <p class="text-sm font-medium text-primary">No subscribers found</p>
+                    <p class="text-xs text-on-primary-container">
+                      @if (newsletterSearch()) {
+                        No subscribed emails match "{{ newsletterSearch() }}".
+                      } @else {
+                        Subscribers who join via the home page newsletter will appear here.
+                      }
+                    </p>
+                  </div>
+                } @else {
+                  <div class="overflow-x-auto -mx-5 sm:mx-0">
+                    <table class="w-full text-left border-collapse min-w-[460px]">
+                      <thead>
+                        <tr
+                          class="border-b border-outline-variant/25 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                        >
+                          <th class="py-3 pl-5 sm:pl-3 pr-2 w-10">
+                            <input
+                              type="checkbox"
+                              [checked]="allVisibleSubscribersSelected()"
+                              (change)="toggleSelectAllVisibleSubscribers()"
+                              aria-label="Select all subscribers on this page"
+                              class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+                            />
+                          </th>
+                          <th class="py-3 px-3">Email Address</th>
+                          <th class="py-3 px-3">Subscribed</th>
+                          <th class="py-3 pl-3 pr-5 sm:pr-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-outline-variant/15 text-xs">
+                        @for (subscriber of newsletterSubscribers(); track subscriber._id) {
+                          <tr
+                            class="hover:bg-surface-container-low/50 transition-colors"
+                            [class.bg-secondary-container/15]="isSubscriberSelected(subscriber._id)"
+                          >
+                            <td class="py-3.5 pl-5 sm:pl-3 pr-2">
+                              <input
+                                type="checkbox"
+                                [checked]="isSubscriberSelected(subscriber._id)"
+                                (change)="toggleSubscriberSelection(subscriber._id)"
+                                [attr.aria-label]="'Select ' + subscriber.email"
+                                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+                              />
+                            </td>
+                            <td class="py-3.5 px-3">
+                              <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-medium text-primary truncate">
+                                  {{ subscriber.email }}
+                                </span>
+                                <span
+                                  class="shrink-0 rounded-full bg-emerald-500/10 text-emerald-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                                >
+                                  {{ subscriber.status }}
+                                </span>
+                              </div>
+                            </td>
+                            <td class="py-3.5 px-3 text-on-primary-container whitespace-nowrap">
+                              {{ subscriber.subscribedAt | date: 'MMM d, y' }}
+                            </td>
+                            <td class="py-3.5 pl-3 pr-5 sm:pr-3 text-right">
+                              <button
+                                type="button"
+                                (click)="deleteSubscriber(subscriber)"
+                                [disabled]="actionLoading() === subscriber._id"
+                                title="Remove subscriber"
+                                aria-label="Remove subscriber"
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-primary-container hover:text-error hover:bg-error-container/50 transition-colors disabled:opacity-40 cursor-pointer"
+                              >
+                                <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <app-pagination
+                    [currentPage]="newsletterPage()"
+                    [totalPages]="newsletterTotalPages()"
+                    [totalItems]="newsletterTotalItems()"
+                    [pageSize]="newsletterPageSize"
+                    [disabled]="newsletterLoading()"
+                    (pageChange)="onNewsletterPageChange($event)"
+                  ></app-pagination>
+                }
+              </div>
+
+              <!-- Right: Send Newsletter Campaign Composer -->
+              <div
+                class="xl:col-span-5 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"
+              >
+                <div class="border-b border-outline-variant/20 pb-4">
+                  <div class="flex items-center gap-2.5">
+                    <span
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-secondary-container/40 text-secondary"
+                    >
+                      <lucide-icon [img]="Send" class="w-4 h-4"></lucide-icon>
+                    </span>
+                    <div>
+                      <h3 class="font-display text-lg text-primary">Send Newsletter Update</h3>
+                      <p class="text-[11px] text-on-primary-container">
+                        Delivered privately via Gmail BCC to valid subscribers.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <form (submit)="sendNewsletterCampaign($event)" class="space-y-4">
+                  <!-- Recipient Mode -->
+                  <div class="space-y-2">
+                    <span
+                      class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                    >
+                      Recipients
+                    </span>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        (click)="newsletterSendTarget.set('all')"
+                        [class.bg-primary]="newsletterSendTarget() === 'all'"
+                        [class.text-on-primary]="newsletterSendTarget() === 'all'"
+                        [class.border-primary]="newsletterSendTarget() === 'all'"
+                        [class.bg-surface-container-low]="newsletterSendTarget() !== 'all'"
+                        [class.text-primary]="newsletterSendTarget() !== 'all'"
+                        [class.border-outline-variant/30]="newsletterSendTarget() !== 'all'"
+                        class="rounded-xl border px-3 py-2.5 text-xs font-semibold transition-soft cursor-pointer text-center"
+                      >
+                        All Subscribers ({{ newsletterTotalItems() }})
+                      </button>
+                      <button
+                        type="button"
+                        (click)="newsletterSendTarget.set('selected')"
+                        [class.bg-primary]="newsletterSendTarget() === 'selected'"
+                        [class.text-on-primary]="newsletterSendTarget() === 'selected'"
+                        [class.border-primary]="newsletterSendTarget() === 'selected'"
+                        [class.bg-surface-container-low]="newsletterSendTarget() !== 'selected'"
+                        [class.text-primary]="newsletterSendTarget() !== 'selected'"
+                        [class.border-outline-variant/30]="newsletterSendTarget() !== 'selected'"
+                        class="rounded-xl border px-3 py-2.5 text-xs font-semibold transition-soft cursor-pointer text-center"
+                      >
+                        Selected ({{ selectedSubscriberCount() }})
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Subject -->
+                  <label class="block space-y-1.5">
+                    <span
+                      class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                    >
+                      Subject <span class="text-error">*</span>
+                    </span>
+                    <input
+                      type="text"
+                      [ngModel]="newsletterSubject()"
+                      (ngModelChange)="newsletterSubject.set($event)"
+                      name="newsletterSubject"
+                      maxlength="160"
+                      required
+                      placeholder="e.g., Spring Tasting Menus & New Openings"
+                      class="w-full rounded-xl border border-outline-variant/30 bg-surface-container-low/50 px-3.5 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition-soft"
+                    />
+                  </label>
+
+                  <!-- Message Body -->
+                  <label class="block space-y-1.5">
+                    <span
+                      class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                    >
+                      Message <span class="text-error">*</span>
+                    </span>
+                    <textarea
+                      rows="7"
+                      [ngModel]="newsletterMessage()"
+                      (ngModelChange)="newsletterMessage.set($event)"
+                      name="newsletterMessage"
+                      maxlength="10000"
+                      required
+                      placeholder="Write your announcement, featured restaurants, or exclusive invitation..."
+                      class="w-full rounded-xl border border-outline-variant/30 bg-surface-container-low/50 px-3.5 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition-soft resize-y"
+                    ></textarea>
+                  </label>
+
+                  <button
+                    type="submit"
+                    [disabled]="
+                      newsletterSending() ||
+                      (newsletterSendTarget() === 'all' && newsletterTotalItems() === 0) ||
+                      (newsletterSendTarget() === 'selected' && selectedSubscriberCount() === 0)
+                    "
+                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-widest text-on-primary hover:bg-secondary transition-soft disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+                  >
+                    <lucide-icon [img]="Send" class="w-4 h-4"></lucide-icon>
+                    <span>
+                      @if (newsletterSending()) {
+                        Sending via Gmail...
+                      } @else if (newsletterSendTarget() === 'all') {
+                        Send to All ({{ newsletterTotalItems() }})
+                      } @else {
+                        Send to Selected ({{ selectedSubscriberCount() }})
+                      }
+                    </span>
+                  </button>
+                </form>
+              </div>
+            </div>
           </section>
         }
       </div>

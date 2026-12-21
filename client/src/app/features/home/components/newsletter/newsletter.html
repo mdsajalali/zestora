@@ -21,21 +21,26 @@
           [(ngModel)]="email"
           name="email"
           placeholder="Email Address"
+          [disabled]="isSubmitting()"
           required
-          class="peer w-full h-12 bg-surface-container-low text-on-surface placeholder:text-on-primary-container px-4 text-sm border border-transparent transition-soft focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary rounded-md"
+          class="peer w-full h-12 bg-surface-container-low text-on-surface placeholder:text-on-primary-container px-4 text-sm border border-transparent transition-soft focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary rounded-md disabled:opacity-60"
         />
       </div>
 
       <button
         type="submit"
-        class="w-full sm:w-auto h-12 rounded-md bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary peer-focus:bg-secondary peer-focus:text-on-secondary active:scale-[0.98] px-8 text-xs tracking-widest font-semibold uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center border border-transparent"
+        [disabled]="isSubmitting()"
+        class="w-full sm:w-auto h-12 rounded-md bg-on-primary text-primary hover:bg-secondary hover:text-on-secondary peer-focus:bg-secondary peer-focus:text-on-secondary active:scale-[0.98] px-8 text-xs tracking-widest font-semibold uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center border border-transparent disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        Subscribe
+        {{ isSubmitting() ? 'Subscribing...' : 'Subscribe' }}
       </button>
     </form>
 
     @if (errorMessage()) {
-      <p role="alert" class="pt-2 text-xs text-red-300 animate-fadeIn">
+      <p
+        role="alert"
+        class="mx-auto mt-3 max-w-md rounded-xl border border-red-400/35 bg-red-500/15 px-4 py-2.5 text-xs text-red-200 animate-fadeIn"
+      >
         {{ errorMessage() }}
       </p>
     }

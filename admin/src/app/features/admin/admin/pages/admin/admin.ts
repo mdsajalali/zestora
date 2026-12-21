@@ -31,8 +31,12 @@ import {
   LogOut,
   Menu,
   Store,
+  Mail,
+  Send,
+  Search,
 } from 'lucide-angular';
 import { ApiService } from '../../../../../shared/services/api-service';
+import { Pagination } from '../../../../../shared/components/pagination/pagination';
 import { environment } from '../../../../../../environments/environment';
 
 export interface PendingRequest {
@@ -102,13 +106,22 @@ export interface AdminOwner {
   role: 'owner' | 'user';
 }
 
-type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'profile';
+export interface NewsletterSubscriber {
+  _id: string;
+  email: string;
+  status: 'active' | 'unsubscribed';
+  subscribedAt: string;
+  createdAt?: string;
+}
+
+type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'newsletter' | 'profile';
 
 const isAdminSection = (value: string | null): value is AdminSection =>
   value === 'approvals'
   || value === 'restaurants'
   || value === 'analytics'
   || value === 'cuisines'
+  || value === 'newsletter'
   || value === 'profile';
 
 interface AdminProfile {
@@ -121,7 +134,7 @@ interface AdminProfile {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, Pagination],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -164,6 +177,9 @@ export class Admin implements OnInit, OnDestroy {
   readonly LogOut = LogOut;
   readonly Menu = Menu;
   readonly Store = Store;
+  readonly Mail = Mail;
+  readonly Send = Send;
+  readonly Search = Search;
 
   readonly skeletonTwo = [1, 2];
   readonly skeletonFour = [1, 2, 3, 4];
@@ -196,7 +212,30 @@ export class Admin implements OnInit, OnDestroy {
   errorMessage = signal<string>('');
   restaurantsLoaded = signal(false);
   cuisinesLoaded = signal(false);
+  newsletterLoaded = signal(false);
+  newsletterLoading = signal(true);
+  newsletterSubscribers = signal<NewsletterSubscriber[]>([]);
+  newsletterPage = signal(1);
+  newsletterTotalPages = signal(1);
+  newsletterTotalItems = signal(0);
+  readonly newsletterPageSize = 10;
+  newsletterSearch = signal('');
+  selectedSubscriberIds = signal<string[]>([]);
+  newsletterSendTarget = signal<'all' | 'selected'>('all');
+  newsletterSubject = signal('');
+  newsletterMessage = signal('');
+  newsletterSending = signal(false);
+  newsletterFeedback = signal('');
+  newsletterError = signal('');
   private sidebarPreloaded = false;
+
+  readonly selectedSubscriberCount = computed(() => this.selectedSubscriberIds().length);
+  readonly allVisibleSubscribersSelected = computed(() => {
+    const visible = this.newsletterSubscribers();
+    if (visible.length === 0) return false;
+    const selected = new Set(this.selectedSubscriberIds());
+    return visible.every((item) => selected.has(item._id));
+  });
 
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
@@ -334,6 +373,18 @@ export class Admin implements OnInit, OnDestroy {
         })
         .catch(() => {
           // Cuisines tab handles full error display.
+        });
+    }
+
+    if (initialSection !== 'newsletter' && !this.newsletterLoaded()) {
+      this.apiService.GET<any>('/admin/newsletter?page=1&limit=1')
+        .then((response) => {
+          const total = response.data?.data?.pagination?.totalItems ?? 0;
+          this.newsletterTotalItems.set(total);
+          this.newsletterLoaded.set(true);
+        })
+        .catch(() => {
+          // Newsletter tab handles full error display.
         });
     }
   }
@@ -574,6 +625,11 @@ export class Admin implements OnInit, OnDestroy {
           this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch analytics');
         })
         .finally(() => this.analyticsLoading.set(false));
+      return;
+    }
+
+    if (section === 'newsletter') {
+      this.fetchNewsletterSubscribers(this.newsletterPage());
       return;
     }
 
@@ -824,6 +880,184 @@ export class Admin implements OnInit, OnDestroy {
         this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');
       })
       .finally(() => this.actionLoading.set(null));
+  }
+
+  fetchNewsletterSubscribers(page = 1): void {
+    this.newsletterLoading.set(true);
+    this.newsletterError.set('');
+    const search = this.newsletterSearch().trim();
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.newsletterPageSize),
+    });
+    if (search) params.set('search', search);
+
+    this.apiService
+      .GET<any>(`/admin/newsletter?${params.toString()}`)
+      .then((response) => {
+        const container = response.data?.data ?? response.data;
+        const list: NewsletterSubscriber[] = Array.isArray(container?.subscribers)
+          ? container.subscribers
+          : [];
+        const pagination = container?.pagination;
+
+        this.newsletterSubscribers.set(list);
+        this.newsletterPage.set(pagination?.currentPage ?? page);
+        this.newsletterTotalPages.set(pagination?.totalPages ?? 1);
+        if (!search && typeof pagination?.totalItems === 'number') {
+          this.newsletterTotalItems.set(pagination.totalItems);
+        } else if (!this.newsletterLoaded() && typeof pagination?.totalItems === 'number') {
+          this.newsletterTotalItems.set(pagination.totalItems);
+        }
+        this.newsletterLoaded.set(true);
+      })
+      .catch((error) => {
+        console.error('Error fetching newsletter subscribers:', error);
+        this.newsletterError.set(
+          error?.response?.data?.message || 'Failed to load newsletter subscribers.',
+        );
+      })
+      .finally(() => this.newsletterLoading.set(false));
+  }
+
+  onNewsletterSearchSubmit(event: Event): void {
+    event.preventDefault();
+    this.fetchNewsletterSubscribers(1);
+  }
+
+  clearNewsletterSearch(): void {
+    this.newsletterSearch.set('');
+    this.fetchNewsletterSubscribers(1);
+  }
+
+  onNewsletterPageChange(page: number): void {
+    this.fetchNewsletterSubscribers(page);
+  }
+
+  isSubscriberSelected(id: string): boolean {
+    return this.selectedSubscriberIds().includes(id);
+  }
+
+  toggleSubscriberSelection(id: string): void {
+    this.selectedSubscriberIds.update((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+    if (this.selectedSubscriberIds().length > 0 && this.newsletterSendTarget() === 'all') {
+      this.newsletterSendTarget.set('selected');
+    } else if (this.selectedSubscriberIds().length === 0) {
+      this.newsletterSendTarget.set('all');
+    }
+  }
+
+  toggleSelectAllVisibleSubscribers(): void {
+    const visibleIds = this.newsletterSubscribers().map((item) => item._id);
+    if (visibleIds.length === 0) return;
+
+    if (this.allVisibleSubscribersSelected()) {
+      const visibleSet = new Set(visibleIds);
+      this.selectedSubscriberIds.update((current) =>
+        current.filter((id) => !visibleSet.has(id)),
+      );
+      if (this.selectedSubscriberIds().length === 0) {
+        this.newsletterSendTarget.set('all');
+      }
+    } else {
+      this.selectedSubscriberIds.update((current) =>
+        Array.from(new Set([...current, ...visibleIds])),
+      );
+      this.newsletterSendTarget.set('selected');
+    }
+  }
+
+  clearSubscriberSelection(): void {
+    this.selectedSubscriberIds.set([]);
+    this.newsletterSendTarget.set('all');
+  }
+
+  deleteSubscriber(subscriber: NewsletterSubscriber): void {
+    if (!window.confirm(`Remove ${subscriber.email} from the Culinary Inner Circle?`)) {
+      return;
+    }
+    this.actionLoading.set(subscriber._id);
+    this.newsletterError.set('');
+    this.newsletterFeedback.set('');
+
+    this.apiService
+      .DELETE<any>(`/admin/newsletter/${subscriber._id}`)
+      .then(() => {
+        this.selectedSubscriberIds.update((ids) => ids.filter((id) => id !== subscriber._id));
+        if (this.selectedSubscriberIds().length === 0) {
+          this.newsletterSendTarget.set('all');
+        }
+        this.newsletterTotalItems.update((count) => Math.max(0, count - 1));
+        const nextPage =
+          this.newsletterSubscribers().length === 1 && this.newsletterPage() > 1
+            ? this.newsletterPage() - 1
+            : this.newsletterPage();
+        this.fetchNewsletterSubscribers(nextPage);
+      })
+      .catch((error) => {
+        this.newsletterError.set(
+          error?.response?.data?.message || 'Failed to remove subscriber.',
+        );
+      })
+      .finally(() => this.actionLoading.set(null));
+  }
+
+  sendNewsletterCampaign(event: Event): void {
+    event.preventDefault();
+    if (this.newsletterSending()) return;
+
+    const subject = this.newsletterSubject().trim();
+    const message = this.newsletterMessage().trim();
+    const sendToAll = this.newsletterSendTarget() === 'all';
+    const recipientIds = this.selectedSubscriberIds();
+
+    if (!subject) {
+      this.newsletterError.set('Please enter an email subject.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+    if (!message) {
+      this.newsletterError.set('Please write your newsletter message.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+    if (!sendToAll && recipientIds.length === 0) {
+      this.newsletterError.set('Select at least one subscriber or choose All Subscribers.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+    if (sendToAll && this.newsletterTotalItems() === 0) {
+      this.newsletterError.set('There are no subscribers to email yet.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+
+    this.newsletterSending.set(true);
+    this.newsletterError.set('');
+    this.newsletterFeedback.set('');
+
+    this.apiService
+      .POST<any>('/admin/newsletter/send', {
+        subject,
+        message,
+        sendToAll,
+        recipientIds: sendToAll ? [] : recipientIds,
+      })
+      .then((response) => {
+        this.newsletterFeedback.set(
+          response.data?.message || 'Newsletter sent successfully.',
+        );
+        this.newsletterSubject.set('');
+        this.newsletterMessage.set('');
+      })
+      .catch((error) => {
+        this.newsletterError.set(
+          error?.response?.data?.message || 'Failed to send newsletter emails.',
+        );
+      })
+      .finally(() => this.newsletterSending.set(false));
   }
 
   async onSignOut(): Promise<void> {

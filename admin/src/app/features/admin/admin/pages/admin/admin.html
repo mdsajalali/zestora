@@ -19,20 +19,19 @@
   >
     <!-- Brand / Logo Header -->
     <div
-      class="flex items-center justify-between gap-2 px-5 py-4 border-b border-outline-variant/20 shrink-0"
+      class="flex h-20 items-center justify-between gap-2 px-5 border-b border-outline-variant/20 shrink-0"
     >
       <a
         [href]="clientPortalUrl"
-        class="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
+        class="flex items-center gap-2.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg"
         aria-label="Go to Zestora Home"
       >
-        <div class="h-12 w-44 overflow-hidden">
-          <img
-            src="/zestora-admin.webp"
-            alt="Zestora Admin"
-            class="h-full w-full object-cover object-center mix-blend-multiply"
-          />
-        </div>
+        <img src="/logo.svg" alt="Zestora" class="h-9 w-auto shrink-0" />
+        <span
+          class="translate-y-1 rounded-full bg-secondary-container/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary leading-none shrink-0"
+        >
+          Admin
+        </span>
       </a>
 
       <button
@@ -162,6 +161,37 @@
         }
       </button>
 
+      <button
+        type="button"
+        (click)="switchTab('newsletter')"
+        [class.bg-primary]="activeTab() === 'newsletter'"
+        [class.text-on-primary]="activeTab() === 'newsletter'"
+        [class.shadow-sm]="activeTab() === 'newsletter'"
+        [class.hover:bg-surface-container-low]="activeTab() !== 'newsletter'"
+        [class.text-primary]="activeTab() !== 'newsletter'"
+        class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer text-left"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <lucide-icon [img]="Mail" class="w-4 h-4 shrink-0"></lucide-icon>
+          <span class="truncate">Newsletter</span>
+        </span>
+        @if (newsletterLoaded()) {
+          <span
+            [class.bg-on-primary/15]="activeTab() === 'newsletter'"
+            [class.text-on-primary]="activeTab() === 'newsletter'"
+            [class.bg-surface-container-low]="activeTab() !== 'newsletter'"
+            [class.text-on-primary-container]="activeTab() !== 'newsletter'"
+            class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-normal"
+          >
+            {{ newsletterTotalItems() }}
+          </span>
+        } @else {
+          <span
+            class="h-4 w-7 animate-pulse rounded-full bg-surface-container-high shrink-0"
+          ></span>
+        }
+      </button>
+
       <div class="pt-4">
         <p
           class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container/80"
@@ -201,9 +231,9 @@
   <div class="min-h-screen flex flex-col lg:pl-72">
     <!-- Sticky Top Header -->
     <header
-      class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8 py-4"
+      class="sticky top-0 z-30 h-20 flex items-center bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8"
     >
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-4">
         <!-- Left: Mobile Toggle + Title -->
         <div class="flex items-center gap-3 min-w-0">
           <button
@@ -404,12 +434,84 @@
             </section>
 
             <section class="space-y-4">
-              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                Registered Establishments
-                @if (!approvalsLoading()) {
-                  ({{ establishments().length }})
-                }
-              </h2>
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                  Registered Establishments
+                  @if (!approvalsLoading()) {
+                    <span class="text-on-primary-container text-lg">
+                      ({{ filteredEstablishments().length }})
+                    </span>
+                  }
+                </h2>
+
+                <!-- Search & Status Filters -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div
+                    class="flex items-center gap-2.5 sm:w-64 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 focus-within:border-primary transition-soft shadow-2xs"
+                  >
+                    <lucide-icon
+                      [img]="Search"
+                      class="w-3.5 h-3.5 text-on-primary-container shrink-0 pointer-events-none"
+                    ></lucide-icon>
+                    <input
+                      type="text"
+                      [ngModel]="establishmentSearchInput()"
+                      (ngModelChange)="onEstablishmentSearchChange($event)"
+                      name="establishmentSearch"
+                      placeholder="Search venue, cuisine, city, owner..."
+                      class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                    />
+                    @if (establishmentSearchInput()) {
+                      <button
+                        type="button"
+                        (click)="onEstablishmentSearchChange('')"
+                        class="text-on-primary-container hover:text-primary cursor-pointer shrink-0"
+                        aria-label="Clear search"
+                      >
+                        <lucide-icon [img]="X" class="w-3.5 h-3.5"></lucide-icon>
+                      </button>
+                    }
+                  </div>
+
+                  <div
+                    class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs"
+                  >
+                    <button
+                      type="button"
+                      (click)="setEstablishmentStatusFilter('ALL')"
+                      [class.bg-primary]="establishmentStatusFilter() === 'ALL'"
+                      [class.text-on-primary]="establishmentStatusFilter() === 'ALL'"
+                      [class.text-on-primary-container]="establishmentStatusFilter() !== 'ALL'"
+                      [class.hover:text-primary]="establishmentStatusFilter() !== 'ALL'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setEstablishmentStatusFilter('APPROVED')"
+                      [class.bg-primary]="establishmentStatusFilter() === 'APPROVED'"
+                      [class.text-on-primary]="establishmentStatusFilter() === 'APPROVED'"
+                      [class.text-on-primary-container]="establishmentStatusFilter() !== 'APPROVED'"
+                      [class.hover:text-primary]="establishmentStatusFilter() !== 'APPROVED'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Approved
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setEstablishmentStatusFilter('SUSPENDED')"
+                      [class.bg-primary]="establishmentStatusFilter() === 'SUSPENDED'"
+                      [class.text-on-primary]="establishmentStatusFilter() === 'SUSPENDED'"
+                      [class.text-on-primary-container]="establishmentStatusFilter() !== 'SUSPENDED'"
+                      [class.hover:text-primary]="establishmentStatusFilter() !== 'SUSPENDED'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Suspended
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               <div
                 class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
@@ -447,8 +549,8 @@
                             </td>
                           </tr>
                         }
-                      } @else if (establishments().length > 0) {
-                        @for (est of establishments(); track est.id) {
+                      } @else if (paginatedEstablishments().length > 0) {
+                        @for (est of paginatedEstablishments(); track est.id) {
                           <tr class="hover:bg-surface-container-low/50 transition-soft">
                             <td class="py-4 px-6 font-medium text-primary">
                               {{ est.establishment }}
@@ -485,15 +587,38 @@
                         <tr>
                           <td
                             colspan="4"
-                            class="py-10 px-6 text-center text-xs text-on-primary-container italic"
+                            class="py-10 px-6 text-center text-xs text-on-primary-container space-y-2"
                           >
-                            No registered establishments yet.
+                            @if (establishmentSearch() || establishmentStatusFilter() !== 'ALL') {
+                              <p>No establishments match your current search or filter.</p>
+                              <button
+                                type="button"
+                                (click)="clearEstablishmentFilters()"
+                                class="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+                              >
+                                Clear filters
+                              </button>
+                            } @else {
+                              <p class="italic">No registered establishments yet.</p>
+                            }
                           </td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 </div>
+
+                @if (!approvalsLoading() && establishmentsTotalPages() > 1) {
+                  <div class="px-5 sm:px-6 pb-5">
+                    <app-pagination
+                      [currentPage]="establishmentsPage()"
+                      [totalPages]="establishmentsTotalPages()"
+                      [totalItems]="filteredEstablishments().length"
+                      [pageSize]="establishmentsPageSize"
+                      (pageChange)="onEstablishmentsPageChange($event)"
+                    ></app-pagination>
+                  </div>
+                }
               </div>
             </section>
           </div>
@@ -580,9 +705,84 @@
             }
 
             <section class="space-y-4">
-              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                Recent Bookings Activity
-              </h2>
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                  Recent Bookings Activity
+                  @if (!bookingsLoading()) {
+                    <span class="text-on-primary-container text-lg">
+                      ({{ bookingsTotalItems() }})
+                    </span>
+                  }
+                </h2>
+
+                <!-- Debounced Search & Status Filter -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div
+                    class="flex items-center gap-2.5 sm:w-64 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 focus-within:border-primary transition-soft shadow-2xs"
+                  >
+                    <lucide-icon
+                      [img]="Search"
+                      class="w-3.5 h-3.5 text-on-primary-container shrink-0 pointer-events-none"
+                    ></lucide-icon>
+                    <input
+                      type="text"
+                      [ngModel]="bookingsSearch()"
+                      (ngModelChange)="onBookingsSearchChange($event)"
+                      name="bookingsSearch"
+                      placeholder="Search diner, venue, ref..."
+                      class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                    />
+                    @if (bookingsSearch()) {
+                      <button
+                        type="button"
+                        (click)="onBookingsSearchChange('')"
+                        class="text-on-primary-container hover:text-primary cursor-pointer shrink-0"
+                        aria-label="Clear booking search"
+                      >
+                        <lucide-icon [img]="X" class="w-3.5 h-3.5"></lucide-icon>
+                      </button>
+                    }
+                  </div>
+
+                  <div
+                    class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs"
+                  >
+                    <button
+                      type="button"
+                      (click)="setBookingsStatusFilter('all')"
+                      [class.bg-primary]="bookingsStatusFilter() === 'all'"
+                      [class.text-on-primary]="bookingsStatusFilter() === 'all'"
+                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'all'"
+                      [class.hover:text-primary]="bookingsStatusFilter() !== 'all'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setBookingsStatusFilter('confirmed')"
+                      [class.bg-primary]="bookingsStatusFilter() === 'confirmed'"
+                      [class.text-on-primary]="bookingsStatusFilter() === 'confirmed'"
+                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'confirmed'"
+                      [class.hover:text-primary]="bookingsStatusFilter() !== 'confirmed'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Confirmed
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setBookingsStatusFilter('cancelled')"
+                      [class.bg-primary]="bookingsStatusFilter() === 'cancelled'"
+                      [class.text-on-primary]="bookingsStatusFilter() === 'cancelled'"
+                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'cancelled'"
+                      [class.hover:text-primary]="bookingsStatusFilter() !== 'cancelled'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Cancelled
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               <div
                 class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
@@ -601,7 +801,7 @@
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-outline-variant/10 text-xs sm:text-sm">
-                      @if (analyticsLoading()) {
+                      @if (bookingsLoading()) {
                         @for (row of skeletonFive; track row) {
                           <tr class="animate-pulse">
                             <td class="py-4 px-6">
@@ -659,15 +859,39 @@
                         <tr>
                           <td
                             colspan="5"
-                            class="py-10 px-6 text-center text-xs text-on-primary-container italic"
+                            class="py-10 px-6 text-center text-xs text-on-primary-container space-y-2"
                           >
-                            No recent bookings found.
+                            @if (bookingsSearch() || bookingsStatusFilter() !== 'all') {
+                              <p>No bookings match your current search or filter.</p>
+                              <button
+                                type="button"
+                                (click)="clearBookingsFilters()"
+                                class="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+                              >
+                                Clear filters
+                              </button>
+                            } @else {
+                              <p class="italic">No recent bookings found.</p>
+                            }
                           </td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 </div>
+
+                @if (!bookingsLoading() && bookingsTotalPages() > 1) {
+                  <div class="px-5 sm:px-6 pb-5">
+                    <app-pagination
+                      [currentPage]="bookingsPage()"
+                      [totalPages]="bookingsTotalPages()"
+                      [totalItems]="bookingsTotalItems()"
+                      [pageSize]="bookingsPageSize"
+                      [disabled]="bookingsLoading()"
+                      (pageChange)="onBookingsPageChange($event)"
+                    ></app-pagination>
+                  </div>
+                }
               </div>
             </section>
           </div>
@@ -744,21 +968,104 @@
         <!-- ROUTE 4: RESTAURANTS -->
         @if (activeTab() === 'restaurants') {
           <div class="w-full space-y-5 animate-fadeIn">
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-1">
-              <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-                All Restaurants
-                @if (!restaurantsLoading()) {
-                  ({{ totalAdminRestaurants() }})
-                }
-              </h2>
-              <button
-                type="button"
-                (click)="openCreateRestaurant()"
-                class="inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-xs"
-              >
-                <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
-                Add Restaurant
-              </button>
+            <div class="flex flex-col gap-4 pb-1">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+                  All Restaurants
+                  @if (!restaurantsLoading()) {
+                    <span class="text-on-primary-container text-lg">
+                      ({{ filteredAdminRestaurantsTotal() }})
+                    </span>
+                  }
+                </h2>
+                <button
+                  type="button"
+                  (click)="openCreateRestaurant()"
+                  class="inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-4 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer shadow-xs"
+                >
+                  <lucide-icon [img]="Plus" class="w-4 h-4"></lucide-icon>
+                  Add Restaurant
+                </button>
+              </div>
+
+              <!-- Debounced Search & Status Filter -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div
+                  class="flex items-center gap-2.5 flex-1 sm:max-w-sm rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-2.5 focus-within:border-primary transition-soft shadow-2xs"
+                >
+                  <lucide-icon
+                    [img]="Search"
+                    class="w-4 h-4 text-on-primary-container shrink-0 pointer-events-none"
+                  ></lucide-icon>
+                  <input
+                    type="text"
+                    [ngModel]="adminRestaurantsSearch()"
+                    (ngModelChange)="onAdminRestaurantsSearchChange($event)"
+                    name="adminRestaurantsSearch"
+                    placeholder="Search name, cuisine, city, chef, owner..."
+                    class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                  />
+                  @if (adminRestaurantsSearch()) {
+                    <button
+                      type="button"
+                      (click)="onAdminRestaurantsSearchChange('')"
+                      class="text-on-primary-container hover:text-primary cursor-pointer shrink-0"
+                      aria-label="Clear restaurant search"
+                    >
+                      <lucide-icon [img]="X" class="w-3.5 h-3.5"></lucide-icon>
+                    </button>
+                  }
+                </div>
+
+                <div
+                  class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs overflow-x-auto"
+                >
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('all')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'all'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'all'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'all'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'all'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('approved')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'approved'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'approved'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'approved'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'approved'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    Approved
+                  </button>
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('pending')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'pending'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'pending'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'pending'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'pending'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    Pending
+                  </button>
+                  <button
+                    type="button"
+                    (click)="setAdminRestaurantsStatusFilter('rejected')"
+                    [class.bg-primary]="adminRestaurantsStatusFilter() === 'rejected'"
+                    [class.text-on-primary]="adminRestaurantsStatusFilter() === 'rejected'"
+                    [class.text-on-primary-container]="adminRestaurantsStatusFilter() !== 'rejected'"
+                    [class.hover:text-primary]="adminRestaurantsStatusFilter() !== 'rejected'"
+                    class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+                  >
+                    Rejected
+                  </button>
+                </div>
+              </div>
             </div>
 
             @if (restaurantsLoading()) {
@@ -879,17 +1186,28 @@
 
                 @if (adminRestaurantsHasMore() && !restaurantsLoadingMore()) {
                   <div #adminRestaurantsSentinel class="h-8 w-full" aria-hidden="true"></div>
-                } @else if (!adminRestaurantsHasMore() && totalAdminRestaurants() > adminRestaurantsPageSize) {
+                } @else if (!adminRestaurantsHasMore() && filteredAdminRestaurantsTotal() > adminRestaurantsPageSize) {
                   <p class="text-xs text-on-primary-container text-center py-4">
-                    Showing all {{ totalAdminRestaurants() }} restaurants
+                    Showing all {{ filteredAdminRestaurantsTotal() }} restaurants
                   </p>
                 }
               </div>
             } @else {
               <div
-                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+                class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container shadow-sm space-y-2.5"
               >
-                No restaurants found.
+                @if (adminRestaurantsSearch() || adminRestaurantsStatusFilter() !== 'all') {
+                  <p>No restaurants match your current search or filter.</p>
+                  <button
+                    type="button"
+                    (click)="clearAdminRestaurantsFilters()"
+                    class="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+                  >
+                    Clear filters
+                  </button>
+                } @else {
+                  <p class="italic">No restaurants found.</p>
+                }
               </div>
             }
           </div>
@@ -984,38 +1302,77 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <label
-                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-                  >
-                    Name
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfileName"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Name
+                    </label>
                     <input
+                      id="adminProfileName"
+                      type="text"
                       [value]="adminProfile()?.name"
                       readonly
-                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+                      aria-readonly="true"
+                      tabindex="-1"
+                      (mousedown)="$event.preventDefault()"
+                      class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-primary-container/80 outline-none"
                     />
-                  </label>
-                  <label
-                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-                  >
-                    Email
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfileEmail"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Email
+                    </label>
                     <input
+                      id="adminProfileEmail"
+                      type="email"
                       [value]="adminProfile()?.email"
                       readonly
-                      class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+                      aria-readonly="true"
+                      tabindex="-1"
+                      (mousedown)="$event.preventDefault()"
+                      class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-primary-container/80 outline-none"
                     />
-                  </label>
-                  <label
-                    class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container sm:col-span-2"
-                  >
-                    Phone
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfilePhone"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Phone
+                    </label>
                     <input
+                      id="adminProfilePhone"
                       type="tel"
                       [ngModel]="profilePhone()"
                       (ngModelChange)="profilePhone.set($event)"
                       name="adminProfilePhone"
+                      placeholder="Add your phone number"
                       class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm normal-case text-on-surface focus:border-primary focus:outline-none"
                     />
-                  </label>
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      for="adminProfileRole"
+                      class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+                    >
+                      Role
+                    </label>
+                    <input
+                      id="adminProfileRole"
+                      type="text"
+                      value="Admin"
+                      readonly
+                      aria-readonly="true"
+                      tabindex="-1"
+                      (mousedown)="$event.preventDefault()"
+                      class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm capitalize text-on-primary-container/80 outline-none"
+                    />
+                  </div>
                 </div>
 
                 <div class="flex justify-end">
@@ -1029,6 +1386,546 @@
                   </button>
                 </div>
               </div>
+            }
+          </section>
+        }
+
+        @if (activeTab() === 'newsletter') {
+          <section class="space-y-6 animate-fadeIn">
+            <!-- Header & Summary -->
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+                  Culinary Inner Circle
+                </h2>
+                <p class="text-xs sm:text-sm text-on-primary-container mt-1">
+                  Manage newsletter subscribers and send curated updates via Gmail to all or
+                  selected diners.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                <div
+                  class="inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 shadow-xs"
+                >
+                  <lucide-icon [img]="Clock" class="w-4 h-4 text-secondary"></lucide-icon>
+                  <span class="text-xs text-on-primary-container">Last Sent:</span>
+                  <span class="text-xs font-semibold text-primary">
+                    @if (lastSentAt()) {
+                      {{ lastSentAt() | date: 'MMM d, y • h:mm a' }}
+                    } @else {
+                      Not sent yet
+                    }
+                  </span>
+                </div>
+                <div
+                  class="inline-flex items-center gap-2.5 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 shadow-xs"
+                >
+                  <lucide-icon [img]="Mail" class="w-4 h-4 text-secondary"></lucide-icon>
+                  <span class="text-xs text-on-primary-container">Total Subscribers:</span>
+                  <span class="text-sm font-semibold text-primary">
+                    {{ newsletterTotalItems() }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            @if (newsletterError()) {
+              <div
+                role="alert"
+                class="rounded-xl border border-error/30 bg-error-container/60 px-4 py-3 text-xs font-medium text-error animate-fadeIn"
+              >
+                {{ newsletterError() }}
+              </div>
+            }
+
+            @if (newsletterFeedback()) {
+              <div
+                role="status"
+                class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 animate-fadeIn"
+              >
+                {{ newsletterFeedback() }}
+              </div>
+            }
+
+            <!-- Sub-Tab Switcher -->
+            <div
+              class="inline-flex items-center rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-1.5 gap-1.5 shadow-2xs w-full sm:w-auto"
+              role="tablist"
+              aria-label="Newsletter sections"
+            >
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="newsletterSubTab() === 'compose'"
+                (click)="switchNewsletterSubTab('compose')"
+                [class.bg-primary]="newsletterSubTab() === 'compose'"
+                [class.text-on-primary]="newsletterSubTab() === 'compose'"
+                [class.shadow-xs]="newsletterSubTab() === 'compose'"
+                [class.text-on-primary-container]="newsletterSubTab() !== 'compose'"
+                [class.hover:text-primary]="newsletterSubTab() !== 'compose'"
+                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+              >
+                <lucide-icon [img]="Send" class="w-3.5 h-3.5"></lucide-icon>
+                <span>Subscribers &amp; Send</span>
+                <span
+                  [class.bg-on-primary/15]="newsletterSubTab() === 'compose'"
+                  [class.bg-surface-container-low]="newsletterSubTab() !== 'compose'"
+                  class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                >
+                  {{ newsletterTotalItems() }}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="newsletterSubTab() === 'history'"
+                (click)="switchNewsletterSubTab('history')"
+                [class.bg-primary]="newsletterSubTab() === 'history'"
+                [class.text-on-primary]="newsletterSubTab() === 'history'"
+                [class.shadow-xs]="newsletterSubTab() === 'history'"
+                [class.text-on-primary-container]="newsletterSubTab() !== 'history'"
+                [class.hover:text-primary]="newsletterSubTab() !== 'history'"
+                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+              >
+                <lucide-icon [img]="Clock" class="w-3.5 h-3.5"></lucide-icon>
+                <span>Sent History</span>
+                <span
+                  [class.bg-on-primary/15]="newsletterSubTab() === 'history'"
+                  [class.bg-surface-container-low]="newsletterSubTab() !== 'history'"
+                  class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                >
+                  {{ campaignsTotalItems() }}
+                </span>
+              </button>
+            </div>
+
+            @if (newsletterSubTab() === 'compose') {
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start animate-fadeIn">
+              <!-- Left: Subscribers List & Pagination -->
+              <div
+                class="xl:col-span-7 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 class="font-display text-lg text-primary">Subscribed Emails</h3>
+                    @if (selectedSubscriberCount() > 0) {
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs font-medium text-secondary">
+                          {{ selectedSubscriberCount() }} selected
+                        </span>
+                        <button
+                          type="button"
+                          (click)="clearSubscriberSelection()"
+                          class="text-[11px] font-semibold text-on-primary-container hover:text-primary underline cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <form
+                    (submit)="onNewsletterSearchSubmit($event)"
+                    class="flex items-center gap-2 w-full sm:w-auto"
+                  >
+                    <div
+                      class="flex items-center gap-2.5 flex-1 sm:w-64 rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 focus-within:border-primary focus-within:bg-surface-container-lowest transition-soft"
+                    >
+                      <lucide-icon
+                        [img]="Search"
+                        class="w-3.5 h-3.5 text-on-primary-container shrink-0 pointer-events-none"
+                      ></lucide-icon>
+                      <input
+                        type="text"
+                        [ngModel]="newsletterSearch()"
+                        (ngModelChange)="onNewsletterSearchChange($event)"
+                        name="newsletterSearch"
+                        placeholder="Search by email..."
+                        class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      class="rounded-lg bg-primary px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary transition-soft cursor-pointer"
+                    >
+                      Search
+                    </button>
+                    @if (newsletterSearch()) {
+                      <button
+                        type="button"
+                        (click)="clearNewsletterSearch()"
+                        class="rounded-lg border border-outline-variant/30 px-2.5 py-2 text-[11px] font-semibold text-on-primary-container hover:text-primary cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    }
+                  </form>
+                </div>
+
+                @if (newsletterLoading()) {
+                  <div class="space-y-3 animate-pulse">
+                    @for (item of skeletonFive; track item) {
+                      <div
+                        class="flex items-center justify-between gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low/50 px-4 py-3.5"
+                      >
+                        <div class="flex items-center gap-3 flex-1">
+                          <div class="h-4 w-4 rounded bg-surface-container-high"></div>
+                          <div class="space-y-1.5 flex-1">
+                            <div class="h-3.5 w-48 rounded bg-surface-container-high"></div>
+                            <div class="h-2.5 w-28 rounded bg-surface-container-high"></div>
+                          </div>
+                        </div>
+                        <div class="h-7 w-7 rounded-lg bg-surface-container-high"></div>
+                      </div>
+                    }
+                  </div>
+                } @else if (newsletterSubscribers().length === 0) {
+                  <div
+                    class="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-low/40 p-10 text-center space-y-2"
+                  >
+                    <lucide-icon
+                      [img]="Mail"
+                      class="w-8 h-8 text-on-primary-container/60 mx-auto"
+                    ></lucide-icon>
+                    <p class="text-sm font-medium text-primary">No subscribers found</p>
+                    <p class="text-xs text-on-primary-container">
+                      @if (newsletterSearch()) {
+                        No subscribed emails match "{{ newsletterSearch() }}".
+                      } @else {
+                        Subscribers who join via the home page newsletter will appear here.
+                      }
+                    </p>
+                  </div>
+                } @else {
+                  <div class="overflow-x-auto -mx-5 sm:mx-0">
+                    <table class="w-full text-left border-collapse min-w-[460px]">
+                      <thead>
+                        <tr
+                          class="border-b border-outline-variant/25 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                        >
+                          <th class="py-3 pl-5 sm:pl-3 pr-2 w-10">
+                            <input
+                              type="checkbox"
+                              [checked]="allVisibleSubscribersSelected()"
+                              (change)="toggleSelectAllVisibleSubscribers()"
+                              aria-label="Select all subscribers on this page"
+                              class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+                            />
+                          </th>
+                          <th class="py-3 px-3">Email Address</th>
+                          <th class="py-3 px-3">Subscribed</th>
+                          <th class="py-3 pl-3 pr-5 sm:pr-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-outline-variant/15 text-xs">
+                        @for (subscriber of newsletterSubscribers(); track subscriber._id) {
+                          <tr
+                            class="hover:bg-surface-container-low/50 transition-colors"
+                            [class.bg-secondary-container/15]="isSubscriberSelected(subscriber._id)"
+                          >
+                            <td class="py-3.5 pl-5 sm:pl-3 pr-2">
+                              <input
+                                type="checkbox"
+                                [checked]="isSubscriberSelected(subscriber._id)"
+                                (change)="toggleSubscriberSelection(subscriber._id)"
+                                [attr.aria-label]="'Select ' + subscriber.email"
+                                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+                              />
+                            </td>
+                            <td class="py-3.5 px-3">
+                              <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-medium text-primary truncate">
+                                  {{ subscriber.email }}
+                                </span>
+                                <span
+                                  class="shrink-0 rounded-full bg-emerald-500/10 text-emerald-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                                >
+                                  {{ subscriber.status }}
+                                </span>
+                              </div>
+                            </td>
+                            <td class="py-3.5 px-3 text-on-primary-container whitespace-nowrap">
+                              {{ subscriber.subscribedAt | date: 'MMM d, y' }}
+                            </td>
+                            <td class="py-3.5 pl-3 pr-5 sm:pr-3 text-right">
+                              <button
+                                type="button"
+                                (click)="deleteSubscriber(subscriber)"
+                                [disabled]="actionLoading() === subscriber._id"
+                                title="Remove subscriber"
+                                aria-label="Remove subscriber"
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-primary-container hover:text-error hover:bg-error-container/50 transition-colors disabled:opacity-40 cursor-pointer"
+                              >
+                                <lucide-icon [img]="Trash2" class="w-4 h-4"></lucide-icon>
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <app-pagination
+                    [currentPage]="newsletterPage()"
+                    [totalPages]="newsletterTotalPages()"
+                    [totalItems]="newsletterTotalItems()"
+                    [pageSize]="newsletterPageSize"
+                    [disabled]="newsletterLoading()"
+                    (pageChange)="onNewsletterPageChange($event)"
+                  ></app-pagination>
+                }
+              </div>
+
+              <!-- Right: Send Newsletter Campaign Composer -->
+              <div
+                class="xl:col-span-5 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"
+              >
+                <div class="border-b border-outline-variant/20 pb-4">
+                  <div class="flex items-center gap-2.5">
+                    <span
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-secondary-container/40 text-secondary"
+                    >
+                      <lucide-icon [img]="Send" class="w-4 h-4"></lucide-icon>
+                    </span>
+                    <div>
+                      <h3 class="font-display text-lg text-primary">Send Newsletter Update</h3>
+                      <p class="text-[11px] text-on-primary-container">
+                        Delivered privately via Gmail BCC to valid subscribers.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <form (submit)="sendNewsletterCampaign($event)" class="space-y-4">
+                  <!-- Recipient Mode -->
+                  <div class="space-y-2">
+                    <span
+                      class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                    >
+                      Recipients
+                    </span>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        (click)="newsletterSendTarget.set('all')"
+                        [class.bg-primary]="newsletterSendTarget() === 'all'"
+                        [class.text-on-primary]="newsletterSendTarget() === 'all'"
+                        [class.border-primary]="newsletterSendTarget() === 'all'"
+                        [class.bg-surface-container-low]="newsletterSendTarget() !== 'all'"
+                        [class.text-primary]="newsletterSendTarget() !== 'all'"
+                        [class.border-outline-variant/30]="newsletterSendTarget() !== 'all'"
+                        class="rounded-xl border px-3 py-2.5 text-xs font-semibold transition-soft cursor-pointer text-center"
+                      >
+                        All Subscribers ({{ newsletterTotalItems() }})
+                      </button>
+                      <button
+                        type="button"
+                        (click)="newsletterSendTarget.set('selected')"
+                        [class.bg-primary]="newsletterSendTarget() === 'selected'"
+                        [class.text-on-primary]="newsletterSendTarget() === 'selected'"
+                        [class.border-primary]="newsletterSendTarget() === 'selected'"
+                        [class.bg-surface-container-low]="newsletterSendTarget() !== 'selected'"
+                        [class.text-primary]="newsletterSendTarget() !== 'selected'"
+                        [class.border-outline-variant/30]="newsletterSendTarget() !== 'selected'"
+                        class="rounded-xl border px-3 py-2.5 text-xs font-semibold transition-soft cursor-pointer text-center"
+                      >
+                        Selected ({{ selectedSubscriberCount() }})
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Subject -->
+                  <label class="block space-y-1.5">
+                    <span
+                      class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                    >
+                      Subject <span class="text-error">*</span>
+                    </span>
+                    <input
+                      type="text"
+                      [ngModel]="newsletterSubject()"
+                      (ngModelChange)="newsletterSubject.set($event)"
+                      name="newsletterSubject"
+                      maxlength="160"
+                      required
+                      placeholder="e.g., Spring Tasting Menus & New Openings"
+                      class="w-full rounded-xl border border-outline-variant/30 bg-surface-container-low/50 px-3.5 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition-soft"
+                    />
+                  </label>
+
+                  <!-- Message Body -->
+                  <label class="block space-y-1.5">
+                    <span
+                      class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                    >
+                      Message <span class="text-error">*</span>
+                    </span>
+                    <textarea
+                      rows="7"
+                      [ngModel]="newsletterMessage()"
+                      (ngModelChange)="newsletterMessage.set($event)"
+                      name="newsletterMessage"
+                      maxlength="10000"
+                      required
+                      placeholder="Write your announcement, featured restaurants, or exclusive invitation..."
+                      class="w-full rounded-xl border border-outline-variant/30 bg-surface-container-low/50 px-3.5 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition-soft resize-y"
+                    ></textarea>
+                  </label>
+
+                  <button
+                    type="submit"
+                    [disabled]="
+                      newsletterSending() ||
+                      (newsletterSendTarget() === 'all' && newsletterTotalItems() === 0) ||
+                      (newsletterSendTarget() === 'selected' && selectedSubscriberCount() === 0)
+                    "
+                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-widest text-on-primary hover:bg-secondary transition-soft disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+                  >
+                    <lucide-icon [img]="Send" class="w-4 h-4"></lucide-icon>
+                    <span>
+                      @if (newsletterSending()) {
+                        Sending via Gmail...
+                      } @else if (newsletterSendTarget() === 'all') {
+                        Send to All ({{ newsletterTotalItems() }})
+                      } @else {
+                        Send to Selected ({{ selectedSubscriberCount() }})
+                      }
+                    </span>
+                  </button>
+                </form>
+              </div>
+            </div>
+            }
+
+            @if (newsletterSubTab() === 'history') {
+            <!-- Sent Newsletter History -->
+            <div
+              class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 animate-fadeIn"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-display text-lg sm:text-xl text-primary">
+                    Sent Newsletter History
+                    @if (!campaignsLoading()) {
+                      <span class="text-sm text-on-primary-container">
+                        ({{ campaignsTotalItems() }})
+                      </span>
+                    }
+                  </h3>
+                  <p class="text-xs text-on-primary-container mt-0.5">
+                    Record of every email broadcast sent to subscribers, including recipients and
+                    timestamps.
+                  </p>
+                </div>
+              </div>
+
+              @if (campaignsLoading()) {
+                <div class="space-y-3 animate-pulse">
+                  @for (row of skeletonTwo; track row) {
+                    <div
+                      class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-4 flex items-center justify-between gap-4"
+                    >
+                      <div class="space-y-2 flex-1">
+                        <div class="h-4 w-56 rounded bg-surface-container-high"></div>
+                        <div class="h-3 w-72 rounded bg-surface-container-low"></div>
+                      </div>
+                      <div class="h-8 w-20 rounded-lg bg-surface-container-high"></div>
+                    </div>
+                  }
+                </div>
+              } @else if (newsletterCampaigns().length === 0) {
+                <div
+                  class="rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-low/40 p-10 text-center space-y-2"
+                >
+                  <lucide-icon
+                    [img]="Clock"
+                    class="w-7 h-7 text-on-primary-container/60 mx-auto"
+                  ></lucide-icon>
+                  <p class="text-sm font-medium text-primary">No newsletters sent yet</p>
+                  <p class="text-xs text-on-primary-container">
+                    Once you send an update above, it will be logged here with timestamp and
+                    recipient details.
+                  </p>
+                </div>
+              } @else {
+                <div class="overflow-x-auto -mx-5 sm:mx-0">
+                  <table class="w-full text-left border-collapse min-w-[680px]">
+                    <thead>
+                      <tr
+                        class="border-b border-outline-variant/25 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                      >
+                        <th class="py-3 pl-5 sm:pl-3 pr-3">Subject &amp; Preview</th>
+                        <th class="py-3 px-3">Recipients</th>
+                        <th class="py-3 px-3">Delivery</th>
+                        <th class="py-3 px-3">Sent At</th>
+                        <th class="py-3 pl-3 pr-5 sm:pr-3 text-right">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant/15 text-xs">
+                      @for (campaign of newsletterCampaigns(); track campaign._id) {
+                        <tr class="hover:bg-surface-container-low/50 transition-colors">
+                          <td class="py-3.5 pl-5 sm:pl-3 pr-3 max-w-xs">
+                            <p class="font-semibold text-primary truncate">
+                              {{ campaign.subject }}
+                            </p>
+                            <p class="text-[11px] text-on-primary-container truncate mt-0.5">
+                              {{ campaign.message }}
+                            </p>
+                          </td>
+                          <td class="py-3.5 px-3 max-w-xs">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span
+                                class="rounded-full bg-secondary-container/40 text-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                              >
+                                {{ campaign.target === 'all' ? 'All' : 'Selected' }}
+                              </span>
+                              <span class="text-[11px] text-on-primary-container truncate max-w-[180px]">
+                                {{ campaign.recipients.slice(0, 2).join(', ') }}
+                                @if (campaign.recipients.length > 2) {
+                                  <span>+{{ campaign.recipients.length - 2 }} more</span>
+                                }
+                              </span>
+                            </div>
+                          </td>
+                          <td class="py-3.5 px-3 whitespace-nowrap">
+                            <span
+                              class="inline-flex items-center rounded-full bg-emerald-500/10 text-emerald-700 px-2.5 py-0.5 text-[11px] font-semibold"
+                            >
+                              {{ campaign.sentCount }} / {{ campaign.totalRecipients }} sent
+                            </span>
+                          </td>
+                          <td class="py-3.5 px-3 text-on-primary-container whitespace-nowrap">
+                            {{ campaign.sentAt | date: 'MMM d, y • h:mm a' }}
+                          </td>
+                          <td class="py-3.5 pl-3 pr-5 sm:pr-3 text-right">
+                            <button
+                              type="button"
+                              (click)="openCampaignDetails(campaign)"
+                              class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant/30 px-3 py-1.5 text-[11px] font-semibold text-primary hover:bg-surface-container-low transition-colors cursor-pointer"
+                            >
+                              <lucide-icon [img]="Eye" class="w-3.5 h-3.5"></lucide-icon>
+                              <span>View</span>
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                @if (campaignsTotalPages() > 1) {
+                  <app-pagination
+                    [currentPage]="campaignsPage()"
+                    [totalPages]="campaignsTotalPages()"
+                    [totalItems]="campaignsTotalItems()"
+                    [pageSize]="campaignsPageSize"
+                    [disabled]="campaignsLoading()"
+                    (pageChange)="onCampaignsPageChange($event)"
+                  ></app-pagination>
+                }
+              }
+            </div>
             }
           </section>
         }
@@ -1226,6 +2123,26 @@
               class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
             />
           </div>
+          <div class="sm:col-span-2 flex flex-wrap items-center gap-6 pt-1">
+            <label class="inline-flex items-center gap-2.5 text-xs font-medium text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                [(ngModel)]="restaurantForm().featured"
+                name="adminFeatured"
+                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+              />
+              <span>Featured Restaurant</span>
+            </label>
+            <label class="inline-flex items-center gap-2.5 text-xs font-medium text-primary cursor-pointer">
+              <input
+                type="checkbox"
+                [(ngModel)]="restaurantForm().exclusive"
+                name="adminExclusive"
+                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
+              />
+              <span>Exclusive Listing</span>
+            </label>
+          </div>
           <div class="space-y-2 sm:col-span-2">
             <label class="text-[10px] font-semibold uppercase text-on-primary-container"
               >Owner Account *</label
@@ -1370,7 +2287,7 @@
   }
 
   <!-- Restaurant Details Modal -->
-  @if (isRestaurantDetailsOpen(); as open) {
+  @if (isRestaurantDetailsOpen()) {
     @if (selectedRestaurant(); as restaurant) {
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
@@ -1378,66 +2295,205 @@
           (click)="isRestaurantDetailsOpen.set(false)"
         ></div>
         <div
-          class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-5 animate-fadeIn"
+          class="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-6 animate-fadeIn"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0">
-              <h3 class="font-display text-2xl text-primary truncate">{{ restaurant.name }}</h3>
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-4 border-b border-outline-variant/20 pb-4">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-display text-2xl text-primary truncate">{{ restaurant.name }}</h3>
+                <span
+                  [class.bg-success-container]="restaurant.status === 'approved'"
+                  [class.text-success]="restaurant.status === 'approved'"
+                  [class.bg-error-container]="restaurant.status === 'rejected'"
+                  [class.text-error]="restaurant.status === 'rejected'"
+                  [class.bg-secondary-container]="restaurant.status === 'pending'"
+                  [class.text-secondary]="restaurant.status === 'pending'"
+                  class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                >
+                  {{ restaurant.status }}
+                </span>
+                @if (restaurant.featured) {
+                  <span
+                    class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container/60 text-secondary"
+                  >
+                    Featured
+                  </span>
+                }
+                @if (restaurant.exclusive) {
+                  <span
+                    class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary text-on-primary"
+                  >
+                    Exclusive
+                  </span>
+                }
+              </div>
               <p class="text-xs text-on-primary-container">
-                {{ restaurant.cuisine }} • {{ restaurant.location }}
+                {{ restaurant.cuisine }} • {{ restaurant.location }} • {{ restaurant.priceRange }}
               </p>
             </div>
-            <button
-              type="button"
-              (click)="isRestaurantDetailsOpen.set(false)"
-              class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer shrink-0"
-              aria-label="Close details"
-            >
-              <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                (click)="openEditRestaurant(restaurant)"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-xs font-semibold uppercase tracking-wider text-primary hover:bg-primary hover:text-on-primary transition-soft cursor-pointer"
+              >
+                <lucide-icon [img]="Edit" class="w-3.5 h-3.5"></lucide-icon>
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                (click)="isRestaurantDetailsOpen.set(false)"
+                class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer"
+                aria-label="Close details"
+              >
+                <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+              </button>
+            </div>
           </div>
+
+          <!-- Cover Image -->
           <img
             [src]="restaurant.image || '/restaurant_1.png'"
             [alt]="restaurant.name"
-            class="w-full h-52 object-cover rounded-xl"
+            class="w-full h-56 sm:h-64 object-cover rounded-xl border border-outline-variant/20"
           />
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <p><strong>Slug:</strong> {{ restaurant.slug || 'N/A' }}</p>
-            <p><strong>Status:</strong> {{ restaurant.status }}</p>
-            <p><strong>Address:</strong> {{ restaurant.address }}</p>
-            <p><strong>Chef:</strong> {{ restaurant.chef }}</p>
-            <p><strong>Phone:</strong> {{ restaurant.phone || 'Not provided' }}</p>
-            <p><strong>Hours:</strong> {{ restaurant.openingHours }}</p>
-            <p><strong>Seats:</strong> {{ restaurant.totalSeats }}</p>
-            <p><strong>Price:</strong> {{ restaurant.priceRange }}</p>
-            <p><strong>Slots:</strong> {{ restaurant.availableSlots.join(', ') || 'None' }}</p>
-            <p><strong>Tags:</strong> {{ restaurant.tags.join(', ') || 'None' }}</p>
-            <p>
-              <strong>Rating:</strong> {{ restaurant.rating || 0 }} / 5 ({{
-                restaurant.reviewCount || 0
-              }}
-              reviews)
-            </p>
-            <p><strong>Featured:</strong> {{ restaurant.featured ? 'Yes' : 'No' }}</p>
-            <p><strong>Exclusive:</strong> {{ restaurant.exclusive ? 'Yes' : 'No' }}</p>
-            <p class="sm:col-span-2 break-all">
-              <strong>Owner:</strong> {{ restaurant.owner?.name }} •
-              {{ restaurant.owner?.email }} • {{ restaurant.owner?.phone || 'No phone' }}
-            </p>
-            <p class="sm:col-span-2">
-              <strong>Created:</strong> {{ restaurant.createdAt || 'N/A' }}
+
+          <!-- Description -->
+          <div class="space-y-1.5">
+            <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+              About
+            </h4>
+            <p class="text-sm text-primary/90 leading-relaxed">
+              {{ restaurant.description || 'No description provided.' }}
             </p>
           </div>
-          <p class="text-sm text-on-primary-container">{{ restaurant.description }}</p>
+
+          <!-- Core Details Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Slug
+              </span>
+              <span class="font-mono text-primary break-all">{{ restaurant.slug || 'N/A' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Executive Chef
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.chef || 'Not provided' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Phone
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.phone || 'Not provided' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Opening Hours
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.openingHours || 'N/A' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Capacity
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.totalSeats }} seats</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Rating
+              </span>
+              <span class="font-medium text-primary">
+                {{ restaurant.rating || 0 }} / 5 ({{ restaurant.reviewCount || 0 }} reviews)
+              </span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1 sm:col-span-2">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Full Address
+              </span>
+              <span class="font-medium text-primary">{{ restaurant.address || 'Not provided' }}</span>
+            </div>
+            <div class="rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-3.5 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-on-primary-container">
+                Created
+              </span>
+              <span class="font-medium text-primary">
+                {{ restaurant.createdAt ? (restaurant.createdAt | date: 'MMM d, y') : 'N/A' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Owner Info -->
+          <div class="rounded-xl border border-outline-variant/25 bg-surface-container-low/40 p-4 space-y-1.5">
+            <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+              Owner Account
+            </h4>
+            <p class="text-xs font-semibold text-primary">
+              {{ restaurant.owner?.name || 'Unknown Owner' }}
+            </p>
+            <p class="text-xs text-on-primary-container break-all">
+              {{ restaurant.owner?.email || 'No email' }}
+              @if (restaurant.owner?.phone) {
+                <span> • {{ restaurant.owner?.phone }}</span>
+              }
+            </p>
+          </div>
+
+          <!-- Available Slots & Tags -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+                Available Time Slots
+              </h4>
+              @if (restaurant.availableSlots.length) {
+                <div class="flex flex-wrap gap-1.5">
+                  @for (slot of restaurant.availableSlots; track slot) {
+                    <span
+                      class="rounded-md border border-outline-variant/30 bg-surface-container-low px-2.5 py-1 text-[11px] font-medium text-primary"
+                    >
+                      {{ slot }}
+                    </span>
+                  }
+                </div>
+              } @else {
+                <p class="text-xs text-on-primary-container italic">No slots configured.</p>
+              }
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+                Tags
+              </h4>
+              @if (restaurant.tags.length) {
+                <div class="flex flex-wrap gap-1.5">
+                  @for (tag of restaurant.tags; track tag) {
+                    <span
+                      class="rounded-full bg-secondary-container/40 px-2.5 py-1 text-[11px] font-medium text-secondary"
+                    >
+                      {{ tag }}
+                    </span>
+                  }
+                </div>
+              } @else {
+                <p class="text-xs text-on-primary-container italic">No tags added.</p>
+              }
+            </div>
+          </div>
+
+          <!-- Gallery -->
           @if (restaurant.galleryImages.length) {
-            <div class="space-y-3">
-              <h4 class="font-display text-lg text-primary">Gallery</h4>
+            <div class="space-y-3 pt-1">
+              <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+                Gallery ({{ restaurant.galleryImages.length }})
+              </h4>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 @for (image of restaurant.galleryImages; track image) {
                   <img
                     [src]="image"
                     [alt]="restaurant.name + ' gallery'"
-                    class="w-full h-28 rounded-lg object-cover"
+                    class="w-full h-28 rounded-xl object-cover border border-outline-variant/20"
                   />
                 }
               </div>
@@ -1446,5 +2502,84 @@
         </div>
       </div>
     }
+  }
+
+  <!-- Sent Newsletter Campaign Details Modal -->
+  @if (selectedCampaign(); as campaign) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+        (click)="closeCampaignDetails()"
+      ></div>
+      <div
+        class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-5 animate-fadeIn"
+      >
+        <div class="flex items-start justify-between gap-4 border-b border-outline-variant/20 pb-4">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-full bg-secondary-container/50 text-secondary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+              >
+                {{ campaign.target === 'all' ? 'All Subscribers' : 'Selected Subscribers' }}
+              </span>
+              <span
+                class="rounded-full bg-emerald-500/10 text-emerald-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+              >
+                {{ campaign.sentCount }} / {{ campaign.totalRecipients }} Sent
+              </span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl text-primary">
+              {{ campaign.subject }}
+            </h3>
+            <p class="text-xs text-on-primary-container">
+              Sent on {{ campaign.sentAt | date: 'MMM d, y • h:mm a' }}
+              @if (campaign.sentBy?.name) {
+                <span>by {{ campaign.sentBy?.name }}</span>
+              }
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="closeCampaignDetails()"
+            class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer shrink-0"
+            aria-label="Close campaign details"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+            Message Sent
+          </h4>
+          <div
+            class="rounded-xl border border-outline-variant/25 bg-surface-container-low/40 p-4 text-sm text-primary whitespace-pre-wrap leading-relaxed"
+          >
+            {{ campaign.message }}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container">
+            Delivered To ({{ campaign.recipients.length }})
+          </h4>
+          @if (campaign.recipients.length > 0) {
+            <div
+              class="max-h-48 overflow-y-auto rounded-xl border border-outline-variant/20 bg-surface-container-low/30 p-3 flex flex-wrap gap-1.5"
+            >
+              @for (email of campaign.recipients; track email) {
+                <span
+                  class="rounded-md border border-outline-variant/30 bg-surface-container-lowest px-2.5 py-1 text-[11px] font-medium text-primary"
+                >
+                  {{ email }}
+                </span>
+              }
+            </div>
+          } @else {
+            <p class="text-xs text-on-primary-container italic">No delivered recipients recorded.</p>
+          }
+        </div>
+      </div>
+    </div>
   }
 </div>

@@ -18,9 +18,9 @@
       class="fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col bg-surface-container-lowest border-r border-outline-variant/30 shadow-2xl lg:shadow-none transition-transform duration-300 ease-out lg:translate-x-0"
       aria-label="Owner navigation"
     >
-      <!-- Restaurant Brand Header -->
+      <!-- Owner Restaurant Logo & Name Header (h-20 aligned with top bar) -->
       <div
-        class="flex items-center justify-between gap-2 px-5 py-4 border-b border-outline-variant/20 shrink-0"
+        class="flex h-20 items-center justify-between gap-2 px-5 border-b border-outline-variant/20 shrink-0"
       >
         <a
           [href]="clientPortalUrl"
@@ -33,7 +33,7 @@
             @if (restaurantInfo().coverImage) {
               <img
                 [src]="restaurantInfo().coverImage"
-                [alt]="restaurantInfo().name + ' restaurant image'"
+                [alt]="restaurantInfo().name + ' logo'"
                 class="w-full h-full object-cover"
               />
             } @else {
@@ -41,12 +41,14 @@
             }
           </div>
           <div class="min-w-0">
-            <h2 class="font-display text-base font-medium text-primary truncate">
+            <h2 class="font-display text-base font-medium text-primary truncate leading-tight">
               {{ restaurantInfo().name || 'Owner Portal' }}
             </h2>
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-secondary truncate">
-              Owner Portal
-            </p>
+            <span
+              class="mt-1 inline-block rounded-full bg-secondary-container/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-secondary leading-none"
+            >
+              Owner
+            </span>
           </div>
         </a>
 
@@ -65,7 +67,7 @@
         <p
           class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-on-primary-container/80"
         >
-          Restaurant
+          Management
         </p>
 
         <button
@@ -123,7 +125,7 @@
               [class.text-on-primary-container]="!isActiveTab('reviews')"
               class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-normal"
             >
-              {{ reviewsTotal() }}
+              {{ reviewsSidebarCount() }}
             </span>
           } @else {
             <span
@@ -186,12 +188,9 @@
       class="hidden lg:flex fixed inset-y-0 left-0 z-40 h-screen w-72 flex-col bg-surface-container-lowest border-r border-outline-variant/30 animate-pulse"
       aria-hidden="true"
     >
-      <div class="flex items-center gap-3 px-5 py-4 border-b border-outline-variant/20">
-        <div class="w-11 h-11 rounded-full bg-surface-container-high shrink-0"></div>
-        <div class="space-y-2 flex-1 min-w-0">
-          <div class="h-4 w-32 rounded bg-surface-container-high"></div>
-          <div class="h-3 w-20 rounded bg-surface-container-low"></div>
-        </div>
+      <div class="flex h-20 items-center gap-3 px-5 border-b border-outline-variant/20">
+        <div class="h-8 w-28 rounded-lg bg-surface-container-high shrink-0"></div>
+        <div class="h-5 w-14 rounded-full bg-surface-container-low shrink-0"></div>
       </div>
       <div class="flex-1 px-3 py-5 space-y-2">
         <div class="px-3 pb-1.5">
@@ -218,9 +217,9 @@
   >
     <!-- Sticky Top Header -->
     <header
-      class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8 py-4"
+      class="sticky top-0 z-30 h-20 flex items-center bg-surface/90 backdrop-blur-md border-b border-outline-variant/20 px-4 sm:px-6 lg:px-8"
     >
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-4">
         <!-- Left: Mobile Toggle + Title -->
         <div class="flex items-center gap-3 min-w-0">
           @if (ownerRestaurant()?.status === 'approved') {

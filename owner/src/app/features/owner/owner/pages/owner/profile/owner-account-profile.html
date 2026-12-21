@@ -78,38 +78,77 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <label
-          class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-        >
-          Name
+        <div class="space-y-2">
+          <label
+            for="ownerProfileName"
+            class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+          >
+            Name
+          </label>
           <input
+            id="ownerProfileName"
+            type="text"
             [value]="account()?.name"
             readonly
-            class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+            aria-readonly="true"
+            tabindex="-1"
+            (mousedown)="$event.preventDefault()"
+            class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-primary-container/80 outline-none"
           />
-        </label>
-        <label
-          class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
-        >
-          Email
+        </div>
+        <div class="space-y-2">
+          <label
+            for="ownerProfileEmail"
+            class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+          >
+            Email
+          </label>
           <input
+            id="ownerProfileEmail"
+            type="email"
             [value]="account()?.email"
             readonly
-            class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-surface cursor-not-allowed"
+            aria-readonly="true"
+            tabindex="-1"
+            (mousedown)="$event.preventDefault()"
+            class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm normal-case text-on-primary-container/80 outline-none"
           />
-        </label>
-        <label
-          class="space-y-2 text-[10px] font-semibold uppercase tracking-wide text-on-primary-container sm:col-span-2"
-        >
-          Phone
+        </div>
+        <div class="space-y-2">
+          <label
+            for="ownerProfilePhone"
+            class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+          >
+            Phone
+          </label>
           <input
+            id="ownerProfilePhone"
             type="tel"
             [ngModel]="phone()"
             (ngModelChange)="phone.set($event)"
             name="ownerProfilePhone"
+            placeholder="Add your phone number"
             class="w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm normal-case text-on-surface focus:border-primary focus:outline-none"
           />
-        </label>
+        </div>
+        <div class="space-y-2">
+          <label
+            for="ownerProfileRole"
+            class="block text-[10px] font-semibold uppercase tracking-wide text-on-primary-container"
+          >
+            Role
+          </label>
+          <input
+            id="ownerProfileRole"
+            type="text"
+            value="Owner"
+            readonly
+            aria-readonly="true"
+            tabindex="-1"
+            (mousedown)="$event.preventDefault()"
+            class="w-full cursor-not-allowed select-none rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-sm capitalize text-on-primary-container/80 outline-none"
+          />
+        </div>
       </div>
 
       <div class="flex justify-end">

@@ -157,8 +157,8 @@
                   } @else {
                     @for (slot of item.availableSlots.slice(0, 3); track slot) {
                       <button
-                        [routerLink]="['/restaurants', item._id]"
-                        (click)="onSlotClick(item._id, slot)"
+                        [routerLink]="['/restaurant', item.slug]"
+                        (click)="onSlotClick(item.slug, slot)"
                         class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
                       >
                         {{ slot }}

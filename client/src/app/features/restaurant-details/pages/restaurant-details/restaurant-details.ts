@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,6 +19,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
 } from 'lucide-angular';
 import KeenSlider, { KeenSliderInstance } from 'keen-slider';
 
@@ -58,6 +59,14 @@ interface AvailabilitySlot {
   isAvailable: boolean;
 }
 
+interface CalendarCell {
+  iso: string;
+  day: number;
+  isCurrentMonth: boolean;
+  isPast: boolean;
+  isToday: boolean;
+}
+
 @Component({
   selector: 'app-restaurant-details',
   standalone: true,
@@ -85,12 +94,128 @@ export class RestaurantDetails implements OnDestroy {
   readonly X = X;
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
+  readonly ChevronDown = ChevronDown;
+  readonly weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  isDatePickerOpen = signal<boolean>(false);
+  datePickerPlacement = signal<'bottom' | 'top'>('bottom');
+  viewYear = signal<number>(new Date().getFullYear());
+  viewMonth = signal<number>(new Date().getMonth());
+
+  readonly monthLabel = computed(() => {
+    const date = new Date(this.viewYear(), this.viewMonth(), 1);
+    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  });
+
+  readonly canGoPrevMonth = computed(() => {
+    const today = new Date();
+    return (
+      this.viewYear() > today.getFullYear()
+      || (this.viewYear() === today.getFullYear() && this.viewMonth() > today.getMonth())
+    );
+  });
+
+  readonly formattedDateLabel = computed(() => {
+    const iso = this.reservationDate();
+    if (!iso) return 'Select date';
+    const [y, m, d] = iso.split('-').map(Number);
+    const parsed = new Date(y, (m || 1) - 1, d || 1);
+    if (Number.isNaN(parsed.getTime())) return iso;
+
+    const todayIso = this.getTodayDate();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowIso = this.formatLocalDate(tomorrow);
+
+    const shortDate = parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (iso === todayIso) return `Today, ${shortDate}`;
+    if (iso === tomorrowIso) return `Tomorrow, ${shortDate}`;
+    return parsed.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+  });
+
+  readonly calendarCells = computed<CalendarCell[]>(() => {
+    const year = this.viewYear();
+    const month = this.viewMonth();
+    const firstDayOfWeek = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayTime = today.getTime();
+    const cells: CalendarCell[] = [];
+
+    for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+      const date = new Date(year, month - 1, daysInPrevMonth - i);
+      cells.push({
+        iso: this.formatLocalDate(date),
+        day: date.getDate(),
+        isCurrentMonth: false,
+        isPast: date.getTime() < todayTime,
+        isToday: date.getTime() === todayTime,
+      });
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, month, day);
+      cells.push({
+        iso: this.formatLocalDate(date),
+        day,
+        isCurrentMonth: true,
+        isPast: date.getTime() < todayTime,
+        isToday: date.getTime() === todayTime,
+      });
+    }
+
+    const trailing = (7 - (cells.length % 7)) % 7;
+    for (let day = 1; day <= trailing; day++) {
+      const date = new Date(year, month + 1, day);
+      cells.push({
+        iso: this.formatLocalDate(date),
+        day,
+        isCurrentMonth: false,
+        isPast: date.getTime() < todayTime,
+        isToday: date.getTime() === todayTime,
+      });
+    }
+
+    return cells;
+  });
   galleryCurrentSlide = signal(0);
   galleryDots = signal<number[]>([]);
   showGalleryControls = signal(false);
 
-  partySize = signal<number>(2);
+  partySize = signal<number | string>(2);
+  partySizeTouched = signal<boolean>(false);
+  bookingSubmitted = signal<boolean>(false);
   reservationDate = signal<string>('');
+
+  readonly partySizeError = computed<string>(() => {
+    const raw = this.partySize();
+    if (raw === '' || raw === null || raw === undefined) {
+      return 'Number of guests is required.';
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 1) {
+      return 'Number of guests must be at least 1 (0 is not allowed).';
+    }
+    const maxSeats = this.getMaximumPartySize();
+    if (maxSeats > 0 && parsed > maxSeats) {
+      return `Maximum ${maxSeats} ${maxSeats === 1 ? 'guest' : 'guests'} allowed for this slot.`;
+    }
+    return '';
+  });
+
+  readonly isPartySizeValid = computed<boolean>(() => !this.partySizeError());
+  readonly dateError = computed<string>(() =>
+    !this.reservationDate() ? 'Please select a reservation date.' : '',
+  );
+  readonly timeError = computed<string>(() =>
+    !this.selectedTime() ? 'Please select an available dining time.' : '',
+  );
   selectedTime = signal<string>('');
   slotsAvailability = signal<AvailabilitySlot[]>([]);
   loading = signal<boolean>(true);
@@ -111,6 +236,9 @@ export class RestaurantDetails implements OnDestroy {
 
   isReviewModalOpen = signal<boolean>(false);
   isAuthModalOpen = signal<boolean>(false);
+  lightboxImageIndex = signal<number | null>(null);
+  private galleryPointerX = 0;
+  private galleryPointerY = 0;
 
   restaurant = signal<IRestaurantDetails | null>(null);
 
@@ -296,6 +424,153 @@ export class RestaurantDetails implements OnDestroy {
       .finally(() => this.loadingSlots.set(false));
   }
 
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.isDatePickerOpen()) {
+      this.isDatePickerOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.lightboxImageIndex() !== null) {
+      this.closeGalleryLightbox();
+      return;
+    }
+    if (this.isDatePickerOpen()) {
+      this.isDatePickerOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.arrowleft', ['$event'])
+  onArrowLeft(event: Event): void {
+    if (this.lightboxImageIndex() !== null) {
+      this.lightboxPrev(event);
+    }
+  }
+
+  @HostListener('document:keydown.arrowright', ['$event'])
+  onArrowRight(event: Event): void {
+    if (this.lightboxImageIndex() !== null) {
+      this.lightboxNext(event);
+    }
+  }
+
+  onGalleryPointerDown(event: PointerEvent): void {
+    this.galleryPointerX = event.clientX;
+    this.galleryPointerY = event.clientY;
+  }
+
+  openGalleryLightbox(index: number, event?: MouseEvent): void {
+    if (event && event.detail > 0) {
+      const moved = Math.hypot(
+        event.clientX - this.galleryPointerX,
+        event.clientY - this.galleryPointerY,
+      );
+      if (moved > 8) return;
+    }
+    this.lightboxImageIndex.set(index);
+  }
+
+  closeGalleryLightbox(): void {
+    this.lightboxImageIndex.set(null);
+  }
+
+  lightboxPrev(event: Event): void {
+    event.stopPropagation();
+    const images = this.restaurant()?.galleryImages ?? [];
+    const current = this.lightboxImageIndex();
+    if (!images.length || current === null) return;
+    this.lightboxImageIndex.set((current - 1 + images.length) % images.length);
+  }
+
+  lightboxNext(event: Event): void {
+    event.stopPropagation();
+    const images = this.restaurant()?.galleryImages ?? [];
+    const current = this.lightboxImageIndex();
+    if (!images.length || current === null) return;
+    this.lightboxImageIndex.set((current + 1) % images.length);
+  }
+
+  private formatLocalDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  toggleDatePicker(event: Event): void {
+    event.stopPropagation();
+    const next = !this.isDatePickerOpen();
+    if (next) {
+      const trigger = event.currentTarget as HTMLElement | null;
+      if (trigger) {
+        const rect = trigger.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        this.datePickerPlacement.set(spaceBelow < 400 && spaceAbove > spaceBelow ? 'top' : 'bottom');
+      }
+      if (this.reservationDate()) {
+        const [y, m] = this.reservationDate().split('-').map(Number);
+        if (y && m) {
+          this.viewYear.set(y);
+          this.viewMonth.set(m - 1);
+        }
+      }
+    }
+    this.isDatePickerOpen.set(next);
+  }
+
+  prevMonth(event: Event): void {
+    event.stopPropagation();
+    if (!this.canGoPrevMonth()) return;
+    if (this.viewMonth() === 0) {
+      this.viewMonth.set(11);
+      this.viewYear.update((y) => y - 1);
+    } else {
+      this.viewMonth.update((m) => m - 1);
+    }
+  }
+
+  nextMonth(event: Event): void {
+    event.stopPropagation();
+    if (this.viewMonth() === 11) {
+      this.viewMonth.set(0);
+      this.viewYear.update((y) => y + 1);
+    } else {
+      this.viewMonth.update((m) => m + 1);
+    }
+  }
+
+  selectDateCell(cell: CalendarCell, event: Event): void {
+    event.stopPropagation();
+    if (cell.isPast) return;
+    this.isDatePickerOpen.set(false);
+    this.onReservationDateChange(cell.iso);
+  }
+
+  selectQuickDate(offsetDays: number, event: Event): void {
+    event.stopPropagation();
+    const target = new Date();
+    target.setDate(target.getDate() + offsetDays);
+    this.viewYear.set(target.getFullYear());
+    this.viewMonth.set(target.getMonth());
+    this.isDatePickerOpen.set(false);
+    this.onReservationDateChange(this.formatLocalDate(target));
+  }
+
+  selectWeekend(event: Event): void {
+    event.stopPropagation();
+    const target = new Date();
+    const day = target.getDay();
+    const daysUntilSaturday = day === 6 ? 0 : (6 - day + 7) % 7;
+    target.setDate(target.getDate() + daysUntilSaturday);
+    this.viewYear.set(target.getFullYear());
+    this.viewMonth.set(target.getMonth());
+    this.isDatePickerOpen.set(false);
+    this.onReservationDateChange(this.formatLocalDate(target));
+  }
+
   onReservationDateChange(date: string): void {
     this.reservationDate.set(date);
     this.fetchAvailability();
@@ -333,7 +608,9 @@ export class RestaurantDetails implements OnDestroy {
   isSlotAvailable(time: string): boolean {
     const slot = this.slotsAvailability().find(item => item.time === time);
     if (!slot) return false;
-    return slot.isAvailable && this.getPartySizeNumber() <= slot.availableSeats;
+    const guests = this.getPartySizeNumber();
+    if (guests < 1) return slot.isAvailable;
+    return slot.isAvailable && guests <= slot.availableSeats;
   }
 
   getAvailableSeats(time: string): number | null {
@@ -347,8 +624,10 @@ export class RestaurantDetails implements OnDestroy {
   }
 
   getPartySizeNumber(): number {
-    const partySize = Number(this.partySize());
-    return Number.isInteger(partySize) && partySize > 0 ? partySize : 2;
+    const raw = this.partySize();
+    if (raw === '' || raw === null || raw === undefined) return 0;
+    const partySize = Number(raw);
+    return Number.isInteger(partySize) && partySize > 0 ? partySize : 0;
   }
 
   private parseGuestCount(value: string | null): number {
@@ -371,15 +650,18 @@ export class RestaurantDetails implements OnDestroy {
     this.reservationError.set('');
   }
 
-  onPartySizeChange(value: number | string): void {
-    const partySize = Math.max(1, Math.floor(Number(value) || 1));
-    this.partySize.set(partySize);
+  onPartySizeChange(value: number | string | null): void {
+    this.partySizeTouched.set(true);
+    this.partySize.set(value ?? '');
     this.reservationError.set('');
+
+    const parsed = this.getPartySizeNumber();
+    if (parsed < 1) return;
 
     const current = this.selectedTime();
     if (current && !this.isSlotAvailable(current)) {
       const available = this.getAvailableSeats(current);
-      if (available !== null && partySize > available) {
+      if (available !== null && parsed > available) {
         this.reservationError.set(
           `Only ${available} ${available === 1 ? 'seat' : 'seats'} are available for this time.`,
         );
@@ -554,8 +836,21 @@ export class RestaurantDetails implements OnDestroy {
 
   onLoginToReserve(event: Event): void {
     event.preventDefault();
+    this.bookingSubmitted.set(true);
+    this.partySizeTouched.set(true);
+
     const current = this.restaurant();
     if (!current) return;
+
+    if (this.partySizeError()) {
+      this.reservationError.set(this.partySizeError());
+      return;
+    }
+
+    if (!this.reservationDate()) {
+      this.reservationError.set('Please select a reservation date.');
+      return;
+    }
 
     if (!this.selectedTime()) {
       this.reservationError.set('Please select an available dining time.');
@@ -564,6 +859,10 @@ export class RestaurantDetails implements OnDestroy {
 
     const availabilitySlot = this.slotsAvailability().find(item => item.time === this.selectedTime());
     const partySize = this.getPartySizeNumber();
+    if (partySize < 1) {
+      this.reservationError.set('Number of guests must be at least 1.');
+      return;
+    }
     if (availabilitySlot && partySize > availabilitySlot.availableSeats) {
       this.reservationError.set(
         `Only ${availabilitySlot.availableSeats} ${availabilitySlot.availableSeats === 1 ? 'seat' : 'seats'} are available for this time.`,

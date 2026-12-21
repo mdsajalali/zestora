@@ -22,27 +22,36 @@ export const getOwnerReviews = async (
             6,
         );
 
+        const ratingParam = Number(req.query.rating);
+        const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+        const baseFilter: Record<string, unknown> = { restaurant: restaurant._id };
+        if (Number.isInteger(ratingParam) && ratingParam >= 1 && ratingParam <= 5) {
+            baseFilter.rating = ratingParam;
+        }
+
+        const allReviews = await Review.find(baseFilter)
+            .populate("user", "name email")
+            .sort({ createdAt: -1, _id: -1 });
+
+        const filtered = search
+            ? allReviews.filter((review: any) => {
+                  const haystack = `${review.user?.name ?? ""} ${review.user?.email ?? ""} ${review.comment ?? ""}`.toLowerCase();
+                  return haystack.includes(search);
+              })
+            : allReviews;
+
         if (!isPaginated) {
-            const reviews = await Review.find({ restaurant: restaurant._id })
-                .populate("user", "name")
-                .sort({ createdAt: -1 });
-            res.json(reviews);
+            res.json(filtered);
             return;
         }
 
-        const [reviews, total] = await Promise.all([
-            Review.find({ restaurant: restaurant._id })
-                .populate("user", "name")
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(limit),
-            Review.countDocuments({ restaurant: restaurant._id }),
-        ]);
+        const paged = filtered.slice(skip, skip + limit);
 
         res.json({
             data: {
-                reviews,
-                pagination: buildPaginationMeta(page, limit, total, reviews.length),
+                reviews: paged,
+                pagination: buildPaginationMeta(page, limit, filtered.length, paged.length),
             },
         });
     } catch (error: any) {

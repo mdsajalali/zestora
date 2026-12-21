@@ -307,13 +307,21 @@
 
               <div class="relative">
                 <div class="keen-slider restaurant-gallery-slider overflow-hidden">
-                  @for (galleryImage of item.galleryImages; track galleryImage) {
+                  @for (galleryImage of item.galleryImages; track galleryImage; let idx = $index) {
                     <div class="keen-slider__slide">
-                      <img
-                        [src]="galleryImage"
-                        alt="{{ item.title }} gallery"
-                        class="w-full h-44 sm:h-52 lg:h-56 rounded-xl object-cover border border-outline-variant/20"
-                      />
+                      <button
+                        type="button"
+                        (pointerdown)="onGalleryPointerDown($event)"
+                        (click)="openGalleryLightbox(idx, $event)"
+                        class="group block w-full overflow-hidden rounded-xl border border-outline-variant/20 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-secondary"
+                        [attr.aria-label]="'View ' + item.title + ' gallery image ' + (idx + 1)"
+                      >
+                        <img
+                          [src]="galleryImage"
+                          alt="{{ item.title }} gallery"
+                          class="w-full h-44 sm:h-52 lg:h-56 object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </button>
                     </div>
                   }
                 </div>
@@ -448,12 +456,12 @@
               Book a Table
             </h3>
 
-            <form (submit)="onLoginToReserve($event)" class="space-y-5">
+            <form (submit)="onLoginToReserve($event)" novalidate class="space-y-5">
               <div class="space-y-2">
                 <label
                   class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
-                  Number of Guests
+                  Number of Guests <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <div class="relative">
                   <div
@@ -463,47 +471,171 @@
                   </div>
                   <input
                     type="number"
+                    required
                     min="1"
+                    step="1"
                     [attr.max]="getMaximumPartySize()"
                     [ngModel]="partySize()"
                     (ngModelChange)="onPartySizeChange($event)"
+                    (blur)="partySizeTouched.set(true)"
                     name="partySize"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
+                    class="w-full bg-surface-container-low border text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 transition-soft"
+                    [ngClass]="
+                      (partySizeTouched() || bookingSubmitted()) && partySizeError()
+                        ? 'border-red-500 focus:ring-red-500'
+                        : 'border-outline-variant/30 focus:ring-secondary'
+                    "
                   />
                 </div>
-                <p class="text-[10px] text-on-primary-container">
-                  Enter an exact person size. Maximum: {{ getMaximumPartySize() }} guests.
-                </p>
+                @if ((partySizeTouched() || bookingSubmitted()) && partySizeError()) {
+                  <p role="alert" class="text-[11px] text-red-600 font-medium">
+                    {{ partySizeError() }}
+                  </p>
+                } @else {
+                  <p class="text-[10px] text-on-primary-container">
+                    Enter an exact person size (minimum 1). Maximum: {{ getMaximumPartySize() }} guests.
+                  </p>
+                }
               </div>
 
               <div class="space-y-2">
                 <label
                   class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
-                  DATE
+                  DATE <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <div class="relative">
-                  <div
-                    class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                  <button
+                    type="button"
+                    (click)="toggleDatePicker($event)"
+                    [attr.aria-expanded]="isDatePickerOpen()"
+                    class="w-full bg-surface-container-low border hover:border-secondary text-primary text-xs font-medium pl-10 pr-3.5 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary transition-soft cursor-pointer flex items-center justify-between gap-2 text-left"
+                    [ngClass]="
+                      bookingSubmitted() && dateError()
+                        ? 'border-red-500'
+                        : 'border-outline-variant/30'
+                    "
                   >
-                    <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
-                  </div>
-                  <input
-                    type="date"
-                    [attr.min]="getTodayDate()"
-                    [ngModel]="reservationDate()"
-                    (ngModelChange)="onReservationDateChange($event)"
-                    name="reservationDate"
-                    class="w-full bg-surface-container-low border border-outline-variant/30 text-primary text-xs font-medium pl-10 pr-4 py-3 rounded-lg focus:outline-none focus:ring-1 focus:ring-secondary cursor-pointer"
-                  />
+                    <span
+                      class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-on-primary-container"
+                    >
+                      <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
+                    </span>
+                    <span class="truncate">{{ formattedDateLabel() }}</span>
+                    <lucide-icon
+                      [img]="ChevronDown"
+                      class="w-4 h-4 text-on-primary-container shrink-0 transition-transform duration-200"
+                      [class.rotate-180]="isDatePickerOpen()"
+                    ></lucide-icon>
+                  </button>
+
+                  @if (isDatePickerOpen()) {
+                    <div
+                      (click)="$event.stopPropagation()"
+                      [class.top-full]="datePickerPlacement() === 'bottom'"
+                      [class.mt-2]="datePickerPlacement() === 'bottom'"
+                      [class.bottom-full]="datePickerPlacement() === 'top'"
+                      [class.mb-2]="datePickerPlacement() === 'top'"
+                      class="absolute left-0 right-0 sm:left-auto sm:right-0 z-50 w-full sm:w-80 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xl text-left animate-fadeIn space-y-4"
+                    >
+                      <!-- Quick Date Pills -->
+                      <div class="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          (click)="selectQuickDate(0, $event)"
+                          class="flex-1 rounded-lg border border-outline-variant/25 bg-surface-container-low px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:border-secondary hover:text-secondary transition-soft cursor-pointer"
+                        >
+                          Today
+                        </button>
+                        <button
+                          type="button"
+                          (click)="selectQuickDate(1, $event)"
+                          class="flex-1 rounded-lg border border-outline-variant/25 bg-surface-container-low px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:border-secondary hover:text-secondary transition-soft cursor-pointer"
+                        >
+                          Tomorrow
+                        </button>
+                        <button
+                          type="button"
+                          (click)="selectWeekend($event)"
+                          class="flex-1 rounded-lg border border-outline-variant/25 bg-surface-container-low px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:border-secondary hover:text-secondary transition-soft cursor-pointer"
+                        >
+                          Weekend
+                        </button>
+                      </div>
+
+                      <!-- Month Navigation -->
+                      <div class="flex items-center justify-between">
+                        <button
+                          type="button"
+                          (click)="prevMonth($event)"
+                          [disabled]="!canGoPrevMonth()"
+                          aria-label="Previous month"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/25 text-primary hover:bg-surface-container-low disabled:opacity-30 disabled:cursor-not-allowed transition-soft cursor-pointer"
+                        >
+                          <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
+                        </button>
+                        <span class="font-display text-base font-medium text-primary">
+                          {{ monthLabel() }}
+                        </span>
+                        <button
+                          type="button"
+                          (click)="nextMonth($event)"
+                          aria-label="Next month"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/25 text-primary hover:bg-surface-container-low transition-soft cursor-pointer"
+                        >
+                          <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
+                        </button>
+                      </div>
+
+                      <!-- Weekday Header -->
+                      <div class="grid grid-cols-7 gap-1 text-center">
+                        @for (day of weekdays; track day) {
+                          <span
+                            class="text-[10px] font-semibold uppercase tracking-wider text-on-primary-container py-1"
+                          >
+                            {{ day }}
+                          </span>
+                        }
+                      </div>
+
+                      <!-- Day Grid -->
+                      <div class="grid grid-cols-7 gap-1 text-center">
+                        @for (cell of calendarCells(); track cell.iso) {
+                          <button
+                            type="button"
+                            (click)="selectDateCell(cell, $event)"
+                            [disabled]="cell.isPast"
+                            [class.bg-primary]="reservationDate() === cell.iso"
+                            [class.text-on-primary]="reservationDate() === cell.iso"
+                            [class.font-semibold]="reservationDate() === cell.iso || cell.isToday"
+                            [class.shadow-xs]="reservationDate() === cell.iso"
+                            [class.ring-1]="cell.isToday && reservationDate() !== cell.iso"
+                            [class.ring-secondary]="cell.isToday && reservationDate() !== cell.iso"
+                            [class.text-secondary]="cell.isToday && reservationDate() !== cell.iso"
+                            [class.text-primary]="cell.isCurrentMonth && !cell.isPast && reservationDate() !== cell.iso && !cell.isToday"
+                            [class.text-on-primary-container/50]="!cell.isCurrentMonth && !cell.isPast && reservationDate() !== cell.iso"
+                            [class.hover:bg-surface-container-low]="!cell.isPast && reservationDate() !== cell.iso"
+                            class="h-9 w-full rounded-lg text-xs transition-soft disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center"
+                          >
+                            {{ cell.day }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
                 </div>
+                @if (bookingSubmitted() && dateError()) {
+                  <p role="alert" class="text-[11px] text-red-600 font-medium">
+                    {{ dateError() }}
+                  </p>
+                }
               </div>
 
               <div class="space-y-2">
                 <label
                   class="text-[11px] font-semibold tracking-wider text-on-primary-container uppercase font-body block"
                 >
-                  AVAILABLE TIMES
+                  AVAILABLE TIMES <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <div class="grid grid-cols-3 gap-2">
                   @for (time of item.availableTimes; track time) {
@@ -530,16 +662,35 @@
                     </button>
                   }
                 </div>
+                @if (bookingSubmitted() && timeError()) {
+                  <p role="alert" class="text-[11px] text-red-600 font-medium">
+                    {{ timeError() }}
+                  </p>
+                }
               </div>
 
               <button
                 type="submit"
-                [disabled]="loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())"
+                [disabled]="
+                  loadingSlots() ||
+                  !isPartySizeValid() ||
+                  !reservationDate() ||
+                  !selectedTime() ||
+                  !isSlotAvailable(selectedTime())
+                "
                 [class.opacity-50]="
-                  loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())
+                  loadingSlots() ||
+                  !isPartySizeValid() ||
+                  !reservationDate() ||
+                  !selectedTime() ||
+                  !isSlotAvailable(selectedTime())
                 "
                 [class.cursor-not-allowed]="
-                  loadingSlots() || !selectedTime() || !isSlotAvailable(selectedTime())
+                  loadingSlots() ||
+                  !isPartySizeValid() ||
+                  !reservationDate() ||
+                  !selectedTime() ||
+                  !isSlotAvailable(selectedTime())
                 "
                 class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center mt-2"
               >
@@ -561,6 +712,68 @@
         </div>
       </div>
     </div>
+
+    <!-- Gallery Lightbox Modal -->
+    @if (lightboxImageIndex() !== null) {
+      @if (item.galleryImages[lightboxImageIndex()!]; as activeImage) {
+        <div
+          class="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-8 bg-black/80 backdrop-blur-md animate-fadeIn"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Restaurant gallery image preview"
+          (click)="closeGalleryLightbox()"
+        >
+          <!-- Close Button -->
+          <button
+            type="button"
+            (click)="closeGalleryLightbox(); $event.stopPropagation()"
+            aria-label="Close image preview"
+            class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 transition-soft cursor-pointer shadow-lg"
+          >
+            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+          </button>
+
+          <!-- Previous / Next Buttons -->
+          @if (item.galleryImages.length > 1) {
+            <button
+              type="button"
+              (click)="lightboxPrev($event)"
+              aria-label="Previous image"
+              class="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 transition-soft cursor-pointer shadow-lg"
+            >
+              <lucide-icon [img]="ChevronLeft" class="w-5 h-5"></lucide-icon>
+            </button>
+            <button
+              type="button"
+              (click)="lightboxNext($event)"
+              aria-label="Next image"
+              class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 transition-soft cursor-pointer shadow-lg"
+            >
+              <lucide-icon [img]="ChevronRight" class="w-5 h-5"></lucide-icon>
+            </button>
+          }
+
+          <!-- Image Container -->
+          <div
+            class="relative z-10 flex flex-col items-center gap-3 max-w-5xl w-full"
+            (click)="$event.stopPropagation()"
+          >
+            <img
+              [src]="activeImage"
+              [alt]="item.title + ' gallery photo ' + (lightboxImageIndex()! + 1)"
+              class="max-h-[82vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/15"
+            />
+            @if (item.galleryImages.length > 1) {
+              <span
+                class="rounded-full bg-white/15 border border-white/20 backdrop-blur-md px-3.5 py-1 text-xs font-medium text-white/90"
+              >
+                {{ lightboxImageIndex()! + 1 }} / {{ item.galleryImages.length }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    }
 
     <!--   Modal Popup for Adding Review -->
     @if (isReviewModalOpen()) {

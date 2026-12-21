@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   LucideAngularModule,
   Calendar,
@@ -27,6 +28,8 @@ import { environment } from '../../../../../../environments/environment';
 export interface Reservation {
   id: string;
   refCode: string;
+  dinerName: string;
+  dinerEmail: string;
   partySize: string;
   time: string;
   date: string;
@@ -135,17 +138,33 @@ export class Owner implements OnInit {
   bookingsPage = signal<number>(1);
   bookingsTotalPages = signal<number>(1);
   bookingsTotal = signal<number>(0);
+  bookingsSidebarTotal = signal<number>(0);
   confirmedBookingsCount = signal<number>(0);
+  bookingsSearch = signal<string>('');
+  bookingsStatusFilter = signal<'all' | 'confirmed' | 'completed' | 'cancelled'>('all');
+  bookingsDateFilter = signal<'all' | 'today' | 'upcoming' | 'past'>('all');
 
   readonly reviewsPageSize = 6;
   reviewsPage = signal<number>(1);
   reviewsTotalPages = signal<number>(1);
   reviewsTotal = signal<number>(0);
+  reviewsSidebarTotal = signal<number>(0);
+  reviewsSearch = signal<string>('');
+  reviewsRatingFilter = signal<number | 'all'>('all');
+
+  private readonly bookingsSearch$ = new Subject<string>();
+  private readonly reviewsSearch$ = new Subject<string>();
 
   bookingsCount = computed(() =>
     this.bookingsLoaded()
-      ? this.bookingsTotal()
+      ? this.bookingsSidebarTotal()
       : this.reservations().length,
+  );
+
+  reviewsSidebarCount = computed(() =>
+    this.reviewsLoaded()
+      ? this.reviewsSidebarTotal()
+      : this.reviews().length,
   );
 
   @HostListener('document:keydown.escape')
@@ -164,6 +183,24 @@ export class Owner implements OnInit {
   }
 
   ngOnInit(): void {
+    this.bookingsSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.bookingsSearch.set(value);
+        if (this.ownerRestaurant()?.status === 'approved') {
+          this.fetchOwnerBookings(1, true);
+        }
+      });
+
+    this.reviewsSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.reviewsSearch.set(value);
+        if (this.ownerRestaurant()?.status === 'approved') {
+          this.fetchOwnerReviews(1, true);
+        }
+      });
+
     this.syncActiveTabFromUrl(this.router.url);
 
     this.router.events
@@ -280,10 +317,21 @@ export class Owner implements OnInit {
     if (this.ownerRestaurant()?.status !== 'approved') return;
     if (this.loadingBookings() && !force) return;
 
+    const search = this.bookingsSearch().trim();
+    const status = this.bookingsStatusFilter();
+    const dateFilter = this.bookingsDateFilter();
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.bookingsPageSize),
+    });
+    if (search) params.set('search', search);
+    if (status !== 'all') params.set('status', status);
+    if (dateFilter !== 'all') params.set('dateFilter', dateFilter);
+
     this.loadingBookings.set(true);
     this.bookingsError.set('');
     this.apiService
-      .GET<any>(`/owner/bookings?page=${page}&limit=${this.bookingsPageSize}`)
+      .GET<any>(`/owner/bookings?${params.toString()}`)
       .then((response) => {
         const payload = response.data;
         const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
@@ -299,8 +347,10 @@ export class Owner implements OnInit {
         const mapped: Reservation[] = list.map((booking: any) => ({
           id: booking._id,
           refCode: booking.bookingId || booking._id,
+          dinerName: booking.user?.name ?? 'Guest',
+          dinerEmail: booking.user?.email ?? '',
           partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-          time: booking.time,
+          time: this.formatTimeRange(booking.time),
           date: this.formatDate(booking.date),
           status:
             booking.status === 'cancelled'
@@ -310,10 +360,14 @@ export class Owner implements OnInit {
                 : 'CONFIRMED',
         }));
 
+        const total = pagination?.totalItems ?? mapped.length;
         this.reservations.set(mapped);
         this.bookingsPage.set(pagination?.currentPage ?? page);
         this.bookingsTotalPages.set(pagination?.totalPages ?? 1);
-        this.bookingsTotal.set(pagination?.totalItems ?? mapped.length);
+        this.bookingsTotal.set(total);
+        if (!search && status === 'all' && dateFilter === 'all') {
+          this.bookingsSidebarTotal.set(total);
+        }
         this.bookingsLoaded.set(true);
       })
       .catch((error) => {
@@ -325,6 +379,29 @@ export class Owner implements OnInit {
       .finally(() => this.loadingBookings.set(false));
   }
 
+  onBookingsSearchChange(value: string): void {
+    this.bookingsSearch.set(value);
+    this.bookingsSearch$.next(value);
+  }
+
+  setBookingsStatusFilter(status: 'all' | 'confirmed' | 'completed' | 'cancelled'): void {
+    this.bookingsStatusFilter.set(status);
+    this.fetchOwnerBookings(1, true);
+  }
+
+  setBookingsDateFilter(dateFilter: 'all' | 'today' | 'upcoming' | 'past'): void {
+    this.bookingsDateFilter.set(dateFilter);
+    this.fetchOwnerBookings(1, true);
+  }
+
+  clearBookingsFilters(): void {
+    this.bookingsSearch.set('');
+    this.bookingsSearch$.next('');
+    this.bookingsStatusFilter.set('all');
+    this.bookingsDateFilter.set('all');
+    this.fetchOwnerBookings(1, true);
+  }
+
   onBookingsPageChange(page: number): void {
     this.fetchOwnerBookings(page, true);
   }
@@ -333,9 +410,18 @@ export class Owner implements OnInit {
     if (this.ownerRestaurant()?.status !== 'approved') return;
     if (this.loadingReviews() && !force) return;
 
+    const search = this.reviewsSearch().trim();
+    const rating = this.reviewsRatingFilter();
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.reviewsPageSize),
+    });
+    if (search) params.set('search', search);
+    if (rating !== 'all') params.set('rating', String(rating));
+
     this.loadingReviews.set(true);
     this.apiService
-      .GET<any>(`/owner/reviews?page=${page}&limit=${this.reviewsPageSize}`)
+      .GET<any>(`/owner/reviews?${params.toString()}`)
       .then((response) => {
         const payload = response.data;
         const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
@@ -348,6 +434,7 @@ export class Owner implements OnInit {
               : [];
         const pagination = container?.pagination ?? payload?.pagination;
 
+        const total = pagination?.totalItems ?? pagination?.total ?? list.length;
         this.reviews.set(
           list.map((review) => ({
             id: review._id,
@@ -359,7 +446,10 @@ export class Owner implements OnInit {
         );
         this.reviewsPage.set(pagination?.currentPage ?? pagination?.page ?? page);
         this.reviewsTotalPages.set(pagination?.totalPages ?? 1);
-        this.reviewsTotal.set(pagination?.totalItems ?? pagination?.total ?? list.length);
+        this.reviewsTotal.set(total);
+        if (!search && rating === 'all') {
+          this.reviewsSidebarTotal.set(total);
+        }
         this.reviewsLoaded.set(true);
       })
       .catch((error) => {
@@ -369,8 +459,39 @@ export class Owner implements OnInit {
       .finally(() => this.loadingReviews.set(false));
   }
 
+  onReviewsSearchChange(value: string): void {
+    this.reviewsSearch.set(value);
+    this.reviewsSearch$.next(value);
+  }
+
+  setReviewsRatingFilter(rating: number | 'all'): void {
+    this.reviewsRatingFilter.set(rating);
+    this.fetchOwnerReviews(1, true);
+  }
+
+  clearReviewsFilters(): void {
+    this.reviewsSearch.set('');
+    this.reviewsSearch$.next('');
+    this.reviewsRatingFilter.set('all');
+    this.fetchOwnerReviews(1, true);
+  }
+
   onReviewsPageChange(page: number): void {
     this.fetchOwnerReviews(page, true);
+  }
+
+  private formatTimeRange(value: string): string {
+    if (!value) return '';
+    const trimmed = value.trim();
+    const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+    if (!match) return trimmed;
+    const startHour = Number(match[1]);
+    const minutes = match[2];
+    if (Number.isNaN(startHour) || startHour < 0 || startHour > 23) return trimmed;
+    const endHour = (startHour + 1) % 24;
+    const startStr = `${String(startHour).padStart(2, '0')}:${minutes}`;
+    const endStr = `${String(endHour).padStart(2, '0')}:${minutes}`;
+    return `${startStr} to ${endStr}`;
   }
 
   private formatDate(value: string): string {

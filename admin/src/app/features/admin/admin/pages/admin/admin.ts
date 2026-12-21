@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
   LucideAngularModule,
   ShieldCheck,
@@ -31,8 +32,13 @@ import {
   LogOut,
   Menu,
   Store,
+  Mail,
+  Send,
+  Search,
+  Clock,
 } from 'lucide-angular';
 import { ApiService } from '../../../../../shared/services/api-service';
+import { Pagination } from '../../../../../shared/components/pagination/pagination';
 import { environment } from '../../../../../../environments/environment';
 
 export interface PendingRequest {
@@ -102,13 +108,36 @@ export interface AdminOwner {
   role: 'owner' | 'user';
 }
 
-type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'profile';
+export interface NewsletterSubscriber {
+  _id: string;
+  email: string;
+  status: 'active' | 'unsubscribed';
+  subscribedAt: string;
+  createdAt?: string;
+}
+
+export interface NewsletterCampaign {
+  _id: string;
+  subject: string;
+  message: string;
+  target: 'all' | 'selected';
+  recipients: string[];
+  failedRecipients: string[];
+  sentCount: number;
+  failedCount: number;
+  totalRecipients: number;
+  sentBy?: { _id: string; name: string; email: string };
+  sentAt: string;
+}
+
+type AdminSection = 'approvals' | 'restaurants' | 'analytics' | 'cuisines' | 'newsletter' | 'profile';
 
 const isAdminSection = (value: string | null): value is AdminSection =>
   value === 'approvals'
   || value === 'restaurants'
   || value === 'analytics'
   || value === 'cuisines'
+  || value === 'newsletter'
   || value === 'profile';
 
 interface AdminProfile {
@@ -121,7 +150,7 @@ interface AdminProfile {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, Pagination],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -164,6 +193,10 @@ export class Admin implements OnInit, OnDestroy {
   readonly LogOut = LogOut;
   readonly Menu = Menu;
   readonly Store = Store;
+  readonly Mail = Mail;
+  readonly Send = Send;
+  readonly Search = Search;
+  readonly Clock = Clock;
 
   readonly skeletonTwo = [1, 2];
   readonly skeletonFour = [1, 2, 3, 4];
@@ -196,10 +229,91 @@ export class Admin implements OnInit, OnDestroy {
   errorMessage = signal<string>('');
   restaurantsLoaded = signal(false);
   cuisinesLoaded = signal(false);
+  newsletterLoaded = signal(false);
+  newsletterLoading = signal(true);
+  newsletterSubscribers = signal<NewsletterSubscriber[]>([]);
+  newsletterPage = signal(1);
+  newsletterTotalPages = signal(1);
+  newsletterTotalItems = signal(0);
+  readonly newsletterPageSize = 10;
+  newsletterSearch = signal('');
+  selectedSubscriberIds = signal<string[]>([]);
+  newsletterSendTarget = signal<'all' | 'selected'>('all');
+  newsletterSubject = signal('');
+  newsletterMessage = signal('');
+  newsletterSending = signal(false);
+  newsletterFeedback = signal('');
+  newsletterError = signal('');
+  newsletterCampaigns = signal<NewsletterCampaign[]>([]);
+  campaignsLoading = signal(true);
+  campaignsPage = signal(1);
+  campaignsTotalPages = signal(1);
+  campaignsTotalItems = signal(0);
+  readonly campaignsPageSize = 5;
+  lastSentAt = signal<string | null>(null);
+  selectedCampaign = signal<NewsletterCampaign | null>(null);
+  newsletterSubTab = signal<'compose' | 'history'>('compose');
   private sidebarPreloaded = false;
+
+  readonly selectedSubscriberCount = computed(() => this.selectedSubscriberIds().length);
+  readonly allVisibleSubscribersSelected = computed(() => {
+    const visible = this.newsletterSubscribers();
+    if (visible.length === 0) return false;
+    const selected = new Set(this.selectedSubscriberIds());
+    return visible.every((item) => selected.has(item._id));
+  });
 
   pendingRequests = signal<PendingRequest[]>([]);
   establishments = signal<RegisteredEstablishment[]>([]);
+  establishmentSearchInput = signal('');
+  establishmentSearch = signal('');
+  establishmentStatusFilter = signal<'ALL' | 'APPROVED' | 'SUSPENDED'>('ALL');
+  establishmentsPage = signal(1);
+  readonly establishmentsPageSize = 10;
+
+  private readonly establishmentSearch$ = new Subject<string>();
+  private readonly newsletterSearch$ = new Subject<string>();
+  private readonly bookingsSearch$ = new Subject<string>();
+  private readonly adminRestaurantsSearch$ = new Subject<string>();
+
+  adminRestaurantsSearch = signal('');
+  adminRestaurantsStatusFilter = signal<'all' | 'approved' | 'pending' | 'rejected'>('all');
+  filteredAdminRestaurantsTotal = signal(0);
+
+  bookingsLoading = signal(true);
+  bookingsPage = signal(1);
+  bookingsTotalPages = signal(1);
+  bookingsTotalItems = signal(0);
+  readonly bookingsPageSize = 10;
+  bookingsSearch = signal('');
+  bookingsStatusFilter = signal<'all' | 'confirmed' | 'cancelled'>('all');
+
+  readonly filteredEstablishments = computed(() => {
+    const query = this.establishmentSearch().trim().toLowerCase();
+    const status = this.establishmentStatusFilter();
+    return this.establishments().filter((est) => {
+      if (status !== 'ALL' && est.status !== status) return false;
+      if (!query) return true;
+      return (
+        est.establishment.toLowerCase().includes(query)
+        || est.cuisineCity.toLowerCase().includes(query)
+        || est.ownerAccount.toLowerCase().includes(query)
+      );
+    });
+  });
+
+  readonly establishmentsTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredEstablishments().length / this.establishmentsPageSize)),
+  );
+
+  readonly paginatedEstablishments = computed(() => {
+    const list = this.filteredEstablishments();
+    const totalPages = this.establishmentsTotalPages();
+    const safePage = Math.min(this.establishmentsPage(), totalPages);
+    const start = (safePage - 1) * this.establishmentsPageSize;
+    return list.slice(start, start + this.establishmentsPageSize);
+  });
+
   recentBookings = signal<BookingActivity[]>([]);
   cuisines = signal<CuisineSummary[]>([]);
   adminRestaurants = signal<AdminRestaurant[]>([]);
@@ -221,6 +335,8 @@ export class Admin implements OnInit, OnDestroy {
     availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
     totalSeats: 20,
     status: 'pending' as 'pending' | 'approved' | 'rejected',
+    featured: false,
+    exclusive: false,
     ownerId: '',
     ownerName: '',
     ownerEmail: '',
@@ -259,7 +375,9 @@ export class Admin implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
-    if (this.isRestaurantModalOpen()) {
+    if (this.selectedCampaign()) {
+      this.selectedCampaign.set(null);
+    } else if (this.isRestaurantModalOpen()) {
       this.isRestaurantModalOpen.set(false);
     } else if (this.isRestaurantDetailsOpen()) {
       this.isRestaurantDetailsOpen.set(false);
@@ -284,6 +402,40 @@ export class Admin implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.establishmentSearch$
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.establishmentSearch.set(value);
+        this.establishmentsPage.set(1);
+      });
+
+    this.newsletterSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.newsletterSearch.set(value);
+        if (this.activeTab() === 'newsletter') {
+          this.fetchNewsletterSubscribers(1);
+        }
+      });
+
+    this.bookingsSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.bookingsSearch.set(value);
+        if (this.activeTab() === 'analytics') {
+          this.fetchAdminBookings(1);
+        }
+      });
+
+    this.adminRestaurantsSearch$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.adminRestaurantsSearch.set(value);
+        if (this.activeTab() === 'restaurants') {
+          this.fetchAdminRestaurantsList(1, false);
+        }
+      });
+
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -336,6 +488,18 @@ export class Admin implements OnInit, OnDestroy {
           // Cuisines tab handles full error display.
         });
     }
+
+    if (initialSection !== 'newsletter' && !this.newsletterLoaded()) {
+      this.apiService.GET<any>('/admin/newsletter?page=1&limit=1')
+        .then((response) => {
+          const total = response.data?.data?.pagination?.totalItems ?? 0;
+          this.newsletterTotalItems.set(total);
+          this.newsletterLoaded.set(true);
+        })
+        .catch(() => {
+          // Newsletter tab handles full error display.
+        });
+    }
   }
 
   private applyRestaurantsData(restaurants: any[]): void {
@@ -375,10 +539,29 @@ export class Admin implements OnInit, OnDestroy {
     if (this.restaurantsLoading() || this.restaurantsLoadingMore() || !this.adminRestaurantsHasMore()) {
       return;
     }
-    const nextPage = this.adminRestaurantsPage() + 1;
-    this.restaurantsLoadingMore.set(true);
+    this.fetchAdminRestaurantsList(this.adminRestaurantsPage() + 1, true);
+  }
+
+  private fetchAdminRestaurantsList(page = 1, append = false): void {
+    if (append) {
+      this.restaurantsLoadingMore.set(true);
+    } else {
+      this.restaurantsLoading.set(true);
+      this.adminRestaurantsPage.set(1);
+      this.adminRestaurantsHasMore.set(false);
+    }
+
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.adminRestaurantsPageSize),
+    });
+    const search = this.adminRestaurantsSearch().trim();
+    const status = this.adminRestaurantsStatusFilter();
+    if (search) params.set('search', search);
+    if (status !== 'all') params.set('status', status);
+
     this.apiService
-      .GET<any>(`/admin/restaurants?page=${nextPage}&limit=${this.adminRestaurantsPageSize}`)
+      .GET<any>(`/admin/restaurants?${params.toString()}`)
       .then((response) => {
         const payload = response.data;
         const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
@@ -390,21 +573,53 @@ export class Admin implements OnInit, OnDestroy {
               ? payload.data
               : [];
         const pagination = container?.pagination ?? payload?.pagination;
-        this.adminRestaurants.update((existing) => {
-          const seen = new Set(existing.map((r) => r._id));
-          return [...existing, ...list.filter((r) => !seen.has(r._id))];
-        });
-        this.adminRestaurantsPage.set(pagination?.currentPage ?? pagination?.page ?? nextPage);
+
+        if (append) {
+          this.adminRestaurants.update((existing) => {
+            const seen = new Set(existing.map((r) => r._id));
+            return [...existing, ...list.filter((r) => !seen.has(r._id))];
+          });
+        } else {
+          this.adminRestaurants.set(list);
+        }
+
+        this.adminRestaurantsPage.set(pagination?.currentPage ?? pagination?.page ?? page);
         this.adminRestaurantsHasMore.set(pagination?.hasNextPage ?? pagination?.hasMore ?? false);
-        const total = pagination?.totalItems ?? pagination?.total;
-        if (typeof total === 'number') {
+        const total = pagination?.totalItems ?? pagination?.total ?? list.length;
+        this.filteredAdminRestaurantsTotal.set(total);
+        if (!search && status === 'all') {
           this.totalAdminRestaurants.set(total);
         }
+        this.restaurantsLoaded.set(true);
       })
       .catch((error) => {
-        console.error('Error loading more admin restaurants:', error);
+        console.error('Error fetching admin restaurants:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
       })
-      .finally(() => this.restaurantsLoadingMore.set(false));
+      .finally(() => {
+        if (append) {
+          this.restaurantsLoadingMore.set(false);
+        } else {
+          this.restaurantsLoading.set(false);
+        }
+      });
+  }
+
+  onAdminRestaurantsSearchChange(value: string): void {
+    this.adminRestaurantsSearch.set(value);
+    this.adminRestaurantsSearch$.next(value);
+  }
+
+  setAdminRestaurantsStatusFilter(status: 'all' | 'approved' | 'pending' | 'rejected'): void {
+    this.adminRestaurantsStatusFilter.set(status);
+    this.fetchAdminRestaurantsList(1, false);
+  }
+
+  clearAdminRestaurantsFilters(): void {
+    this.adminRestaurantsSearch.set('');
+    this.adminRestaurantsSearch$.next('');
+    this.adminRestaurantsStatusFilter.set('all');
+    this.fetchAdminRestaurantsList(1, false);
   }
 
   private refreshCuisineCountsSilently(): void {
@@ -512,38 +727,16 @@ export class Admin implements OnInit, OnDestroy {
     }
 
     if (section === 'restaurants') {
-      this.restaurantsLoading.set(true);
-      this.adminRestaurantsPage.set(1);
-      this.adminRestaurantsHasMore.set(false);
-
-      Promise.all([
-        this.apiService.GET<any>(`/admin/restaurants?page=1&limit=${this.adminRestaurantsPageSize}`),
-        this.apiService.GET<AdminOwner[]>('/admin/owners'),
-      ])
-        .then(([restaurantsResponse, ownersResponse]) => {
-          const payload = restaurantsResponse.data;
-          const container = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
-          const list: AdminRestaurant[] = Array.isArray(payload)
-            ? payload
-            : Array.isArray(container?.restaurants)
-              ? container.restaurants
-              : Array.isArray(payload?.data)
-                ? payload.data
-                : [];
-          const pagination = container?.pagination ?? payload?.pagination;
-
-          this.adminRestaurants.set(list);
-          this.adminRestaurantsPage.set(pagination?.currentPage ?? 1);
-          this.adminRestaurantsHasMore.set(pagination?.hasNextPage ?? false);
-          this.totalAdminRestaurants.set(pagination?.totalItems ?? list.length);
-          this.restaurantsLoaded.set(true);
-          this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
-        })
-        .catch((error) => {
-          console.error('Error fetching admin restaurants:', error);
-          this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch restaurants');
-        })
-        .finally(() => this.restaurantsLoading.set(false));
+      this.fetchAdminRestaurantsList(1, false);
+      if (this.owners().length === 0) {
+        this.apiService.GET<AdminOwner[]>('/admin/owners')
+          .then((ownersResponse) => {
+            this.owners.set(Array.isArray(ownersResponse.data) ? ownersResponse.data : []);
+          })
+          .catch(() => {
+            // Owners can be re-fetched when opening modal.
+          });
+      }
       return;
     }
 
@@ -558,22 +751,20 @@ export class Admin implements OnInit, OnDestroy {
             venues: statsData.restaurants?.total ?? 0,
             bookings: statsData.bookings?.total ?? 0,
           });
-          this.recentBookings.set(
-            (statsData.latestBookings ?? []).map((booking: any) => ({
-              refCode: booking._id,
-              dinerName: booking.user?.name ?? 'Unknown diner',
-              dinerEmail: booking.user?.email ?? '',
-              restaurant: booking.restaurant?.name ?? '',
-              details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-              status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
-            })),
-          );
         })
         .catch((error) => {
           console.error('Error fetching admin analytics:', error);
           this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch analytics');
         })
         .finally(() => this.analyticsLoading.set(false));
+
+      this.fetchAdminBookings(1);
+      return;
+    }
+
+    if (section === 'newsletter') {
+      this.fetchNewsletterSubscribers(this.newsletterPage());
+      this.fetchNewsletterCampaigns(1);
       return;
     }
 
@@ -610,6 +801,92 @@ export class Admin implements OnInit, OnDestroy {
       id,
       establishment.status === 'APPROVED' ? 'rejected' : 'approved',
     );
+  }
+
+  onEstablishmentSearchChange(value: string): void {
+    this.establishmentSearchInput.set(value);
+    if (!value.trim()) {
+      this.establishmentSearch.set('');
+      this.establishmentsPage.set(1);
+    }
+    this.establishmentSearch$.next(value);
+  }
+
+  setEstablishmentStatusFilter(status: 'ALL' | 'APPROVED' | 'SUSPENDED'): void {
+    this.establishmentStatusFilter.set(status);
+    this.establishmentsPage.set(1);
+  }
+
+  clearEstablishmentFilters(): void {
+    this.establishmentSearchInput.set('');
+    this.establishmentSearch.set('');
+    this.establishmentSearch$.next('');
+    this.establishmentStatusFilter.set('ALL');
+    this.establishmentsPage.set(1);
+  }
+
+  onEstablishmentsPageChange(page: number): void {
+    this.establishmentsPage.set(page);
+  }
+
+  fetchAdminBookings(page = 1): void {
+    this.bookingsLoading.set(true);
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.bookingsPageSize),
+    });
+    const search = this.bookingsSearch().trim();
+    const status = this.bookingsStatusFilter();
+    if (search) params.set('search', search);
+    if (status !== 'all') params.set('status', status);
+
+    this.apiService
+      .GET<any>(`/admin/bookings?${params.toString()}`)
+      .then((response) => {
+        const container = response.data?.data ?? response.data;
+        const list = Array.isArray(container?.bookings) ? container.bookings : [];
+        const pagination = container?.pagination;
+
+        this.recentBookings.set(
+          list.map((booking: any) => ({
+            refCode: booking._id,
+            dinerName: booking.user?.name ?? 'Unknown diner',
+            dinerEmail: booking.user?.email ?? '',
+            restaurant: booking.restaurant?.name ?? '',
+            details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
+            status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
+          })),
+        );
+        this.bookingsPage.set(pagination?.currentPage ?? page);
+        this.bookingsTotalPages.set(pagination?.totalPages ?? 1);
+        this.bookingsTotalItems.set(pagination?.totalItems ?? list.length);
+      })
+      .catch((error) => {
+        console.error('Error fetching admin bookings:', error);
+        this.errorMessage.set(error?.response?.data?.message || 'Failed to fetch bookings');
+      })
+      .finally(() => this.bookingsLoading.set(false));
+  }
+
+  onBookingsSearchChange(value: string): void {
+    this.bookingsSearch.set(value);
+    this.bookingsSearch$.next(value);
+  }
+
+  setBookingsStatusFilter(status: 'all' | 'confirmed' | 'cancelled'): void {
+    this.bookingsStatusFilter.set(status);
+    this.fetchAdminBookings(1);
+  }
+
+  clearBookingsFilters(): void {
+    this.bookingsSearch.set('');
+    this.bookingsSearch$.next('');
+    this.bookingsStatusFilter.set('all');
+    this.fetchAdminBookings(1);
+  }
+
+  onBookingsPageChange(page: number): void {
+    this.fetchAdminBookings(page);
   }
 
   private updateRestaurantStatus(
@@ -651,17 +928,25 @@ export class Admin implements OnInit, OnDestroy {
       tags: '',
       availableSlots: '12:00,13:00,17:00,18:00,19:00,20:00,21:00',
       totalSeats: 20,
-      status: 'pending',
+      status: 'approved',
+      featured: false,
+      exclusive: false,
       ownerId: '',
       ownerName: '',
       ownerEmail: '',
       ownerPhone: '',
     });
+    if (this.owners().length === 0) {
+      this.apiService.GET<AdminOwner[]>('/admin/owners')
+        .then((res) => this.owners.set(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    }
     this.isRestaurantModalOpen.set(true);
   }
 
   openEditRestaurant(restaurant: AdminRestaurant): void {
     this.errorMessage.set('');
+    this.isRestaurantDetailsOpen.set(false);
     this.selectedRestaurant.set(restaurant);
     this.selectedCover = null;
     this.selectedGallery = [];
@@ -682,11 +967,18 @@ export class Admin implements OnInit, OnDestroy {
       availableSlots: (restaurant.availableSlots ?? []).join(', '),
       totalSeats: restaurant.totalSeats ?? 20,
       status: restaurant.status ?? 'pending',
+      featured: Boolean(restaurant.featured),
+      exclusive: Boolean(restaurant.exclusive),
       ownerId: restaurant.owner?._id ?? '',
       ownerName: restaurant.owner?.name ?? '',
       ownerEmail: restaurant.owner?.email ?? '',
       ownerPhone: restaurant.owner?.phone ?? '',
     });
+    if (this.owners().length === 0) {
+      this.apiService.GET<AdminOwner[]>('/admin/owners')
+        .then((res) => this.owners.set(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    }
     this.isRestaurantModalOpen.set(true);
   }
 
@@ -737,12 +1029,12 @@ export class Admin implements OnInit, OnDestroy {
 
   removeGalleryPreview(index: number): void {
     const preview = this.galleryPreviews()[index];
-    if (preview && preview.startsWith('http')) {
+    if (preview && !preview.startsWith('data:')) {
       this.removedGalleryUrls.update((urls) => [...urls, preview]);
     } else {
       const previewIndex = this.galleryPreviews()
         .slice(0, index)
-        .filter((item) => !item.startsWith('http')).length;
+        .filter((item) => item.startsWith('data:')).length;
       this.selectedGallery = this.selectedGallery.filter(
         (_, fileIndex) => fileIndex !== previewIndex,
       );
@@ -824,6 +1116,239 @@ export class Admin implements OnInit, OnDestroy {
         this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');
       })
       .finally(() => this.actionLoading.set(null));
+  }
+
+  fetchNewsletterSubscribers(page = 1): void {
+    this.newsletterLoading.set(true);
+    this.newsletterError.set('');
+    const search = this.newsletterSearch().trim();
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(this.newsletterPageSize),
+    });
+    if (search) params.set('search', search);
+
+    this.apiService
+      .GET<any>(`/admin/newsletter?${params.toString()}`)
+      .then((response) => {
+        const container = response.data?.data ?? response.data;
+        const list: NewsletterSubscriber[] = Array.isArray(container?.subscribers)
+          ? container.subscribers
+          : [];
+        const pagination = container?.pagination;
+
+        this.newsletterSubscribers.set(list);
+        this.newsletterPage.set(pagination?.currentPage ?? page);
+        this.newsletterTotalPages.set(pagination?.totalPages ?? 1);
+        if (!search && typeof pagination?.totalItems === 'number') {
+          this.newsletterTotalItems.set(pagination.totalItems);
+        } else if (!this.newsletterLoaded() && typeof pagination?.totalItems === 'number') {
+          this.newsletterTotalItems.set(pagination.totalItems);
+        }
+        this.newsletterLoaded.set(true);
+      })
+      .catch((error) => {
+        console.error('Error fetching newsletter subscribers:', error);
+        this.newsletterError.set(
+          error?.response?.data?.message || 'Failed to load newsletter subscribers.',
+        );
+      })
+      .finally(() => this.newsletterLoading.set(false));
+  }
+
+  onNewsletterSearchChange(value: string): void {
+    this.newsletterSearch.set(value);
+    this.newsletterSearch$.next(value);
+  }
+
+  onNewsletterSearchSubmit(event: Event): void {
+    event.preventDefault();
+    this.fetchNewsletterSubscribers(1);
+  }
+
+  clearNewsletterSearch(): void {
+    this.newsletterSearch.set('');
+    this.newsletterSearch$.next('');
+    this.fetchNewsletterSubscribers(1);
+  }
+
+  onNewsletterPageChange(page: number): void {
+    this.fetchNewsletterSubscribers(page);
+  }
+
+  isSubscriberSelected(id: string): boolean {
+    return this.selectedSubscriberIds().includes(id);
+  }
+
+  toggleSubscriberSelection(id: string): void {
+    this.selectedSubscriberIds.update((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+    if (this.selectedSubscriberIds().length > 0 && this.newsletterSendTarget() === 'all') {
+      this.newsletterSendTarget.set('selected');
+    } else if (this.selectedSubscriberIds().length === 0) {
+      this.newsletterSendTarget.set('all');
+    }
+  }
+
+  toggleSelectAllVisibleSubscribers(): void {
+    const visibleIds = this.newsletterSubscribers().map((item) => item._id);
+    if (visibleIds.length === 0) return;
+
+    if (this.allVisibleSubscribersSelected()) {
+      const visibleSet = new Set(visibleIds);
+      this.selectedSubscriberIds.update((current) =>
+        current.filter((id) => !visibleSet.has(id)),
+      );
+      if (this.selectedSubscriberIds().length === 0) {
+        this.newsletterSendTarget.set('all');
+      }
+    } else {
+      this.selectedSubscriberIds.update((current) =>
+        Array.from(new Set([...current, ...visibleIds])),
+      );
+      this.newsletterSendTarget.set('selected');
+    }
+  }
+
+  clearSubscriberSelection(): void {
+    this.selectedSubscriberIds.set([]);
+    this.newsletterSendTarget.set('all');
+  }
+
+  deleteSubscriber(subscriber: NewsletterSubscriber): void {
+    if (!window.confirm(`Remove ${subscriber.email} from the Culinary Inner Circle?`)) {
+      return;
+    }
+    this.actionLoading.set(subscriber._id);
+    this.newsletterError.set('');
+    this.newsletterFeedback.set('');
+
+    this.apiService
+      .DELETE<any>(`/admin/newsletter/${subscriber._id}`)
+      .then(() => {
+        this.selectedSubscriberIds.update((ids) => ids.filter((id) => id !== subscriber._id));
+        if (this.selectedSubscriberIds().length === 0) {
+          this.newsletterSendTarget.set('all');
+        }
+        this.newsletterTotalItems.update((count) => Math.max(0, count - 1));
+        const nextPage =
+          this.newsletterSubscribers().length === 1 && this.newsletterPage() > 1
+            ? this.newsletterPage() - 1
+            : this.newsletterPage();
+        this.fetchNewsletterSubscribers(nextPage);
+      })
+      .catch((error) => {
+        this.newsletterError.set(
+          error?.response?.data?.message || 'Failed to remove subscriber.',
+        );
+      })
+      .finally(() => this.actionLoading.set(null));
+  }
+
+  sendNewsletterCampaign(event: Event): void {
+    event.preventDefault();
+    if (this.newsletterSending()) return;
+
+    const subject = this.newsletterSubject().trim();
+    const message = this.newsletterMessage().trim();
+    const sendToAll = this.newsletterSendTarget() === 'all';
+    const recipientIds = this.selectedSubscriberIds();
+
+    if (!subject) {
+      this.newsletterError.set('Please enter an email subject.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+    if (!message) {
+      this.newsletterError.set('Please write your newsletter message.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+    if (!sendToAll && recipientIds.length === 0) {
+      this.newsletterError.set('Select at least one subscriber or choose All Subscribers.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+    if (sendToAll && this.newsletterTotalItems() === 0) {
+      this.newsletterError.set('There are no subscribers to email yet.');
+      this.newsletterFeedback.set('');
+      return;
+    }
+
+    this.newsletterSending.set(true);
+    this.newsletterError.set('');
+    this.newsletterFeedback.set('');
+
+    this.apiService
+      .POST<any>('/admin/newsletter/send', {
+        subject,
+        message,
+        sendToAll,
+        recipientIds: sendToAll ? [] : recipientIds,
+      })
+      .then((response) => {
+        this.newsletterFeedback.set(
+          response.data?.message || 'Newsletter sent successfully.',
+        );
+        this.newsletterSubject.set('');
+        this.newsletterMessage.set('');
+        const sentAt = response.data?.data?.campaign?.sentAt;
+        if (sentAt) {
+          this.lastSentAt.set(sentAt);
+        }
+        this.fetchNewsletterCampaigns(1);
+      })
+      .catch((error) => {
+        this.newsletterError.set(
+          error?.response?.data?.message || 'Failed to send newsletter emails.',
+        );
+      })
+      .finally(() => this.newsletterSending.set(false));
+  }
+
+  fetchNewsletterCampaigns(page = 1): void {
+    this.campaignsLoading.set(true);
+    this.apiService
+      .GET<any>(`/admin/newsletter/campaigns?page=${page}&limit=${this.campaignsPageSize}`)
+      .then((response) => {
+        const container = response.data?.data ?? response.data;
+        const list: NewsletterCampaign[] = Array.isArray(container?.campaigns)
+          ? container.campaigns
+          : [];
+        const pagination = container?.pagination;
+
+        this.newsletterCampaigns.set(list);
+        this.campaignsPage.set(pagination?.currentPage ?? page);
+        this.campaignsTotalPages.set(pagination?.totalPages ?? 1);
+        this.campaignsTotalItems.set(pagination?.totalItems ?? list.length);
+        if (page === 1) {
+          this.lastSentAt.set(list[0]?.sentAt ?? null);
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching newsletter campaigns:', error);
+      })
+      .finally(() => this.campaignsLoading.set(false));
+  }
+
+  onCampaignsPageChange(page: number): void {
+    this.fetchNewsletterCampaigns(page);
+  }
+
+  openCampaignDetails(campaign: NewsletterCampaign): void {
+    this.selectedCampaign.set(campaign);
+  }
+
+  closeCampaignDetails(): void {
+    this.selectedCampaign.set(null);
+  }
+
+  switchNewsletterSubTab(tab: 'compose' | 'history'): void {
+    this.newsletterSubTab.set(tab);
+    if (tab === 'history') {
+      this.fetchNewsletterCampaigns(this.campaignsPage());
+    }
   }
 
   async onSignOut(): Promise<void> {

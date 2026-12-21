@@ -1,8 +1,9 @@
 <section
-  class="bg-surface text-on-surface py-20 lg:py-28 2xl:px-0 px-4 w-full"
+  class="bg-surface text-on-surface py-16 sm:py-20 lg:py-28 2xl:px-0 px-4 w-full"
   aria-label="Browse by Cuisine"
 >
-  <div class="max-w-7xl mx-auto space-y-10">
+  <div class="max-w-7xl mx-auto space-y-8 sm:space-y-10">
+    <!-- Section Header -->
     <div
       class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-6"
     >
@@ -17,13 +18,13 @@
         </h2>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center justify-between sm:justify-end gap-4">
         @if (showCuisineControls()) {
           <div class="flex items-center gap-2">
             <button
               type="button"
               (click)="cuisinePrevious()"
-              class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+              class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:border-secondary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center shadow-xs"
               aria-label="Previous cuisines"
             >
               <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
@@ -31,7 +32,7 @@
             <button
               type="button"
               (click)="cuisineNext()"
-              class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center"
+              class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-primary hover:border-secondary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer flex items-center justify-center shadow-xs"
               aria-label="Next cuisines"
             >
               <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
@@ -51,88 +52,95 @@
       </div>
     </div>
 
+    <!-- Slider / Skeleton Body -->
     <div class="relative" [attr.aria-busy]="isLoading()">
       @if (isLoading()) {
         <div
-          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 animate-pulse"
+          class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5 animate-pulse"
           aria-hidden="true"
         >
           @for (skeleton of [1, 2, 3, 4, 5]; track skeleton) {
             <div
-              class="min-h-38 m:min-h-42 bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 shadow-sm"
+              class="min-h-40 sm:min-h-44 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 flex flex-col items-center justify-center gap-4 shadow-xs"
             >
-              <div class="w-12 h-12 rounded-lg bg-neutral-200"></div>
-              <div class="w-24 space-y-1">
-                <div class="h-4 w-full rounded bg-neutral-200"></div>
-                <div class="mx-auto h-3.5 w-16 rounded bg-neutral-200"></div>
+              <div class="w-12 h-12 rounded-full bg-surface-container-low"></div>
+              <div class="w-24 space-y-2">
+                <div class="h-3.5 w-full rounded bg-surface-container-low"></div>
+                <div class="mx-auto h-3 w-16 rounded bg-surface-container-low"></div>
               </div>
             </div>
           }
         </div>
-      } @else {
+      } @else if (cuisines().length > 0) {
         <div
           [ngClass]="
             useCuisineSlider()
-              ? 'keen-slider cuisine-slider overflow-hidden'
-              : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4'
+              ? 'keen-slider cuisine-slider py-2'
+              : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5'
           "
         >
           @for (cuisine of cuisines(); track cuisine.id) {
-            <button
-              type="button"
-              (click)="onCuisineClick(cuisine)"
-              [class.keen-slider__slide]="useCuisineSlider()"
-              class="group bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 transition-all duration-500 shadow-sm hover:shadow-xl card-hover-effect text-center cursor-pointer"
-            >
-              <div
-                class="w-12 h-12 flex items-center justify-center text-primary group-hover:text-secondary transition-soft"
+            <div [class.keen-slider__slide]="useCuisineSlider()" class="h-auto">
+              <button
+                type="button"
+                (pointerdown)="onCardPointerDown($event)"
+                (click)="onCuisineClick(cuisine, $event)"
+                [attr.title]="cuisine.name"
+                class="group w-full h-full min-h-40 sm:min-h-44 bg-surface-container-lowest border border-outline-variant/30 hover:border-secondary rounded-2xl px-4 py-6 sm:px-5 sm:py-7 flex flex-col items-center justify-center gap-4 shadow-xs hover:shadow-lg transition-all duration-300 text-center cursor-pointer"
               >
-                @switch (cuisine.icon) {
-                  @case ('UtensilsCrossed') {
-                    <lucide-icon [img]="UtensilsCrossed" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-                  }
-                  @case ('Fish') {
-                    <lucide-icon [img]="Fish" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-                  }
-                  @case ('Croissant') {
-                    <lucide-icon [img]="Croissant" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-                  }
-                  @case ('Building2') {
-                    <lucide-icon [img]="Building2" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-                  }
-                  @case ('Beef') {
-                    <lucide-icon [img]="Beef" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-                  }
-                  @case ('Leaf') {
-                    <lucide-icon [img]="Leaf" class="w-6 h-6 stroke-[1.5]"></lucide-icon>
-                  }
-                }
-              </div>
-
-              <div class="space-y-1">
-                <span
-                  class="block text-xs font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft"
+                <div
+                  class="w-12 h-12 rounded-full bg-surface-container-low group-hover:bg-secondary/10 flex items-center justify-center text-primary group-hover:text-secondary transition-soft shrink-0"
                 >
-                  {{ cuisine.name }}
-                </span>
-                <span class="block text-[10px] text-on-primary-container">
-                  {{ cuisine.count }} {{ cuisine.count === 1 ? 'restaurant' : 'restaurants' }}
-                </span>
-              </div>
-            </button>
+                  @switch (cuisine.icon) {
+                    @case ('UtensilsCrossed') {
+                      <lucide-icon [img]="UtensilsCrossed" class="w-5 h-5 stroke-[1.6]"></lucide-icon>
+                    }
+                    @case ('Fish') {
+                      <lucide-icon [img]="Fish" class="w-5 h-5 stroke-[1.6]"></lucide-icon>
+                    }
+                    @case ('Croissant') {
+                      <lucide-icon [img]="Croissant" class="w-5 h-5 stroke-[1.6]"></lucide-icon>
+                    }
+                    @case ('Building2') {
+                      <lucide-icon [img]="Building2" class="w-5 h-5 stroke-[1.6]"></lucide-icon>
+                    }
+                    @case ('Beef') {
+                      <lucide-icon [img]="Beef" class="w-5 h-5 stroke-[1.6]"></lucide-icon>
+                    }
+                    @case ('Leaf') {
+                      <lucide-icon [img]="Leaf" class="w-5 h-5 stroke-[1.6]"></lucide-icon>
+                    }
+                  }
+                </div>
+
+                <div class="w-full min-w-0 space-y-1">
+                  <span
+                    class="block w-full truncate text-xs sm:text-[13px] font-semibold tracking-widest text-primary group-hover:text-secondary uppercase font-body transition-soft"
+                  >
+                    {{ cuisine.name }}
+                  </span>
+                  <span class="block text-[11px] text-on-primary-container">
+                    {{ cuisine.count }} {{ cuisine.count === 1 ? 'restaurant' : 'restaurants' }}
+                  </span>
+                </div>
+              </button>
+            </div>
           }
         </div>
 
-        @if (cuisineDots().length > 1) {
-          <div class="flex justify-center gap-2 pt-5">
-            @for (dot of cuisineDots(); track dot) {
+        @if (cuisinePageDots().length > 1) {
+          <div class="flex items-center justify-center gap-2 pt-5">
+            @for (page of cuisinePageDots(); track page) {
               <button
                 type="button"
-                (click)="cuisineGoTo(dot)"
-                [class.bg-secondary]="cuisineCurrentSlide() === dot"
-                [class.bg-outline-variant]="cuisineCurrentSlide() !== dot"
-                class="w-2 h-2 rounded-full transition-soft cursor-pointer"
-                [attr.aria-label]="'Go to cuisine slide ' + (dot + 1)"
+                (click)="cuisineGoToPage(page)"
+                [class.w-6]="cuisineActivePage() === page"
+                [class.bg-secondary]="cuisineActivePage() === page"
+                [class.w-2]="cuisineActivePage() !== page"
+                [class.bg-outline-variant/60]="cuisineActivePage() !== page"
+                [class.hover:bg-primary/50]="cuisineActivePage() !== page"
+                class="h-2 rounded-full transition-all duration-300 cursor-pointer"
+                [attr.aria-label]="'Go to cuisine page ' + (page + 1)"
               ></button>
             }
           </div>

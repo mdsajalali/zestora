@@ -33,5 +33,19 @@
         Subscribe
       </button>
     </form>
+
+    @if (errorMessage()) {
+      <p role="alert" class="pt-2 text-xs text-red-300 animate-fadeIn">
+        {{ errorMessage() }}
+      </p>
+    }
+    @if (subscribedMessage()) {
+      <p
+        role="status"
+        class="mx-auto mt-3 max-w-md rounded-xl border border-secondary-container/30 bg-secondary-container/15 px-4 py-2.5 text-xs text-secondary-container animate-fadeIn"
+      >
+        {{ subscribedMessage() }}
+      </p>
+    }
   </div>
 </section>

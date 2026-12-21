@@ -1,13 +1,150 @@
 <!-- TAB 1: ACTIVE RESERVATIONS -->
 <div class="space-y-6 animate-fadeIn">
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
-    <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
-      Active Reservations
-    </h2>
-    <span class="text-xs font-semibold text-on-primary-container">
-      Total capacity:
-      <strong class="text-primary">{{ owner.restaurantInfo().capacity }} seats</strong>
-    </span>
+  <div class="flex flex-col gap-4 pb-1">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">
+        Active Reservations
+        @if (!owner.loadingBookings()) {
+          <span class="text-on-primary-container text-lg">({{ owner.bookingsTotal() }})</span>
+        }
+      </h2>
+      <span class="text-xs font-semibold text-on-primary-container">
+        Total capacity:
+        <strong class="text-primary">{{ owner.restaurantInfo().capacity }} seats</strong>
+      </span>
+    </div>
+
+    <!-- Filter Bar: Debounced Search + Date Filter + Status Filter -->
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div
+        class="flex items-center gap-2.5 flex-1 xl:max-w-sm rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-2.5 focus-within:border-primary transition-soft shadow-2xs"
+      >
+        <lucide-icon
+          [img]="Search"
+          class="w-4 h-4 text-on-primary-container shrink-0 pointer-events-none"
+        ></lucide-icon>
+        <input
+          type="text"
+          [ngModel]="owner.bookingsSearch()"
+          (ngModelChange)="owner.onBookingsSearchChange($event)"
+          name="ownerBookingsSearch"
+          placeholder="Search diner, email, ref code, time..."
+          class="w-full min-w-0 bg-transparent text-xs text-primary placeholder:text-on-primary-container/70 focus:outline-none"
+        />
+        @if (owner.bookingsSearch()) {
+          <button
+            type="button"
+            (click)="owner.onBookingsSearchChange('')"
+            class="text-on-primary-container hover:text-primary cursor-pointer shrink-0"
+            aria-label="Clear booking search"
+          >
+            <lucide-icon [img]="X" class="w-3.5 h-3.5"></lucide-icon>
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <!-- Date Filter Pills -->
+        <div
+          class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs overflow-x-auto"
+        >
+          <button
+            type="button"
+            (click)="owner.setBookingsDateFilter('all')"
+            [class.bg-primary]="owner.bookingsDateFilter() === 'all'"
+            [class.text-on-primary]="owner.bookingsDateFilter() === 'all'"
+            [class.text-on-primary-container]="owner.bookingsDateFilter() !== 'all'"
+            [class.hover:text-primary]="owner.bookingsDateFilter() !== 'all'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            All Dates
+          </button>
+          <button
+            type="button"
+            (click)="owner.setBookingsDateFilter('today')"
+            [class.bg-primary]="owner.bookingsDateFilter() === 'today'"
+            [class.text-on-primary]="owner.bookingsDateFilter() === 'today'"
+            [class.text-on-primary-container]="owner.bookingsDateFilter() !== 'today'"
+            [class.hover:text-primary]="owner.bookingsDateFilter() !== 'today'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            (click)="owner.setBookingsDateFilter('upcoming')"
+            [class.bg-primary]="owner.bookingsDateFilter() === 'upcoming'"
+            [class.text-on-primary]="owner.bookingsDateFilter() === 'upcoming'"
+            [class.text-on-primary-container]="owner.bookingsDateFilter() !== 'upcoming'"
+            [class.hover:text-primary]="owner.bookingsDateFilter() !== 'upcoming'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            Upcoming
+          </button>
+          <button
+            type="button"
+            (click)="owner.setBookingsDateFilter('past')"
+            [class.bg-primary]="owner.bookingsDateFilter() === 'past'"
+            [class.text-on-primary]="owner.bookingsDateFilter() === 'past'"
+            [class.text-on-primary-container]="owner.bookingsDateFilter() !== 'past'"
+            [class.hover:text-primary]="owner.bookingsDateFilter() !== 'past'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            Past
+          </button>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div
+          class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs overflow-x-auto"
+        >
+          <button
+            type="button"
+            (click)="owner.setBookingsStatusFilter('all')"
+            [class.bg-primary]="owner.bookingsStatusFilter() === 'all'"
+            [class.text-on-primary]="owner.bookingsStatusFilter() === 'all'"
+            [class.text-on-primary-container]="owner.bookingsStatusFilter() !== 'all'"
+            [class.hover:text-primary]="owner.bookingsStatusFilter() !== 'all'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            (click)="owner.setBookingsStatusFilter('confirmed')"
+            [class.bg-primary]="owner.bookingsStatusFilter() === 'confirmed'"
+            [class.text-on-primary]="owner.bookingsStatusFilter() === 'confirmed'"
+            [class.text-on-primary-container]="owner.bookingsStatusFilter() !== 'confirmed'"
+            [class.hover:text-primary]="owner.bookingsStatusFilter() !== 'confirmed'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            Confirmed
+          </button>
+          <button
+            type="button"
+            (click)="owner.setBookingsStatusFilter('completed')"
+            [class.bg-primary]="owner.bookingsStatusFilter() === 'completed'"
+            [class.text-on-primary]="owner.bookingsStatusFilter() === 'completed'"
+            [class.text-on-primary-container]="owner.bookingsStatusFilter() !== 'completed'"
+            [class.hover:text-primary]="owner.bookingsStatusFilter() !== 'completed'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            Completed
+          </button>
+          <button
+            type="button"
+            (click)="owner.setBookingsStatusFilter('cancelled')"
+            [class.bg-primary]="owner.bookingsStatusFilter() === 'cancelled'"
+            [class.text-on-primary]="owner.bookingsStatusFilter() === 'cancelled'"
+            [class.text-on-primary-container]="owner.bookingsStatusFilter() !== 'cancelled'"
+            [class.hover:text-primary]="owner.bookingsStatusFilter() !== 'cancelled'"
+            class="flex-1 sm:flex-none rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer whitespace-nowrap"
+          >
+            Cancelled
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   @if (owner.loadingBookings()) {
@@ -46,12 +183,22 @@
         <div
           class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5"
         >
-          <div class="space-y-3 min-w-0">
-            <span
-              class="bg-surface-container-low text-on-primary-container text-[11px] font-mono font-semibold px-2.5 py-1 rounded border border-outline-variant/20 inline-block break-all"
-            >
-              {{ res.refCode }}
-            </span>
+          <div class="space-y-2.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span
+                class="bg-surface-container-low text-on-primary-container text-[11px] font-mono font-semibold px-2.5 py-1 rounded border border-outline-variant/20 inline-block break-all"
+              >
+                {{ res.refCode }}
+              </span>
+              <span class="text-xs font-semibold text-primary">
+                {{ res.dinerName }}
+              </span>
+              @if (res.dinerEmail) {
+                <span class="text-[11px] text-on-primary-container break-all">
+                  ({{ res.dinerEmail }})
+                </span>
+              }
+            </div>
 
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-on-primary-container">
               <div class="flex items-center gap-1.5 text-primary font-medium">
@@ -91,7 +238,7 @@
               <button
                 type="button"
                 (click)="owner.updateReservationStatus(res.id, 'CANCELLED')"
-                class="bg-error text-on-error hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider transition-soft cursor-pointer shadow-sm"
+                class="bg-error text-on-error hover:opacity-90 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider uppercase transition-soft cursor-pointer shadow-sm"
               >
                 CANCEL
               </button>
@@ -122,14 +269,27 @@
     </div>
   } @else {
     <div
-      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container italic shadow-sm"
+      class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center text-xs text-on-primary-container shadow-sm space-y-2.5"
     >
       @if (!owner.ownerRestaurant()) {
-        Create your restaurant profile to start receiving reservations.
+        <p class="italic">Create your restaurant profile to start receiving reservations.</p>
       } @else if (owner.ownerRestaurant()?.status !== 'approved') {
-        Reservations will appear here after your restaurant is approved.
+        <p class="italic">Reservations will appear here after your restaurant is approved.</p>
+      } @else if (
+        owner.bookingsSearch() ||
+        owner.bookingsStatusFilter() !== 'all' ||
+        owner.bookingsDateFilter() !== 'all'
+      ) {
+        <p>No reservations match your current search or filter.</p>
+        <button
+          type="button"
+          (click)="owner.clearBookingsFilters()"
+          class="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+        >
+          Clear filters
+        </button>
       } @else {
-        No reservations yet. New customer bookings will appear here.
+        <p class="italic">No reservations yet. New customer bookings will appear here.</p>
       }
     </div>
   }

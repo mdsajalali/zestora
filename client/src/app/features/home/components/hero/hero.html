@@ -1,73 +1,422 @@
 <section
-  class="relative w-full bg-primary-container flex items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8 min-h-screen"
-  aria-label="Hero Section">
-  <div class="absolute inset-0 z-0">
-    <!-- w-full h-full object-cover object-center scale-105 animate-pulse duration-1000 -->
-    <!-- <img 
-      src="/hero_bg_img.png" 
-      alt="Exquisite Dining Experience" 
-      class="w-full h-full object-cover object-center"
-    /> -->
-    <video [muted]="true" autoplay loop playsinline preload="auto"
-      class="w-full h-full object-cover object-center pointer-events-none">
+  class="relative w-full min-h-screen bg-primary-container flex items-center justify-center overflow-x-clip px-4 sm:px-6 lg:px-8 pt-24 pb-20 sm:pt-28 sm:pb-24"
+  aria-label="Hero Section"
+>
+  <!-- Background Video & Cinematic Overlay -->
+  <div class="absolute inset-0 z-0 overflow-hidden">
+    <video
+      [muted]="true"
+      autoplay
+      loop
+      playsinline
+      preload="auto"
+      poster="/hero_bg_img.png"
+      class="w-full h-full object-cover object-center pointer-events-none scale-[1.02]"
+    >
       <source src="/hero_bg_video.mp4" type="video/mp4" />
     </video>
-    <div class="absolute inset-0 bg-black/40 backdrop-brightness-75"></div>
+    <div
+      class="absolute inset-0 bg-linear-to-b from-black/70 via-black/45 to-black/80"
+      aria-hidden="true"
+    ></div>
   </div>
 
-  <div class="relative z-10 max-w-5xl mx-auto text-center space-y-8 w-full flex flex-col items-center justify-center">
+  <!-- Hero Content -->
+  <div
+    class="relative z-10 max-w-6xl mx-auto w-full flex flex-col items-center text-center space-y-7 sm:space-y-9 animate-fadeIn"
+  >
+    <!-- Eyebrow Pill + Headline -->
+    <div class="space-y-4 max-w-3xl mx-auto">
+      <div
+        class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md px-4 py-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-secondary-container uppercase font-body shadow-sm"
+      >
+        <lucide-icon [img]="Sparkles" class="w-3.5 h-3.5 text-secondary-container"></lucide-icon>
+        <span>Exquisite Dining Experiences</span>
+      </div>
 
-    <div class="space-y-3">
-      <span class="text-xs sm:text-sm font-semibold tracking-widest text-on-primary uppercase font-body block">
-        EXQUISITE DINING EXPERIENCES
-      </span>
       <h1
-        class="font-display text-3xl sm:text-5xl lg:text-6xl tracking-tight font-normal text-on-primary leading-tight max-w-3xl mx-auto">
-        Curation for the Discerning Palette
+        class="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl tracking-tight font-normal text-on-primary leading-[1.08]"
+      >
+        Curation for the Discerning
+        <span class="italic text-secondary-container">Palate</span>
       </h1>
+
+      <p
+        class="text-sm sm:text-base text-white/80 max-w-xl mx-auto leading-relaxed font-body font-light"
+      >
+        Discover handpicked restaurants, live table availability, and effortless reservations at the
+        city's finest dining rooms.
+      </p>
     </div>
 
-    <form (submit)="onFindTable($event)"
-      class="w-full max-w-5xl bg-surface text-on-surface rounded-xl shadow-2xl p-2 sm:p-2.5 flex flex-col lg:flex-row items-center gap-2 border border-outline-variant/30">
-      <div
-        class="flex items-center gap-2.5 px-4 py-3 w-full lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
-        <lucide-icon [img]="Search" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <input type="text" required [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" name="searchQuery"
-          placeholder="Search cuisines, restaurant..."
-          class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none" />
-      </div>
+    <!-- Interactive Concierge Search Bar -->
+    <form
+      (submit)="onFindTable($event)"
+      class="relative z-30 w-full max-w-6xl rounded-2xl bg-surface-container-lowest/95 backdrop-blur-md text-on-surface shadow-2xl border border-white/30 p-2.5 sm:p-3 transition-soft"
+    >
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 lg:gap-1.5">
+        <!-- Cuisine / Restaurant -->
+        <label
+          (click)="closePopovers()"
+          class="lg:flex-[1.2] lg:min-w-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-container-low/60 lg:bg-transparent hover:bg-surface-container-low/80 focus-within:bg-surface-container-low transition-soft text-left cursor-text"
+        >
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest border border-outline-variant/25 text-secondary shadow-2xs"
+          >
+            <lucide-icon [img]="Search" class="w-4 h-4"></lucide-icon>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span
+              class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+            >
+              Cuisine or Venue
+            </span>
+            <input
+              type="text"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              name="searchQuery"
+              placeholder="Italian, sushi, rooftop..."
+              class="w-full bg-transparent text-sm font-medium text-primary placeholder:text-on-primary-container/70 focus:outline-none truncate"
+            />
+          </span>
+        </label>
 
-      <div
-        class="flex items-center gap-2.5 px-4 py-3 w-full lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
-        <lucide-icon [img]="MapPin" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <input type="text" required [ngModel]="locationQuery()" (ngModelChange)="locationQuery.set($event)" name="locationQuery"
-          placeholder="Location (e.g. Manhattan)"
-          class="w-full bg-transparent text-sm text-on-surface placeholder:text-on-primary-container focus:outline-none" />
-      </div>
+        <!-- Location -->
+        <label
+          (click)="closePopovers()"
+          class="lg:flex-1 lg:min-w-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-container-low/60 lg:bg-transparent hover:bg-surface-container-low/80 focus-within:bg-surface-container-low transition-soft text-left cursor-text lg:border-l lg:border-outline-variant/20 lg:rounded-l-none lg:pl-4"
+        >
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest border border-outline-variant/25 text-secondary shadow-2xs"
+          >
+            <lucide-icon [img]="MapPin" class="w-4 h-4"></lucide-icon>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span
+              class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+            >
+              Location
+            </span>
+            <input
+              type="text"
+              [ngModel]="locationQuery()"
+              (ngModelChange)="locationQuery.set($event)"
+              name="locationQuery"
+              placeholder="Location, city, or neighborhood..."
+              class="w-full bg-transparent text-sm font-medium text-primary placeholder:text-on-primary-container/70 focus:outline-none truncate"
+            />
+          </span>
+        </label>
 
-      <div
-        class="flex items-center gap-2.5 px-4 py-3 w-full sm:w-auto lg:flex-1 border-b lg:border-b-0 lg:border-r border-outline-variant/20">
-        <lucide-icon [img]="Calendar" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <input type="date" required [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" name="selectedDate"
-          class="w-full bg-transparent text-sm text-on-surface focus:outline-none cursor-pointer" />
-      </div>
+        <!-- Custom Date Picker -->
+        <div class="relative lg:w-56 lg:shrink-0">
+          <button
+            type="button"
+            (click)="toggleDatePicker($event)"
+            [attr.aria-expanded]="isDatePickerOpen()"
+            [class.bg-surface-container-low]="isDatePickerOpen()"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-container-low/60 lg:bg-transparent hover:bg-surface-container-low/80 transition-soft text-left cursor-pointer lg:border-l lg:border-outline-variant/20 lg:rounded-l-none lg:pl-4"
+          >
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest border border-outline-variant/25 text-secondary shadow-2xs"
+            >
+              <lucide-icon [img]="Calendar" class="w-4 h-4"></lucide-icon>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span
+                class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+              >
+                Date
+              </span>
+              <span
+                class="flex items-center justify-between gap-2 text-sm font-medium text-primary"
+              >
+                <span class="truncate">{{ formattedDateLabel() }}</span>
+                <lucide-icon
+                  [img]="ChevronDown"
+                  class="w-4 h-4 text-on-primary-container shrink-0 transition-transform duration-200"
+                  [class.rotate-180]="isDatePickerOpen()"
+                ></lucide-icon>
+              </span>
+            </span>
+          </button>
 
-      <div class="flex items-center gap-2.5 px-4 py-3 w-full sm:w-auto lg:w-44">
-        <lucide-icon [img]="Users" class="w-4 h-4 text-on-primary-container shrink-0"></lucide-icon>
-        <select required [ngModel]="selectedGuests()" (ngModelChange)="selectedGuests.set($event)" name="selectedGuests"
-          class="w-full bg-transparent text-sm text-on-surface focus:outline-none cursor-pointer">
-          <option value="1">1 Guest</option>
-          <option value="2">2 Guests</option>
-          <option value="3">3 Guests</option>
-          <option value="4">4+ Guests</option>
-        </select>
-      </div>
+          <!-- Custom Calendar Popover -->
+          @if (isDatePickerOpen()) {
+            <div
+              (click)="$event.stopPropagation()"
+              [class.top-full]="datePickerPlacement() === 'bottom'"
+              [class.mt-3]="datePickerPlacement() === 'bottom'"
+              [class.bottom-full]="datePickerPlacement() === 'top'"
+              [class.mb-3]="datePickerPlacement() === 'top'"
+              class="absolute left-0 sm:left-auto sm:right-0 lg:left-0 z-50 w-full sm:w-80 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xl text-left animate-fadeIn space-y-4"
+            >
+              <!-- Quick Date Pills -->
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="selectQuickDate(0, $event)"
+                  class="flex-1 rounded-lg border border-outline-variant/25 bg-surface-container-low px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:border-secondary hover:text-secondary transition-soft cursor-pointer"
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  (click)="selectQuickDate(1, $event)"
+                  class="flex-1 rounded-lg border border-outline-variant/25 bg-surface-container-low px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:border-secondary hover:text-secondary transition-soft cursor-pointer"
+                >
+                  Tomorrow
+                </button>
+                <button
+                  type="button"
+                  (click)="selectWeekend($event)"
+                  class="flex-1 rounded-lg border border-outline-variant/25 bg-surface-container-low px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:border-secondary hover:text-secondary transition-soft cursor-pointer"
+                >
+                  Weekend
+                </button>
+              </div>
 
-      <button type="submit"
-        class="w-full lg:w-auto bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-8 py-3.5 rounded-lg text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer whitespace-nowrap flex items-center justify-center">
-        FIND A TABLE
-      </button>
+              <!-- Month Navigation -->
+              <div class="flex items-center justify-between">
+                <button
+                  type="button"
+                  (click)="prevMonth($event)"
+                  [disabled]="!canGoPrevMonth()"
+                  aria-label="Previous month"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/25 text-primary hover:bg-surface-container-low disabled:opacity-30 disabled:cursor-not-allowed transition-soft cursor-pointer"
+                >
+                  <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
+                </button>
+                <span class="font-display text-base font-medium text-primary">
+                  {{ monthLabel() }}
+                </span>
+                <button
+                  type="button"
+                  (click)="nextMonth($event)"
+                  aria-label="Next month"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/25 text-primary hover:bg-surface-container-low transition-soft cursor-pointer"
+                >
+                  <lucide-icon [img]="ChevronRight" class="w-4 h-4"></lucide-icon>
+                </button>
+              </div>
+
+              <!-- Weekday Header -->
+              <div class="grid grid-cols-7 gap-1 text-center">
+                @for (day of weekdays; track day) {
+                  <span
+                    class="text-[10px] font-semibold uppercase tracking-wider text-on-primary-container py-1"
+                  >
+                    {{ day }}
+                  </span>
+                }
+              </div>
+
+              <!-- Day Grid -->
+              <div class="grid grid-cols-7 gap-1 text-center">
+                @for (cell of calendarCells(); track cell.iso) {
+                  <button
+                    type="button"
+                    (click)="selectDateCell(cell, $event)"
+                    [disabled]="cell.isPast"
+                    [class.bg-primary]="selectedDate() === cell.iso"
+                    [class.text-on-primary]="selectedDate() === cell.iso"
+                    [class.font-semibold]="selectedDate() === cell.iso || cell.isToday"
+                    [class.shadow-xs]="selectedDate() === cell.iso"
+                    [class.ring-1]="cell.isToday && selectedDate() !== cell.iso"
+                    [class.ring-secondary]="cell.isToday && selectedDate() !== cell.iso"
+                    [class.text-secondary]="cell.isToday && selectedDate() !== cell.iso"
+                    [class.text-primary]="
+                      cell.isCurrentMonth &&
+                      !cell.isPast &&
+                      selectedDate() !== cell.iso &&
+                      !cell.isToday
+                    "
+                    [class.text-on-primary-container/50]="
+                      !cell.isCurrentMonth && !cell.isPast && selectedDate() !== cell.iso
+                    "
+                    [class.hover:bg-surface-container-low]="
+                      !cell.isPast && selectedDate() !== cell.iso
+                    "
+                    class="h-9 w-full rounded-lg text-xs transition-soft disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center"
+                  >
+                    {{ cell.day }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Custom Guests Picker -->
+        <div class="relative lg:w-44 lg:shrink-0">
+          <button
+            type="button"
+            (click)="toggleGuestsPicker($event)"
+            [attr.aria-expanded]="isGuestsPickerOpen()"
+            [class.bg-surface-container-low]="isGuestsPickerOpen()"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-container-low/60 lg:bg-transparent hover:bg-surface-container-low/80 transition-soft text-left cursor-pointer lg:border-l lg:border-outline-variant/20 lg:rounded-l-none lg:pl-4"
+          >
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest border border-outline-variant/25 text-secondary shadow-2xs"
+            >
+              <lucide-icon [img]="Users" class="w-4 h-4"></lucide-icon>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span
+                class="block text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+              >
+                Guests
+              </span>
+              <span
+                class="flex items-center justify-between gap-2 text-sm font-medium text-primary"
+              >
+                <span class="truncate">{{ guestsLabel() }}</span>
+                <lucide-icon
+                  [img]="ChevronDown"
+                  class="w-4 h-4 text-on-primary-container shrink-0 transition-transform duration-200"
+                  [class.rotate-180]="isGuestsPickerOpen()"
+                ></lucide-icon>
+              </span>
+            </span>
+          </button>
+
+          <!-- Custom Guests Popover -->
+          @if (isGuestsPickerOpen()) {
+            <div
+              (click)="$event.stopPropagation()"
+              [class.top-full]="guestsPickerPlacement() === 'bottom'"
+              [class.mt-3]="guestsPickerPlacement() === 'bottom'"
+              [class.bottom-full]="guestsPickerPlacement() === 'top'"
+              [class.mb-3]="guestsPickerPlacement() === 'top'"
+              class="absolute right-0 z-50 w-full sm:w-72 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xl text-left animate-fadeIn space-y-4"
+            >
+              <!-- Stepper Row -->
+              <div
+                class="flex items-center justify-between gap-3 pb-3 border-b border-outline-variant/20"
+              >
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+                    Party Size
+                  </p>
+                  <p class="text-[11px] text-on-primary-container">Select 1 to 12 guests</p>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    (click)="decrementGuests($event)"
+                    [disabled]="selectedGuests() <= 1"
+                    aria-label="Decrease guests"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/35 bg-surface-container-low text-primary hover:border-secondary hover:text-secondary disabled:opacity-35 disabled:cursor-not-allowed transition-soft cursor-pointer"
+                  >
+                    <lucide-icon [img]="Minus" class="w-3.5 h-3.5"></lucide-icon>
+                  </button>
+                  <span class="w-6 text-center text-sm font-semibold text-primary">
+                    {{ selectedGuests() }}
+                  </span>
+                  <button
+                    type="button"
+                    (click)="incrementGuests($event)"
+                    [disabled]="selectedGuests() >= 12"
+                    aria-label="Increase guests"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/35 bg-surface-container-low text-primary hover:border-secondary hover:text-secondary disabled:opacity-35 disabled:cursor-not-allowed transition-soft cursor-pointer"
+                  >
+                    <lucide-icon [img]="Plus" class="w-3.5 h-3.5"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Preset Pills -->
+              <div class="space-y-2">
+                <p
+                  class="text-[10px] font-semibold uppercase tracking-widest text-on-primary-container"
+                >
+                  Quick Select
+                </p>
+                <div class="grid grid-cols-3 gap-2">
+                  @for (preset of guestPresets; track preset) {
+                    <button
+                      type="button"
+                      (click)="selectGuestPreset(preset, $event)"
+                      [class.bg-primary]="selectedGuests() === preset"
+                      [class.text-on-primary]="selectedGuests() === preset"
+                      [class.border-primary]="selectedGuests() === preset"
+                      [class.bg-surface-container-low]="selectedGuests() !== preset"
+                      [class.text-primary]="selectedGuests() !== preset"
+                      [class.border-outline-variant/25]="selectedGuests() !== preset"
+                      class="rounded-xl border py-2 text-xs font-semibold hover:border-secondary transition-soft cursor-pointer text-center"
+                    >
+                      {{ preset }} {{ preset === 1 ? 'Guest' : 'Guests' }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <button
+                type="button"
+                (click)="closePopovers()"
+                class="w-full rounded-xl bg-primary py-2.5 text-[11px] font-semibold uppercase tracking-widest text-on-primary hover:bg-secondary transition-soft cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Submit Button -->
+        <div class="sm:col-span-2 lg:shrink-0 lg:pl-1.5">
+          <button
+            type="submit"
+            class="group w-full h-12 lg:h-14 bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary px-6 rounded-xl text-xs font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
+          >
+            <span>Find a Table</span>
+            <lucide-icon
+              [img]="ArrowRight"
+              class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5"
+            ></lucide-icon>
+          </button>
+        </div>
+      </div>
     </form>
 
+    <!-- Quick Interactive Discovery Chips (from live cuisines API) -->
+    @if (quickFilters().length > 0) {
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pt-1">
+        <span class="text-[11px] font-medium uppercase tracking-widest text-white/60 mr-1">
+          Popular:
+        </span>
+        @for (chip of quickFilters(); track chip.label) {
+          <button
+            type="button"
+            (click)="onQuickFilter(chip)"
+            class="rounded-full border border-white/20 bg-white/10 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-white/90 hover:bg-secondary hover:border-secondary hover:text-on-secondary transition-soft cursor-pointer"
+          >
+            {{ chip.label }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Trust Highlights -->
+    <div
+      class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-2 text-xs text-white/75"
+    >
+      <span class="inline-flex items-center gap-1.5">
+        <lucide-icon
+          [img]="CheckCircle2"
+          class="w-3.5 h-3.5 text-secondary-container"
+        ></lucide-icon>
+        Instant Confirmation
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <lucide-icon [img]="Clock" class="w-3.5 h-3.5 text-secondary-container"></lucide-icon>
+        Live Table Availability
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <lucide-icon [img]="ShieldCheck" class="w-3.5 h-3.5 text-secondary-container"></lucide-icon>
+        No Booking Fees
+      </span>
+    </div>
   </div>
 </section>

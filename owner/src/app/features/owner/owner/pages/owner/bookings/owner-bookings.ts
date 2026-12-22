@@ -1,7 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule, Calendar, Clock, Users, Search, X } from 'lucide-angular';
+import { LucideAngularModule, Calendar, Clock, Users, Search, X, Phone, Sparkles, MessageSquare } from 'lucide-angular';
 import { Pagination } from '../../../../../../shared/components/pagination/pagination';
 import { Owner } from '../owner';
 
@@ -19,6 +19,9 @@ export class OwnerBookings implements OnInit {
   readonly Users = Users;
   readonly Search = Search;
   readonly X = X;
+  readonly Phone = Phone;
+  readonly Sparkles = Sparkles;
+  readonly MessageSquare = MessageSquare;
 
   ngOnInit(): void {
     this.owner.fetchOwnerBookings();

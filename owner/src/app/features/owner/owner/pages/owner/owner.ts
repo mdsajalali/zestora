@@ -30,9 +30,12 @@ export interface Reservation {
   refCode: string;
   dinerName: string;
   dinerEmail: string;
+  dinerPhone: string;
   partySize: string;
   time: string;
   date: string;
+  occasion: string;
+  specialRequests: string;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 }
 
@@ -102,6 +105,7 @@ export class Owner implements OnInit {
   saveMessage = signal<string>('');
   saveError = signal<string>('');
   loadingBookings = signal<boolean>(false);
+  updatingBookingId = signal<string | null>(null);
   bookingsError = signal<string>('');
   bookingsLoaded = signal(false);
   reviews = signal<OwnerReview[]>([]);
@@ -282,7 +286,13 @@ export class Owner implements OnInit {
           openingHours: restaurant.openingHours ?? 'Available for reservations',
           phone: restaurant.phone ?? '',
         });
-        this.selectedSlots.set(restaurant.availableSlots ?? []);
+        const savedSlots = Array.isArray(restaurant.availableSlots)
+          ? restaurant.availableSlots.map((slot: string) => String(slot).trim()).filter(Boolean)
+          : [];
+        if (savedSlots.length) {
+          this.timeSlots.set([...new Set([...this.timeSlots(), ...savedSlots])].sort());
+        }
+        this.selectedSlots.set(savedSlots);
         const existingGallery = Array.isArray(restaurant.galleryImages)
           ? restaurant.galleryImages
           : [];
@@ -347,11 +357,14 @@ export class Owner implements OnInit {
         const mapped: Reservation[] = list.map((booking: any) => ({
           id: booking._id,
           refCode: booking.bookingId || booking._id,
-          dinerName: booking.user?.name ?? 'Guest',
-          dinerEmail: booking.user?.email ?? '',
+          dinerName: booking.guestName || booking.user?.name || 'Guest',
+          dinerEmail: booking.guestEmail || booking.user?.email || '',
+          dinerPhone: booking.guestPhone || booking.user?.phone || '',
           partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
           time: this.formatTimeRange(booking.time),
           date: this.formatDate(booking.date),
+          occasion: booking.occasion || '',
+          specialRequests: booking.specialRequests || '',
           status:
             booking.status === 'cancelled'
               ? 'CANCELLED'
@@ -597,18 +610,28 @@ export class Owner implements OnInit {
   }
 
   updateReservationStatus(id: string, status: 'COMPLETED' | 'CANCELLED'): void {
+    if (this.updatingBookingId()) return;
     const apiStatus = status.toLowerCase();
+    this.updatingBookingId.set(id);
+    this.bookingsError.set('');
     this.apiService.PUT<any>(`/owner/bookings/${id}/status`, { status: apiStatus })
       .then(() => {
-        this.reservations.update((list) =>
-          list.map((res) => (res.id === id ? { ...res, status } : res)),
-        );
+        if (this.bookingsStatusFilter() !== 'all') {
+          this.fetchOwnerBookings(this.bookingsPage(), true);
+        } else {
+          this.reservations.update((list) =>
+            list.map((res) => (res.id === id ? { ...res, status } : res)),
+          );
+        }
         this.confirmedBookingsCount.update((count) => Math.max(0, count - 1));
       })
       .catch((error) => {
         console.error('Error updating booking status:', error);
-        this.saveError.set(error?.response?.data?.message || 'Failed to update booking');
-      });
+        this.bookingsError.set(
+          error?.response?.data?.message || 'Failed to update reservation status. Please try again.',
+        );
+      })
+      .finally(() => this.updatingBookingId.set(null));
   }
 
   onSaveProfile(event: Event): void {

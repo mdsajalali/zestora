@@ -446,18 +446,29 @@ export const getRestaurantAvailability = async (
             res.status(400).json({ message: "Please provide a valid date" });
             return;
         }
-        // Get all active bookings on this date for the restaurant
+
+        const dayStart = new Date(
+            Date.UTC(
+                bookingDate.getUTCFullYear(),
+                bookingDate.getUTCMonth(),
+                bookingDate.getUTCDate(),
+            ),
+        );
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+
+        // Get all active (non-cancelled) bookings on this date for the restaurant
         const bookings = await Booking.find({
             restaurant: restaurant._id,
-            date: bookingDate,
-            status: "confirmed",
+            date: { $gte: dayStart, $lt: dayEnd },
+            status: { $in: ["confirmed", "completed"] },
         });
 
         // Map slots to available capacities
         const availability = restaurant.availableSlots.map((slot) => {
+            const normalizedSlot = String(slot).trim();
             const bookedSeats = bookings
-                .filter((booking) => booking.time === slot)
-                .reduce((total, booking) => total + booking.guests, 0);
+                .filter((booking) => String(booking.time).trim() === normalizedSlot)
+                .reduce((total, booking) => total + Number(booking.guests || 0), 0);
 
             const totalSeats = restaurant.totalSeats || 0;
             const availableSeats = Math.max(0, totalSeats - bookedSeats);
@@ -469,6 +480,7 @@ export const getRestaurantAvailability = async (
             };
         });
 
+        res.setHeader("Cache-Control", "no-store");
         res.json(availability);
     } catch (error: any) {
         console.error(error);

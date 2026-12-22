@@ -70,17 +70,25 @@ export const createBooking = async (
             return;
         }
 
-        // Verify seat availability
+        // Verify seat availability using a normalized UTC day range
+        const dayStart = new Date(
+            Date.UTC(
+                bookingDate.getUTCFullYear(),
+                bookingDate.getUTCMonth(),
+                bookingDate.getUTCDate(),
+            ),
+        );
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
 
         const existingBookings = await Booking.find({
             restaurant: restaurantId,
-            date: new Date(date),
-            time,
-            status: "confirmed",
+            date: { $gte: dayStart, $lt: dayEnd },
+            time: String(time).trim(),
+            status: { $in: ["confirmed", "completed"] },
         });
 
         const bookedSeats = existingBookings.reduce(
-            (total, booking) => total + booking.guests,
+            (total, booking) => total + Number(booking.guests || 0),
             0,
         );
         const totalSeats = restaurant.totalSeats || 20;
@@ -96,8 +104,8 @@ export const createBooking = async (
         const booking = await Booking.create({
             user: req.user?._id,
             restaurant: restaurantId,
-            date: new Date(date),
-            time,
+            date: dayStart,
+            time: String(time).trim(),
             guests: Number(guests),
             occasion,
             specialRequests,

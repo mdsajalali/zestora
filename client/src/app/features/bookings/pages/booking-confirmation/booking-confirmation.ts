@@ -27,20 +27,21 @@ export class BookingConfirmation implements OnInit {
   guestCount = signal<number>(2);
 
   occasions: string[] = [
-    'None',
     'Birthday',
     'Anniversary',
     'Date Night',
     'Business Dining',
+    'Casual Dining',
+    'Other',
   ];
 
   reservationForm = this.fb.nonNullable.group({
-    fullName: ['', [Validators.required]],
+    fullName: ['', [Validators.required, Validators.pattern(/\S/)]],
     email: ['', [Validators.required, Validators.email]],
-    phone: ['', [Validators.required]],
-    occasion: ['None'],
+    phone: ['', [Validators.required, Validators.pattern(/\S/)]],
+    occasion: ['', [Validators.required]],
+    otherOccasion: [''],
     specialRequests: [''],
-    subscribe: [false],
   });
 
   constructor() {
@@ -49,6 +50,17 @@ export class BookingConfirmation implements OnInit {
       this.selectedSlot.set(params.get('slot') ?? '');
       this.selectedDate.set(params.get('date') ?? '');
       this.guestCount.set(Number.parseInt(params.get('guests') ?? '2', 10) || 2);
+    });
+
+    this.reservationForm.controls.occasion.valueChanges.subscribe((value) => {
+      const otherControl = this.reservationForm.controls.otherOccasion;
+      if (value === 'Other') {
+        otherControl.setValidators([Validators.required, Validators.pattern(/\S/)]);
+      } else {
+        otherControl.clearValidators();
+        otherControl.setValue('');
+      }
+      otherControl.updateValueAndValidity();
     });
   }
 
@@ -107,6 +119,8 @@ export class BookingConfirmation implements OnInit {
     }
 
     const payload = this.reservationForm.getRawValue();
+    const resolvedOccasion =
+      payload.occasion === 'Other' ? payload.otherOccasion.trim() : payload.occasion;
     this.confirming.set(true);
     this.errorMessage.set('');
 
@@ -115,8 +129,8 @@ export class BookingConfirmation implements OnInit {
       date: this.selectedDate(),
       time: this.selectedSlot(),
       guests: this.guestCount(),
-      occasion: payload.occasion === 'None' ? '' : payload.occasion,
-      specialRequests: payload.specialRequests,
+      occasion: resolvedOccasion,
+      specialRequests: payload.specialRequests.trim(),
     }).then(response => {
       this.confirmedBooking.set(response.data);
     }).catch(error => {

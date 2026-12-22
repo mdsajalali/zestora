@@ -70,13 +70,6 @@
               <div class="h-3 w-48 rounded bg-neutral-200"></div>
               <div class="h-24 w-full rounded border border-neutral-200 bg-neutral-100"></div>
             </div>
-            <div class="flex items-start gap-3 pt-1">
-              <div class="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-sm bg-neutral-200"></div>
-              <div class="flex-1 space-y-2">
-                <div class="h-3 w-full rounded bg-neutral-200"></div>
-                <div class="h-3 w-4/5 rounded bg-neutral-200"></div>
-              </div>
-            </div>
             <div class="h-12 w-full rounded bg-neutral-300"></div>
           </div>
         </section>
@@ -289,12 +282,13 @@
                 <label
                   for="fullName"
                   class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500 mb-2"
-                  >FULL NAME</label
+                  >FULL NAME <span class="text-red-500">*</span></label
                 >
                 <input
                   id="fullName"
                   type="text"
                   formControlName="fullName"
+                  required
                   class="w-full border-0 border-b border-neutral-300 pb-2 text-sm text-neutral-900 focus:border-black focus:ring-0 focus:outline-none bg-transparent"
                 />
                 @if (
@@ -308,12 +302,13 @@
                 <label
                   for="email"
                   class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500 mb-2"
-                  >EMAIL ADDRESS</label
+                  >EMAIL ADDRESS <span class="text-red-500">*</span></label
                 >
                 <input
                   id="email"
                   type="email"
                   formControlName="email"
+                  required
                   class="w-full border-0 border-b border-neutral-300 pb-2 text-sm text-neutral-900 focus:border-black focus:ring-0 focus:outline-none bg-transparent"
                 />
                 @if (
@@ -328,12 +323,13 @@
                 <label
                   for="phone"
                   class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500 mb-2"
-                  >PHONE NUMBER</label
+                  >PHONE NUMBER <span class="text-red-500">*</span></label
                 >
                 <input
                   id="phone"
                   type="text"
                   formControlName="phone"
+                  required
                   class="w-full border-0 border-b border-neutral-300 pb-2 text-sm text-neutral-900 focus:border-black focus:ring-0 focus:outline-none bg-transparent"
                 />
                 @if (
@@ -346,19 +342,50 @@
                 <label
                   for="occasion"
                   class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500 mb-2"
-                  >SPECIAL OCCASION</label
+                  >SPECIAL OCCASION <span class="text-red-500">*</span></label
                 >
                 <select
                   id="occasion"
                   formControlName="occasion"
+                  required
                   class="w-full border-0 border-b border-neutral-300 pb-2 text-sm text-neutral-900 focus:border-black focus:ring-0 focus:outline-none bg-transparent cursor-pointer"
                 >
+                  <option value="" disabled>Select an occasion</option>
                   @for (item of occasions; track item) {
                     <option [value]="item">{{ item }}</option>
                   }
                 </select>
+                @if (
+                  reservationForm.controls.occasion.touched &&
+                  reservationForm.controls.occasion.invalid
+                ) {
+                  <p class="mt-1 text-[11px] text-red-600">Please select a special occasion.</p>
+                }
               </div>
             </div>
+            @if (reservationForm.controls.occasion.value === 'Other') {
+              <div class="pt-2">
+                <label
+                  for="otherOccasion"
+                  class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500 mb-2"
+                  >SPECIFY OCCASION <span class="text-red-500">*</span></label
+                >
+                <input
+                  id="otherOccasion"
+                  type="text"
+                  formControlName="otherOccasion"
+                  required
+                  placeholder="e.g., Engagement, Graduation, Family Gathering..."
+                  class="w-full border-0 border-b border-neutral-300 pb-2 text-sm text-neutral-900 placeholder-neutral-400 focus:border-black focus:ring-0 focus:outline-none bg-transparent"
+                />
+                @if (
+                  reservationForm.controls.otherOccasion.touched &&
+                  reservationForm.controls.otherOccasion.invalid
+                ) {
+                  <p class="mt-1 text-[11px] text-red-600">Please specify your occasion.</p>
+                }
+              </div>
+            }
             <div class="pt-2">
               <label
                 for="requests"
@@ -373,26 +400,11 @@
                 class="w-full rounded border border-neutral-200 p-3.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-black focus:ring-0 resize-y"
               ></textarea>
             </div>
-            <div class="pt-1 flex items-start space-x-3">
-              <input
-                id="newsletter"
-                type="checkbox"
-                formControlName="subscribe"
-                class="mt-0.5 h-3.5 w-3.5 rounded-sm border-neutral-300 text-black focus:ring-black cursor-pointer"
-              />
-              <label
-                for="newsletter"
-                class="text-xs text-neutral-500 leading-snug cursor-pointer select-none"
-              >
-                Send me seasonal tasting menu invitations and private chef event notifications from
-                Zestora.
-              </label>
-            </div>
             <div class="pt-2">
               <button
                 type="submit"
-                [disabled]="confirming()"
-                class="w-full bg-black text-white text-xs font-semibold uppercase tracking-[0.18em] py-4 hover:bg-neutral-800 disabled:opacity-60 transition-colors cursor-pointer rounded"
+                [disabled]="confirming() || reservationForm.invalid"
+                class="w-full bg-black text-white text-xs font-semibold uppercase tracking-[0.18em] py-4 hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer rounded"
               >
                 {{ confirming() ? 'CONFIRMING...' : 'BOOK TABLE' }}
               </button>

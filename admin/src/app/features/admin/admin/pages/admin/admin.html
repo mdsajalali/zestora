@@ -1948,341 +1948,462 @@
 
   <!-- Create / Edit Restaurant Modal -->
   @if (isRestaurantModalOpen()) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
       <div
-        class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+        class="fixed inset-0 bg-black/65 backdrop-blur-xs"
         (click)="isRestaurantModalOpen.set(false)"
       ></div>
       <div
-        class="relative z-10 w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-6 animate-fadeIn"
+        class="relative z-10 w-full max-w-4xl max-h-[92vh] flex flex-col bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-2xl overflow-hidden animate-fadeIn"
       >
-        <div class="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-          <h3 class="font-display text-xl text-primary">
-            {{ selectedRestaurant() ? 'Edit Restaurant' : 'Add Restaurant' }}
-          </h3>
+        <!-- Sticky Modal Header -->
+        <div
+          class="flex items-center justify-between gap-4 px-6 sm:px-8 py-5 border-b border-outline-variant/20 bg-surface-container-low/50 shrink-0"
+        >
+          <div class="space-y-0.5">
+            <span class="text-[10px] font-semibold tracking-[0.2em] uppercase text-secondary block">
+              {{ selectedRestaurant() ? 'EDIT ESTABLISHMENT' : 'NEW ESTABLISHMENT' }}
+            </span>
+            <h3 class="font-display text-2xl font-normal text-primary tracking-tight">
+              {{ selectedRestaurant() ? 'Update Restaurant' : 'Create Restaurant' }}
+            </h3>
+          </div>
           <button
             type="button"
             (click)="isRestaurantModalOpen.set(false)"
-            class="p-2 rounded-lg text-on-primary-container hover:text-primary hover:bg-surface-container-low cursor-pointer"
+            class="w-9 h-9 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-on-primary-container hover:text-primary hover:border-primary transition-soft flex items-center justify-center cursor-pointer"
             aria-label="Close modal"
           >
-            <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+            <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
           </button>
         </div>
 
-        @if (errorMessage()) {
-          <p
-            role="alert"
-            class="rounded-lg bg-error-container px-4 py-3 text-xs text-on-error-container"
-          >
-            {{ errorMessage() }}
-          </p>
-        }
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Restaurant Name *</label
+        <!-- Scrollable Form Body -->
+        <div class="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6">
+          @if (errorMessage()) {
+            <p
+              role="alert"
+              class="rounded-xl border border-error/30 bg-error-container px-4 py-3 text-xs font-medium text-on-error-container"
             >
-            <input
-              [(ngModel)]="restaurantForm().name"
-              name="adminName"
-              placeholder="Restaurant name"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Cuisine *</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().cuisine"
-              name="adminCuisine"
-              placeholder="Italian"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2 sm:col-span-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Description *</label
-            >
-            <textarea
-              [(ngModel)]="restaurantForm().description"
-              name="adminDescription"
-              rows="3"
-              placeholder="Restaurant description"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs resize-none"
-            ></textarea>
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Price Range</label
-            >
-            <select
-              [(ngModel)]="restaurantForm().priceRange"
-              name="adminPrice"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            >
-              <option value="$">$ — Budget-friendly (most affordable)</option>
-              <option value="$$">$$ — Moderate (mid-range)</option>
-              <option value="$$$">$$$ — Upscale (higher-priced)</option>
-              <option value="$$$$">$$$$ — Fine dining (premium)</option>
-            </select>
-            <p class="text-[11px] text-on-primary-container">
-              This is a relative price level, not a fixed menu price. More dollar signs mean a
-              higher price.
+              {{ errorMessage() }}
             </p>
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Status</label
-            >
-            <select
-              [(ngModel)]="restaurantForm().status"
-              name="adminStatus"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            >
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Location *</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().location"
-              name="adminLocation"
-              placeholder="City"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Address *</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().address"
-              name="adminAddress"
-              placeholder="Full address"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Executive Chef *</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().chef"
-              name="adminChef"
-              placeholder="Chef name"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Phone</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().phone"
-              name="adminPhone"
-              placeholder="+880..."
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Opening Hours</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().openingHours"
-              name="adminOpening"
-              placeholder="09:00 - 21:00"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Total Seats</label
-            >
-            <input
-              type="number"
-              min="1"
-              [(ngModel)]="restaurantForm().totalSeats"
-              name="adminSeats"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2 sm:col-span-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Tags (comma separated)</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().tags"
-              name="adminTags"
-              placeholder="Romantic, Fine Dining"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2 sm:col-span-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Available Slots (comma separated)</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().availableSlots"
-              name="adminSlots"
-              placeholder="12:00,13:00,19:00"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="sm:col-span-2 flex flex-wrap items-center gap-6 pt-1">
-            <label class="inline-flex items-center gap-2.5 text-xs font-medium text-primary cursor-pointer">
-              <input
-                type="checkbox"
-                [(ngModel)]="restaurantForm().featured"
-                name="adminFeatured"
-                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
-              />
-              <span>Featured Restaurant</span>
-            </label>
-            <label class="inline-flex items-center gap-2.5 text-xs font-medium text-primary cursor-pointer">
-              <input
-                type="checkbox"
-                [(ngModel)]="restaurantForm().exclusive"
-                name="adminExclusive"
-                class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer"
-              />
-              <span>Exclusive Listing</span>
-            </label>
-          </div>
-          <div class="space-y-2 sm:col-span-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Owner Account *</label
-            >
-            <select
-              [ngModel]="restaurantForm().ownerId"
-              (ngModelChange)="onOwnerChange($event)"
-              name="adminOwner"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            >
-              <option value="">Select owner account</option>
-              @for (owner of owners(); track owner._id) {
-                <option [value]="owner._id">{{ owner.name }} ({{ owner.email }})</option>
-              }
-            </select>
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Owner Name</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().ownerName"
-              name="adminOwnerName"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Owner Email</label
-            >
-            <input
-              type="email"
-              [(ngModel)]="restaurantForm().ownerEmail"
-              name="adminOwnerEmail"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2 sm:col-span-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Owner Phone</label
-            >
-            <input
-              [(ngModel)]="restaurantForm().ownerPhone"
-              name="adminOwnerPhone"
-              class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg px-4 py-3 text-xs"
-            />
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Cover Image</label
-            >
-            <div
-              class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low flex flex-col sm:flex-row items-start sm:items-center gap-4"
-            >
-              @if (coverPreview()) {
-                <div class="relative group w-36 h-20 shrink-0">
-                  <img
-                    [src]="coverPreview()"
-                    alt="Cover preview"
-                    class="w-full h-full rounded-lg object-cover"
-                  />
-                  <button
-                    type="button"
-                    (click)="removeCover()"
-                    class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer"
-                    title="Remove cover image"
-                  >
-                    <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
-                  </button>
-                </div>
-              } @else {
-                <div
-                  class="w-36 h-20 rounded-lg border border-outline-variant/20 bg-surface-container-high shrink-0"
-                ></div>
-              }
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                (change)="onCoverSelected($event)"
-                class="w-full text-xs"
-              />
+          }
+
+          <!-- SECTION 1: BASIC IDENTITY -->
+          <section
+            class="rounded-2xl border border-outline-variant/25 bg-surface-container-low/35 p-5 space-y-4"
+          >
+            <div class="flex items-center gap-2.5 pb-2.5 border-b border-outline-variant/20">
+              <span
+                class="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-secondary shrink-0"
+              >
+                <lucide-icon [img]="Store" class="w-3.5 h-3.5"></lucide-icon>
+              </span>
+              <h4 class="font-display text-base font-medium text-primary">
+                Identity &amp; Culinary Profile
+              </h4>
             </div>
-          </div>
-          <div class="space-y-2">
-            <label class="text-[10px] font-semibold uppercase text-on-primary-container"
-              >Gallery Images (up to 8)</label
-            >
-            <div
-              class="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-low space-y-3"
-            >
-              @if (galleryPreviews().length > 0) {
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  @for (preview of galleryPreviews(); track preview; let index = $index) {
-                    <div class="relative group">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Restaurant Name <span class="text-error">*</span>
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().name"
+                  name="adminName"
+                  placeholder="e.g. L'Artiste"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Cuisine <span class="text-error">*</span>
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().cuisine"
+                  name="adminCuisine"
+                  placeholder="e.g. French, Italian"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Executive Chef <span class="text-error">*</span>
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().chef"
+                  name="adminChef"
+                  placeholder="Chef name"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Price Range
+                </label>
+                <select
+                  [(ngModel)]="restaurantForm().priceRange"
+                  name="adminPrice"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 cursor-pointer"
+                >
+                  <option value="$">$ — Budget-friendly</option>
+                  <option value="$$">$$ — Moderate (mid-range)</option>
+                  <option value="$$$">$$$ — Upscale dining</option>
+                  <option value="$$$$">$$$$ — Fine dining (luxury)</option>
+                </select>
+              </div>
+              <div class="space-y-1.5 sm:col-span-2">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Description <span class="text-error">*</span>
+                </label>
+                <textarea
+                  [(ngModel)]="restaurantForm().description"
+                  name="adminDescription"
+                  rows="3"
+                  placeholder="Describe the dining room, culinary style, and signature dishes..."
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-3 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 resize-y transition-soft"
+                ></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 2: LOCATION, HOURS & SLOTS -->
+          <section
+            class="rounded-2xl border border-outline-variant/25 bg-surface-container-low/35 p-5 space-y-4"
+          >
+            <div class="flex items-center gap-2.5 pb-2.5 border-b border-outline-variant/20">
+              <span
+                class="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-secondary shrink-0"
+              >
+                <lucide-icon [img]="MapPin" class="w-3.5 h-3.5"></lucide-icon>
+              </span>
+              <h4 class="font-display text-base font-medium text-primary">
+                Location, Capacity &amp; Schedule
+              </h4>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  City / Location <span class="text-error">*</span>
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().location"
+                  name="adminLocation"
+                  placeholder="e.g. Manhattan, NY"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5 sm:col-span-2">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Full Address <span class="text-error">*</span>
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().address"
+                  name="adminAddress"
+                  placeholder="Full street address"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Phone
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().phone"
+                  name="adminPhone"
+                  placeholder="+880..."
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Opening Hours
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().openingHours"
+                  name="adminOpening"
+                  placeholder="09:00 - 21:00"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Total Seats
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  [(ngModel)]="restaurantForm().totalSeats"
+                  name="adminSeats"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Available Slots (comma separated)
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().availableSlots"
+                  name="adminSlots"
+                  placeholder="12:00, 13:00, 18:00, 19:30, 21:00"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Tags (comma separated)
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().tags"
+                  name="adminTags"
+                  placeholder="Romantic, Fine Dining, Rooftop"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary placeholder:text-on-primary-container/60 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 3: OWNER & PUBLISHING CONTROLS -->
+          <section
+            class="rounded-2xl border border-outline-variant/25 bg-surface-container-low/35 p-5 space-y-4"
+          >
+            <div class="flex items-center gap-2.5 pb-2.5 border-b border-outline-variant/20">
+              <span
+                class="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-secondary shrink-0"
+              >
+                <lucide-icon [img]="ShieldCheck" class="w-3.5 h-3.5"></lucide-icon>
+              </span>
+              <h4 class="font-display text-base font-medium text-primary">
+                Owner Assignment &amp; Publishing
+              </h4>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Owner Account <span class="text-error">*</span>
+                </label>
+                <select
+                  [ngModel]="restaurantForm().ownerId"
+                  (ngModelChange)="onOwnerChange($event)"
+                  name="adminOwner"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 cursor-pointer"
+                >
+                  <option value="">Select owner account</option>
+                  @for (owner of owners(); track owner._id) {
+                    <option [value]="owner._id">{{ owner.name }} ({{ owner.email }})</option>
+                  }
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Approval Status
+                </label>
+                <select
+                  [(ngModel)]="restaurantForm().status"
+                  name="adminStatus"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 cursor-pointer"
+                >
+                  <option value="pending">Pending Review</option>
+                  <option value="approved">Approved (Live)</option>
+                  <option value="rejected">Rejected / Suspended</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Owner Name
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().ownerName"
+                  name="adminOwnerName"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Owner Email
+                </label>
+                <input
+                  type="email"
+                  [(ngModel)]="restaurantForm().ownerEmail"
+                  name="adminOwnerEmail"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+              <div class="space-y-1.5 sm:col-span-2">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Owner Phone
+                </label>
+                <input
+                  [(ngModel)]="restaurantForm().ownerPhone"
+                  name="adminOwnerPhone"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/35 rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-soft"
+                />
+              </div>
+
+              <!-- Visibility Toggle Cards -->
+              <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <label
+                  class="flex items-center justify-between gap-3 rounded-xl border border-outline-variant/35 bg-surface-container-lowest px-4 py-3 cursor-pointer hover:border-secondary transition-soft"
+                >
+                  <div>
+                    <span class="block text-xs font-semibold text-primary">Featured Restaurant</span>
+                    <span class="block text-[11px] text-on-primary-container">Highlight on homepage trending showcase</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="restaurantForm().featured"
+                    name="adminFeatured"
+                    class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer shrink-0"
+                  />
+                </label>
+                <label
+                  class="flex items-center justify-between gap-3 rounded-xl border border-outline-variant/35 bg-surface-container-lowest px-4 py-3 cursor-pointer hover:border-secondary transition-soft"
+                >
+                  <div>
+                    <span class="block text-xs font-semibold text-primary">Exclusive Listing</span>
+                    <span class="block text-[11px] text-on-primary-container">Display Exclusive badge on venue card</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="restaurantForm().exclusive"
+                    name="adminExclusive"
+                    class="h-4 w-4 rounded border-outline-variant accent-primary cursor-pointer shrink-0"
+                  />
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 4: PHOTOGRAPHY & GALLERY -->
+          <section
+            class="rounded-2xl border border-outline-variant/25 bg-surface-container-low/35 p-5 space-y-4"
+          >
+            <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-outline-variant/20">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-secondary shrink-0"
+                >
+                  <lucide-icon [img]="Eye" class="w-3.5 h-3.5"></lucide-icon>
+                </span>
+                <h4 class="font-display text-base font-medium text-primary">
+                  Photography &amp; Gallery
+                </h4>
+              </div>
+              <span class="text-[11px] font-semibold text-on-primary-container">
+                {{ galleryPreviews().length }} / 8 Gallery
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Cover Image
+                </label>
+                <div
+                  class="rounded-xl border border-dashed border-outline-variant/50 hover:border-secondary/60 bg-surface-container-lowest p-4 space-y-3 transition-soft"
+                >
+                  @if (coverPreview()) {
+                    <div class="relative group w-full aspect-16/10 overflow-hidden rounded-lg">
                       <img
-                        [src]="preview"
-                        alt="Gallery preview"
-                        class="w-full h-24 rounded-lg object-cover"
+                        [src]="coverPreview()"
+                        alt="Cover preview"
+                        class="w-full h-full object-cover"
                       />
                       <button
                         type="button"
-                        (click)="removeGalleryPreview(index)"
-                        class="absolute inset-0 m-auto w-8 h-8 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer"
-                        title="Remove gallery image"
+                        (click)="removeCover()"
+                        class="absolute top-2 right-2 w-8 h-8 rounded-full bg-error text-on-error opacity-90 hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer shadow-md"
+                        title="Remove cover image"
                       >
                         <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
                       </button>
                     </div>
+                  } @else {
+                    <div
+                      class="w-full aspect-16/10 rounded-lg bg-surface-container-low/60 flex items-center justify-center text-[11px] text-on-primary-container/70"
+                    >
+                      No cover photo uploaded
+                    </div>
                   }
+                  <label
+                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant/35 bg-surface-container-low hover:bg-primary hover:text-on-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary transition-soft cursor-pointer"
+                  >
+                    <lucide-icon [img]="Plus" class="w-3.5 h-3.5"></lucide-icon>
+                    <span>{{ coverPreview() ? 'Replace Cover' : 'Choose Cover' }}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      (change)="onCoverSelected($event)"
+                      class="hidden"
+                    />
+                  </label>
                 </div>
-              }
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                (change)="onGallerySelected($event)"
-                class="w-full text-xs"
-              />
+              </div>
+
+              <div class="space-y-2">
+                <label class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container block">
+                  Gallery Images (Up to 8)
+                </label>
+                <div
+                  class="rounded-xl border border-dashed border-outline-variant/50 hover:border-secondary/60 bg-surface-container-lowest p-4 space-y-3 transition-soft"
+                >
+                  @if (galleryPreviews().length > 0) {
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      @for (preview of galleryPreviews(); track preview; let index = $index) {
+                        <div class="relative group aspect-square overflow-hidden rounded-lg">
+                          <img
+                            [src]="preview"
+                            alt="Gallery preview"
+                            class="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            (click)="removeGalleryPreview(index)"
+                            class="absolute top-1 right-1 w-6 h-6 rounded-full bg-error text-on-error opacity-0 group-hover:opacity-100 transition-soft flex items-center justify-center cursor-pointer shadow"
+                            title="Remove gallery image"
+                          >
+                            <lucide-icon [img]="X" class="w-3 h-3"></lucide-icon>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div
+                      class="w-full aspect-16/10 rounded-lg bg-surface-container-low/60 flex items-center justify-center text-[11px] text-on-primary-container/70"
+                    >
+                      No gallery photos added
+                    </div>
+                  }
+                  <label
+                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant/35 bg-surface-container-low hover:bg-primary hover:text-on-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary transition-soft cursor-pointer"
+                  >
+                    <lucide-icon [img]="Plus" class="w-3.5 h-3.5"></lucide-icon>
+                    <span>Add Gallery Photos</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      (change)="onGallerySelected($event)"
+                      class="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
             </div>
-          </div>
+          </section>
         </div>
 
-        <div class="flex flex-wrap justify-end gap-3 border-t border-outline-variant/20 pt-5">
+        <!-- Sticky Action Footer -->
+        <div
+          class="flex flex-wrap items-center justify-end gap-3 px-6 sm:px-8 py-4 border-t border-outline-variant/20 bg-surface-container-lowest/95 backdrop-blur-md shrink-0"
+        >
           <button
             type="button"
             (click)="isRestaurantModalOpen.set(false)"
-            class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase border border-outline-variant/30 hover:bg-surface-container-low transition-colors cursor-pointer"
+            class="px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider border border-outline-variant/35 text-primary hover:bg-surface-container-low transition-soft cursor-pointer"
           >
             Cancel
           </button>
@@ -2290,9 +2411,15 @@
             type="button"
             (click)="saveRestaurant()"
             [disabled]="actionLoading() === 'create' || !!actionLoading()"
-            class="px-5 py-2.5 rounded-lg text-xs font-semibold uppercase bg-primary text-on-primary hover:bg-secondary transition-soft disabled:opacity-60 cursor-pointer"
+            class="px-6 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-widest bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shadow-sm"
           >
-            {{ actionLoading() ? 'Saving...' : 'Save Restaurant' }}
+            {{
+              actionLoading()
+                ? 'Saving...'
+                : selectedRestaurant()
+                  ? 'Update Restaurant'
+                  : 'Create Restaurant'
+            }}
           </button>
         </div>
       </div>

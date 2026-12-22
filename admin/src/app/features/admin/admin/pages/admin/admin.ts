@@ -66,7 +66,7 @@ export interface BookingActivity {
   dinerEmail: string;
   restaurant: string;
   details: string;
-  status: 'CONFIRMED' | 'CANCELLED';
+  status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 }
 
 export interface CuisineSummary {
@@ -286,7 +286,7 @@ export class Admin implements OnInit, OnDestroy {
   bookingsTotalItems = signal(0);
   readonly bookingsPageSize = 10;
   bookingsSearch = signal('');
-  bookingsStatusFilter = signal<'all' | 'confirmed' | 'cancelled'>('all');
+  bookingsStatusFilter = signal<'all' | 'confirmed' | 'completed' | 'cancelled'>('all');
 
   readonly filteredEstablishments = computed(() => {
     const query = this.establishmentSearch().trim().toLowerCase();
@@ -633,6 +633,19 @@ export class Admin implements OnInit, OnDestroy {
       });
   }
 
+  private refreshPendingCountSilently(): void {
+    this.apiService.GET<any>('/admin/restaurants?status=pending&page=1&limit=1')
+      .then((response) => {
+        const total = response.data?.data?.pagination?.totalItems;
+        if (typeof total === 'number') {
+          this.pendingTotalCount.set(total);
+        }
+      })
+      .catch(() => {
+        // Silent badge refresh.
+      });
+  }
+
   profileInitial(): string {
     return this.adminProfile()?.name?.trim().charAt(0).toUpperCase() || 'A';
   }
@@ -849,12 +862,17 @@ export class Admin implements OnInit, OnDestroy {
 
         this.recentBookings.set(
           list.map((booking: any) => ({
-            refCode: booking._id,
-            dinerName: booking.user?.name ?? 'Unknown diner',
-            dinerEmail: booking.user?.email ?? '',
+            refCode: booking.bookingId || booking._id,
+            dinerName: booking.guestName || booking.user?.name || 'Unknown diner',
+            dinerEmail: booking.guestEmail || booking.user?.email || '',
             restaurant: booking.restaurant?.name ?? '',
             details: `${this.formatDate(booking.date)} at ${booking.time} • ${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
-            status: booking.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED',
+            status:
+              booking.status === 'cancelled'
+                ? 'CANCELLED'
+                : booking.status === 'completed'
+                  ? 'COMPLETED'
+                  : 'CONFIRMED',
           })),
         );
         this.bookingsPage.set(pagination?.currentPage ?? page);
@@ -873,7 +891,7 @@ export class Admin implements OnInit, OnDestroy {
     this.bookingsSearch$.next(value);
   }
 
-  setBookingsStatusFilter(status: 'all' | 'confirmed' | 'cancelled'): void {
+  setBookingsStatusFilter(status: 'all' | 'confirmed' | 'completed' | 'cancelled'): void {
     this.bookingsStatusFilter.set(status);
     this.fetchAdminBookings(1);
   }
@@ -1087,6 +1105,7 @@ export class Admin implements OnInit, OnDestroy {
         this.selectedRestaurant.set(null);
         this.fetchAdminData(this.activeTab());
         this.refreshCuisineCountsSilently();
+        this.refreshPendingCountSilently();
       })
       .catch((error) => {
         this.errorMessage.set(error?.response?.data?.message || 'Failed to save restaurant');
@@ -1111,6 +1130,7 @@ export class Admin implements OnInit, OnDestroy {
         }
         this.fetchAdminData(this.activeTab());
         this.refreshCuisineCountsSilently();
+        this.refreshPendingCountSilently();
       })
       .catch((error) => {
         this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');

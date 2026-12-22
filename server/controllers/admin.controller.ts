@@ -60,6 +60,18 @@ export const createAdminRestaurant = async (
             return;
         }
 
+        const normalizedOwnerEmail = ownerEmail?.trim().toLowerCase();
+        if (normalizedOwnerEmail && normalizedOwnerEmail !== owner.email) {
+            const emailTaken = await User.findOne({
+                _id: { $ne: owner._id },
+                email: normalizedOwnerEmail,
+            });
+            if (emailTaken) {
+                res.status(409).json({ message: "An account with this owner email already exists" });
+                return;
+            }
+        }
+
         const slug = makeSlug(name);
         if (!slug) {
             res.status(400).json({ message: "Restaurant name must contain letters or numbers" });
@@ -191,9 +203,20 @@ export const updateAdminRestaurant = async (
                 res.status(404).json({ message: "Owner account not found" });
                 return;
             }
+            const normalizedOwnerEmail = ownerEmail?.trim().toLowerCase();
+            if (normalizedOwnerEmail && normalizedOwnerEmail !== owner.email) {
+                const emailTaken = await User.findOne({
+                    _id: { $ne: owner._id },
+                    email: normalizedOwnerEmail,
+                });
+                if (emailTaken) {
+                    res.status(409).json({ message: "An account with this owner email already exists" });
+                    return;
+                }
+            }
             owner.role = "owner";
             if (ownerName?.trim()) owner.name = ownerName.trim();
-            if (ownerEmail?.trim()) owner.email = ownerEmail.trim().toLowerCase();
+            if (normalizedOwnerEmail) owner.email = normalizedOwnerEmail;
             if (ownerPhone?.trim()) owner.phone = ownerPhone.trim();
             await owner.save();
             restaurant.owner = owner._id;
@@ -396,6 +419,10 @@ export const getAdminBookings = async (
             const orConditions: Record<string, unknown>[] = [
                 { time: safeRegex },
                 { bookingId: safeRegex },
+                { guestName: safeRegex },
+                { guestEmail: safeRegex },
+                { guestPhone: safeRegex },
+                { occasion: safeRegex },
             ];
             if (matchingUsers.length > 0) {
                 orConditions.push({ user: { $in: matchingUsers.map((u) => u._id) } });

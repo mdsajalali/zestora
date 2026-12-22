@@ -771,6 +771,17 @@
                     </button>
                     <button
                       type="button"
+                      (click)="setBookingsStatusFilter('completed')"
+                      [class.bg-primary]="bookingsStatusFilter() === 'completed'"
+                      [class.text-on-primary]="bookingsStatusFilter() === 'completed'"
+                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'completed'"
+                      [class.hover:text-primary]="bookingsStatusFilter() !== 'completed'"
+                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
+                    >
+                      Completed
+                    </button>
+                    <button
+                      type="button"
                       (click)="setBookingsStatusFilter('cancelled')"
                       [class.bg-primary]="bookingsStatusFilter() === 'cancelled'"
                       [class.text-on-primary]="bookingsStatusFilter() === 'cancelled'"
@@ -844,8 +855,10 @@
                             </td>
                             <td class="py-4 px-6 text-right">
                               <span
-                                [class.bg-success-container]="booking.status === 'CONFIRMED'"
-                                [class.text-success]="booking.status === 'CONFIRMED'"
+                                [class.bg-secondary-container]="booking.status === 'CONFIRMED'"
+                                [class.text-secondary]="booking.status === 'CONFIRMED'"
+                                [class.bg-success-container]="booking.status === 'COMPLETED'"
+                                [class.text-success]="booking.status === 'COMPLETED'"
                                 [class.bg-error-container]="booking.status === 'CANCELLED'"
                                 [class.text-error]="booking.status === 'CANCELLED'"
                                 class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-sm inline-block"

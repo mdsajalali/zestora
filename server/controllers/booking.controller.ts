@@ -207,10 +207,10 @@ export const getMyBookings = async (
         };
 
         const upcomingList = allBookings
-            .filter((b) => b.status !== "cancelled" && toTimestamp(b) >= nowMs)
+            .filter((b) => b.status === "confirmed" && toTimestamp(b) >= nowMs)
             .sort((a, b) => toTimestamp(a) - toTimestamp(b));
         const historyList = allBookings
-            .filter((b) => b.status === "cancelled" || toTimestamp(b) < nowMs)
+            .filter((b) => b.status !== "confirmed" || toTimestamp(b) < nowMs)
             .sort((a, b) => toTimestamp(b) - toTimestamp(a));
 
         const targetList = section === "upcoming"
@@ -250,6 +250,15 @@ export const cancelBooking = async (
             res
                 .status(401)
                 .json({ message: "Not authorized to cancel this booking" });
+            return;
+        }
+
+        if (booking.status === "completed") {
+            res.status(400).json({ message: "Completed bookings cannot be cancelled" });
+            return;
+        }
+        if (booking.status === "cancelled") {
+            res.status(400).json({ message: "This booking is already cancelled" });
             return;
         }
 

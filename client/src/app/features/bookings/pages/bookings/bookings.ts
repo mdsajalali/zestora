@@ -72,6 +72,8 @@ export class Bookings implements OnInit {
   loadingUpcoming = signal<boolean>(true);
   loadingHistory = signal<boolean>(true);
   loadingRecommendations = signal<boolean>(true);
+  cancellingBookingId = signal<string | null>(null);
+  cancelError = signal<string>('');
 
   readonly upcomingPageSize = 5;
   readonly historyPageSize = 6;
@@ -254,9 +256,20 @@ export class Bookings implements OnInit {
 
   // Cancel booking
   cancelBooking(id: string): void {
+    if (this.cancellingBookingId()) return;
     const bookingToCancel = this.upcomingBookings().find((b) => b.id === id);
     if (!bookingToCancel) return;
 
+    if (
+      !window.confirm(
+        `Cancel your reservation at ${bookingToCancel.restaurantName} on ${bookingToCancel.date} at ${bookingToCancel.time}?`,
+      )
+    ) {
+      return;
+    }
+
+    this.cancellingBookingId.set(id);
+    this.cancelError.set('');
     this.apiService
       .PUT(`/bookings/${id}/cancel`, {})
       .then(() => {
@@ -264,7 +277,11 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error cancelling booking:', error);
-      });
+        this.cancelError.set(
+          error?.response?.data?.message || 'Unable to cancel reservation. Please try again.',
+        );
+      })
+      .finally(() => this.cancellingBookingId.set(null));
   }
 
   onSlotClick(restaurantId: string, slotTime: string): void {

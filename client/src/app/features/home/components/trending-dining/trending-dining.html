@@ -77,6 +77,34 @@
           </div>
         }
       </div>
+    } @else if (errorMessage()) {
+      <div
+        role="alert"
+        class="rounded-2xl border border-error/30 bg-surface-container-lowest p-10 text-center space-y-3 shadow-xs"
+      >
+        <p class="text-xs sm:text-sm font-medium text-error">{{ errorMessage() }}</p>
+        <button
+          type="button"
+          (click)="retryFetch()"
+          class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+        >
+          Try Again
+        </button>
+      </div>
+    } @else if (restaurants().length === 0) {
+      <div
+        class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-12 text-center space-y-3 shadow-xs"
+      >
+        <p class="text-sm text-on-primary-container">
+          No trending fine dining restaurants are featured right now.
+        </p>
+        <a
+          routerLink="/restaurants"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-secondary hover:underline"
+        >
+          Explore All Restaurants
+        </a>
+      </div>
     } @else {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         @for (item of restaurants().slice(0, 3); track item._id) {

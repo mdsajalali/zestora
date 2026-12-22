@@ -384,10 +384,37 @@
             </p>
           }
 
-          @if (filteredRestaurants().length === 0) {
-            <p class="text-sm text-on-primary-container text-center py-16">
-              No restaurants match your filters.
-            </p>
+          @if (errorMessage()) {
+            <div
+              role="alert"
+              class="rounded-2xl border border-error/30 bg-surface-container-lowest p-10 text-center space-y-3 shadow-xs my-6"
+            >
+              <p class="text-sm font-medium text-error">{{ errorMessage() }}</p>
+              <button
+                type="button"
+                (click)="retryFetchRestaurants()"
+                class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+              >
+                Try Again
+              </button>
+            </div>
+          } @else if (filteredRestaurants().length === 0) {
+            <div
+              class="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-12 text-center space-y-3 shadow-xs my-6"
+            >
+              <p class="text-sm text-on-primary-container">
+                No restaurants found matching your current criteria.
+              </p>
+              @if (appliedSearch() || appliedLocation() || selectedCuisine() || selectedPriceRanges().length > 0) {
+                <button
+                  type="button"
+                  (click)="clearAllFilters()"
+                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+                >
+                  Clear All Filters
+                </button>
+              }
+            </div>
           }
         }
       </main>

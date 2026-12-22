@@ -396,6 +396,20 @@
                     </div>
                   }
                 </div>
+              } @else if (reviewsLoadError()) {
+                <div
+                  role="alert"
+                  class="rounded-xl border border-error/30 bg-surface-container-lowest p-6 text-center space-y-2.5 shadow-xs"
+                >
+                  <p class="text-xs font-medium text-error">{{ reviewsLoadError() }}</p>
+                  <button
+                    type="button"
+                    (click)="fetchReviews(reviewPage())"
+                    class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary transition-soft cursor-pointer"
+                  >
+                    Try Again
+                  </button>
+                </div>
               } @else {
                 @for (review of getVisibleReviews(item.reviews); track review.id) {
                   <div
@@ -682,6 +696,25 @@
                     </button>
                   }
                 </div>
+                @if (slotsError()) {
+                  <div
+                    role="alert"
+                    class="rounded-lg border border-error/30 bg-error-container/30 px-3 py-2 text-[11px] text-error flex items-center justify-between gap-2"
+                  >
+                    <span>{{ slotsError() }}</span>
+                    <button
+                      type="button"
+                      (click)="fetchAvailability()"
+                      class="font-semibold underline cursor-pointer shrink-0"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                } @else if (item.availableTimes.length === 0) {
+                  <p class="text-xs text-on-primary-container italic py-2">
+                    No dining slots configured for this restaurant yet.
+                  </p>
+                }
                 @if (bookingSubmitted() && timeError()) {
                   <p role="alert" class="text-[11px] text-red-600 font-medium">
                     {{ timeError() }}

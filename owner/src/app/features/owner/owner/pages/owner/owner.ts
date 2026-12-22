@@ -110,6 +110,7 @@ export class Owner implements OnInit {
   bookingsLoaded = signal(false);
   reviews = signal<OwnerReview[]>([]);
   loadingReviews = signal<boolean>(false);
+  reviewsError = signal<string>('');
   reviewsLoaded = signal(false);
 
   restaurantInfo = signal({
@@ -433,6 +434,7 @@ export class Owner implements OnInit {
     if (rating !== 'all') params.set('rating', String(rating));
 
     this.loadingReviews.set(true);
+    this.reviewsError.set('');
     this.apiService
       .GET<any>(`/owner/reviews?${params.toString()}`)
       .then((response) => {
@@ -467,7 +469,9 @@ export class Owner implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching owner reviews:', error);
-        this.saveError.set(error?.response?.data?.message || 'Failed to load reviews');
+        this.reviewsError.set(
+          error?.response?.data?.message || 'Unable to load guest reviews right now.',
+        );
       })
       .finally(() => this.loadingReviews.set(false));
   }

@@ -74,6 +74,7 @@ export class Restaurants implements OnDestroy {
   readonly cuisineOptions = signal<string[]>([]);
   readonly isLoading = signal(true);
   readonly isLoadingMore = signal(false);
+  readonly errorMessage = signal('');
   readonly pageSize = 12;
   readonly currentPage = signal(1);
   readonly totalPages = signal(1);
@@ -231,6 +232,7 @@ export class Restaurants implements OnDestroy {
       this.isLoadingMore.set(true);
     } else {
       this.isLoading.set(true);
+      this.errorMessage.set('');
       this.currentPage.set(1);
       this.hasMore.set(false);
     }
@@ -269,6 +271,9 @@ export class Restaurants implements OnDestroy {
       .catch(error => {
         if (currentRequest !== this.requestId) return;
         console.error('Error fetching restaurants:', error);
+        this.errorMessage.set(
+          error?.response?.data?.message || 'Unable to load restaurants right now. Please try again.',
+        );
         if (!append) {
           this.restaurants.set([]);
           this.totalRestaurants.set(0);
@@ -344,6 +349,10 @@ export class Restaurants implements OnDestroy {
   onSortChange(label: string): void {
     this.selectedSort.set(label);
     this.updateUrl({ sort: this.sortToParam[label] ?? null });
+  }
+
+  retryFetchRestaurants(): void {
+    this.fetchRestaurants(this.activeFilters, 1, false);
   }
 
   onSlotClick(restaurantId: string, slotTime: string): void {

@@ -74,6 +74,9 @@ export class Bookings implements OnInit {
   loadingRecommendations = signal<boolean>(true);
   cancellingBookingId = signal<string | null>(null);
   cancelError = signal<string>('');
+  upcomingError = signal<string>('');
+  historyError = signal<string>('');
+  recommendationsError = signal<string>('');
 
   readonly upcomingPageSize = 5;
   readonly historyPageSize = 6;
@@ -117,6 +120,7 @@ export class Bookings implements OnInit {
 
   loadUpcomingBookings(page: number): Promise<void> {
     this.loadingUpcoming.set(true);
+    this.upcomingError.set('');
     return this.apiService
       .GET<any>(`/bookings/my?section=upcoming&page=${page}&limit=${this.upcomingPageSize}`)
       .then((response) => {
@@ -148,12 +152,16 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching upcoming bookings:', error);
+        this.upcomingError.set(
+          error?.response?.data?.message || 'Unable to load upcoming bookings right now.',
+        );
       })
       .finally(() => this.loadingUpcoming.set(false));
   }
 
   loadDiningHistory(page: number): Promise<void> {
     this.loadingHistory.set(true);
+    this.historyError.set('');
     return this.apiService
       .GET<any>(`/bookings/my?section=history&page=${page}&limit=${this.historyPageSize}`)
       .then((response) => {
@@ -188,6 +196,9 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching dining history:', error);
+        this.historyError.set(
+          error?.response?.data?.message || 'Unable to load dining history right now.',
+        );
       })
       .finally(() => this.loadingHistory.set(false));
   }
@@ -221,8 +232,9 @@ export class Bookings implements OnInit {
     return `${guests} ${guests === 1 ? 'Guest' : 'Guests'}`;
   }
 
-  private loadFeaturedRestaurants(): void {
+  loadFeaturedRestaurants(): void {
     this.loadingRecommendations.set(true);
+    this.recommendationsError.set('');
     this.apiService
       .GET('/restaurants/featured')
       .then((response: any) => {
@@ -231,6 +243,10 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching recommended restaurants:', error);
+        this.recommendedRestaurants.set([]);
+        this.recommendationsError.set(
+          error?.response?.data?.message || 'Unable to load recommended restaurants right now.',
+        );
       })
       .finally(() => this.loadingRecommendations.set(false));
   }

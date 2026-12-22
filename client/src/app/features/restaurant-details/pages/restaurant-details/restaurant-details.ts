@@ -226,6 +226,8 @@ export class RestaurantDetails implements OnDestroy {
   loadingReviews = signal<boolean>(false);
   submittingReview = signal<boolean>(false);
   reviewError = signal<string>('');
+  reviewsLoadError = signal<string>('');
+  slotsError = signal<string>('');
   currentUserId = signal<string>('');
   checkingReviewEligibility = signal<boolean>(false);
   canLeaveReview = signal<boolean>(false);
@@ -345,11 +347,12 @@ export class RestaurantDetails implements OnDestroy {
     }
   }
 
-  private fetchReviews(page = 1): void {
+  fetchReviews(page = 1): void {
     const current = this.restaurant();
     if (!current?.slug) return;
 
     this.loadingReviews.set(true);
+    this.reviewsLoadError.set('');
     this.apiService
       .GET<any>(
         `/restaurants/${encodeURIComponent(current.slug)}/reviews?page=${page}&limit=${this.reviewPageSize}`,
@@ -401,6 +404,9 @@ export class RestaurantDetails implements OnDestroy {
       })
       .catch(error => {
         console.error('Error fetching reviews:', error);
+        this.reviewsLoadError.set(
+          error?.response?.data?.message || 'Unable to load guest reviews right now.',
+        );
       })
       .finally(() => this.loadingReviews.set(false));
   }
@@ -420,11 +426,12 @@ export class RestaurantDetails implements OnDestroy {
         });
   }
 
-  private fetchAvailability(): void {
+  fetchAvailability(): void {
     const current = this.restaurant();
     if (!current?.id || !this.reservationDate()) return;
 
     this.loadingSlots.set(true);
+    this.slotsError.set('');
     const tzOffset = new Date().getTimezoneOffset();
     this.apiService
       .GET<AvailabilitySlot[]>(
@@ -453,6 +460,9 @@ export class RestaurantDetails implements OnDestroy {
       .catch(error => {
         console.error('Error fetching availability:', error);
         this.slotsAvailability.set([]);
+        this.slotsError.set(
+          error?.response?.data?.message || 'Unable to load live seat availability. Please try again.',
+        );
       })
       .finally(() => this.loadingSlots.set(false));
   }

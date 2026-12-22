@@ -745,7 +745,7 @@
                   </div>
 
                   <div
-                    class="inline-flex items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs"
+                    class="inline-flex flex-wrap items-center rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-1 gap-1 shadow-2xs"
                   >
                     <button
                       type="button"
@@ -758,39 +758,81 @@
                     >
                       All
                     </button>
-                    <button
-                      type="button"
-                      (click)="setBookingsStatusFilter('confirmed')"
-                      [class.bg-primary]="bookingsStatusFilter() === 'confirmed'"
-                      [class.text-on-primary]="bookingsStatusFilter() === 'confirmed'"
-                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'confirmed'"
-                      [class.hover:text-primary]="bookingsStatusFilter() !== 'confirmed'"
-                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
-                    >
-                      Confirmed
-                    </button>
-                    <button
-                      type="button"
-                      (click)="setBookingsStatusFilter('completed')"
-                      [class.bg-primary]="bookingsStatusFilter() === 'completed'"
-                      [class.text-on-primary]="bookingsStatusFilter() === 'completed'"
-                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'completed'"
-                      [class.hover:text-primary]="bookingsStatusFilter() !== 'completed'"
-                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
-                    >
-                      Completed
-                    </button>
-                    <button
-                      type="button"
-                      (click)="setBookingsStatusFilter('cancelled')"
-                      [class.bg-primary]="bookingsStatusFilter() === 'cancelled'"
-                      [class.text-on-primary]="bookingsStatusFilter() === 'cancelled'"
-                      [class.text-on-primary-container]="bookingsStatusFilter() !== 'cancelled'"
-                      [class.hover:text-primary]="bookingsStatusFilter() !== 'cancelled'"
-                      class="flex-1 sm:flex-none rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer"
-                    >
-                      Cancelled
-                    </button>
+                    <div class="relative group flex-1 sm:flex-none">
+                      <button
+                        type="button"
+                        (click)="setBookingsStatusFilter('confirmed')"
+                        [class.bg-primary]="bookingsStatusFilter() === 'confirmed'"
+                        [class.text-on-primary]="bookingsStatusFilter() === 'confirmed'"
+                        [class.text-on-primary-container]="bookingsStatusFilter() !== 'confirmed'"
+                        [class.hover:text-primary]="bookingsStatusFilter() !== 'confirmed'"
+                        class="w-full rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                        <span>Confirmed</span>
+                      </button>
+                      <div
+                        role="tooltip"
+                        class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-50 w-56 rounded-xl bg-primary text-on-primary px-3.5 py-2.5 text-[11px] leading-relaxed shadow-xl text-left"
+                      >
+                        <p class="font-semibold text-secondary-container uppercase tracking-wider text-[10px] mb-0.5">
+                          Confirmed (Booked)
+                        </p>
+                        <p class="text-on-primary/90">
+                          Table is reserved and awaiting the guest's arrival.
+                        </p>
+                      </div>
+                    </div>
+                    <div class="relative group flex-1 sm:flex-none">
+                      <button
+                        type="button"
+                        (click)="setBookingsStatusFilter('completed')"
+                        [class.bg-primary]="bookingsStatusFilter() === 'completed'"
+                        [class.text-on-primary]="bookingsStatusFilter() === 'completed'"
+                        [class.text-on-primary-container]="bookingsStatusFilter() !== 'completed'"
+                        [class.hover:text-primary]="bookingsStatusFilter() !== 'completed'"
+                        class="w-full rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                        <span>Completed</span>
+                      </button>
+                      <div
+                        role="tooltip"
+                        class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-50 w-60 rounded-xl bg-primary text-on-primary px-3.5 py-2.5 text-[11px] leading-relaxed shadow-xl text-left"
+                      >
+                        <p class="font-semibold text-secondary-container uppercase tracking-wider text-[10px] mb-0.5">
+                          Completed (Dined)
+                        </p>
+                        <p class="text-on-primary/90">
+                          Guest finished dining and is eligible to leave a Verified Diner review.
+                        </p>
+                      </div>
+                    </div>
+                    <div class="relative group flex-1 sm:flex-none">
+                      <button
+                        type="button"
+                        (click)="setBookingsStatusFilter('cancelled')"
+                        [class.bg-primary]="bookingsStatusFilter() === 'cancelled'"
+                        [class.text-on-primary]="bookingsStatusFilter() === 'cancelled'"
+                        [class.text-on-primary-container]="bookingsStatusFilter() !== 'cancelled'"
+                        [class.hover:text-primary]="bookingsStatusFilter() !== 'cancelled'"
+                        class="w-full rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-soft cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                        <span>Cancelled</span>
+                      </button>
+                      <div
+                        role="tooltip"
+                        class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 absolute right-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2.5 z-50 w-56 rounded-xl bg-primary text-on-primary px-3.5 py-2.5 text-[11px] leading-relaxed shadow-xl text-left"
+                      >
+                        <p class="font-semibold text-secondary-container uppercase tracking-wider text-[10px] mb-0.5">
+                          Cancelled
+                        </p>
+                        <p class="text-on-primary/90">
+                          Booking was cancelled and seats were released.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

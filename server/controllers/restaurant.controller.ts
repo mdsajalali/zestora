@@ -25,6 +25,56 @@ const updateRestaurantRating = async (restaurantId: unknown): Promise<void> => {
     });
 };
 
+export const hasCompletedBookingForRestaurant = async (
+    userId: unknown,
+    restaurantId: unknown,
+): Promise<boolean> => {
+    if (!userId || !restaurantId) return false;
+    const completedBooking = await Booking.exists({
+        user: userId,
+        restaurant: restaurantId,
+        status: "completed",
+    });
+    return Boolean(completedBooking);
+};
+
+export const getReviewEligibility = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const [hasCompletedBooking, existingReview] = await Promise.all([
+            hasCompletedBookingForRestaurant(req.user?._id, restaurant._id),
+            Review.exists({ user: req.user?._id, restaurant: restaurant._id }),
+        ]);
+
+        const hasReviewed = Boolean(existingReview);
+        const isApproved = restaurant.status === "approved";
+        const canReview = isApproved && hasCompletedBooking && !hasReviewed;
+
+        let reason: string | null = null;
+        if (!isApproved) {
+            reason = "Reviews are available only for approved restaurants.";
+        } else if (hasReviewed) {
+            reason = "You have already reviewed this restaurant.";
+        } else if (!hasCompletedBooking) {
+            reason = "Only verified diners with a completed booking at this restaurant can leave a review.";
+        }
+
+        res.json({
+            canReview,
+            hasCompletedBooking,
+            hasReviewed,
+            reason,
+        });
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
 export const getRestaurantReviews = async (req: Request, res: Response): Promise<void> => {
     try {
         const restaurant = await Restaurant.findOne({ slug: req.params.slug });
@@ -76,6 +126,14 @@ export const createRestaurantReview = async (req: AuthRequest, res: Response): P
 
         if (restaurant.status !== "approved") {
             res.status(400).json({ message: "Reviews are available only for approved restaurants" });
+            return;
+        }
+
+        const isVerifiedDiner = await hasCompletedBookingForRestaurant(req.user?._id, restaurant._id);
+        if (!isVerifiedDiner) {
+            res.status(403).json({
+                message: "Only verified diners with a completed booking at this restaurant can leave a review.",
+            });
             return;
         }
 

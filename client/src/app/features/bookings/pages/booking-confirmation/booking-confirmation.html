@@ -105,13 +105,28 @@
             >{{ restaurant().name }}.</span
           >
         </p>
+        @if (booking.emailSent && booking.confirmationEmail) {
+          <div
+            class="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d6c7ae] bg-[#faf7f2] px-4 py-1.5 text-[11px] font-medium text-[#735c38]"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.8"
+                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+              />
+            </svg>
+            <span>Confirmation email sent to {{ booking.confirmationEmail }}</span>
+          </div>
+        }
         <div class="mt-8 bg-[#f4f4f4] rounded-md p-5 sm:p-7 text-left">
           <div class="flex items-center justify-between pb-4 border-b border-neutral-200/80">
             <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400"
               >REFERENCE CODE</span
             >
             <span class="text-xs sm:text-sm font-semibold tracking-wider text-[#7a613a]">{{
-              booking._id
+              booking.bookingId || booking._id
             }}</span>
           </div>
           <div class="pt-5 space-y-3.5 text-xs sm:text-[13px] text-neutral-800 font-medium">

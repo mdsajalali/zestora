@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ShieldCheck,
 } from 'lucide-angular';
 import KeenSlider, { KeenSliderInstance } from 'keen-slider';
 
@@ -95,6 +96,7 @@ export class RestaurantDetails implements OnDestroy {
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
   readonly ChevronDown = ChevronDown;
+  readonly ShieldCheck = ShieldCheck;
   readonly weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   isDatePickerOpen = signal<boolean>(false);
   datePickerPlacement = signal<'bottom' | 'top'>('bottom');
@@ -224,6 +226,11 @@ export class RestaurantDetails implements OnDestroy {
   submittingReview = signal<boolean>(false);
   reviewError = signal<string>('');
   currentUserId = signal<string>('');
+  checkingReviewEligibility = signal<boolean>(false);
+  canLeaveReview = signal<boolean>(false);
+  hasCompletedBooking = signal<boolean>(false);
+  hasReviewed = signal<boolean>(false);
+  reviewEligibilityMessage = signal<string>('');
   readonly reviewPageSize = 5;
   reviewPage = signal<number>(1);
   reviewTotalPages = signal<number>(1);
@@ -320,6 +327,9 @@ export class RestaurantDetails implements OnDestroy {
     this.initGallerySlider();
     this.fetchReviews();
     this.fetchAvailability();
+    if (localStorage.getItem('accessToken')) {
+      this.fetchReviewEligibility();
+    }
   }
 
   private fetchReviews(page = 1): void {
@@ -579,6 +589,43 @@ export class RestaurantDetails implements OnDestroy {
   onAuthenticated(): void {
     this.isAuthModalOpen.set(false);
     this.fetchCurrentUser();
+    this.fetchReviewEligibility();
+  }
+
+  isSignedIn(): boolean {
+    return typeof localStorage !== 'undefined' && !!localStorage.getItem('accessToken');
+  }
+
+  private fetchReviewEligibility(): void {
+    const current = this.restaurant();
+    if (!current?.slug || !this.isSignedIn()) {
+      this.canLeaveReview.set(false);
+      this.hasCompletedBooking.set(false);
+      this.hasReviewed.set(false);
+      this.reviewEligibilityMessage.set('');
+      return;
+    }
+
+    this.checkingReviewEligibility.set(true);
+    this.apiService
+      .GET<{
+        canReview: boolean;
+        hasCompletedBooking: boolean;
+        hasReviewed: boolean;
+        reason?: string | null;
+      }>(`/restaurants/${encodeURIComponent(current.slug)}/reviews/eligibility`)
+      .then(response => {
+        const data = response.data;
+        this.canLeaveReview.set(Boolean(data?.canReview));
+        this.hasCompletedBooking.set(Boolean(data?.hasCompletedBooking));
+        this.hasReviewed.set(Boolean(data?.hasReviewed));
+        this.reviewEligibilityMessage.set(data?.reason ?? '');
+      })
+      .catch(error => {
+        console.error('Error checking review eligibility:', error);
+        this.canLeaveReview.set(false);
+      })
+      .finally(() => this.checkingReviewEligibility.set(false));
   }
 
   getVisibleReviews(reviews: Review[]): Review[] {
@@ -762,7 +809,7 @@ export class RestaurantDetails implements OnDestroy {
   }
 
   toggleReviewModal(): void {
-    if (!localStorage.getItem('accessToken')) {
+    if (!this.isSignedIn()) {
       this.isAuthModalOpen.set(true);
       return;
     }
@@ -774,6 +821,12 @@ export class RestaurantDetails implements OnDestroy {
       if (ownReview) {
         this.openEditReview(ownReview);
       } else {
+        if (!this.canLeaveReview()) {
+          this.reviewEligibilityMessage.set(
+            'Only verified diners with a completed booking at this restaurant can leave a review.',
+          );
+          return;
+        }
         this.isEditingReview.set(false);
         this.newReviewRating.set(5);
         this.newReviewComment.set('');
@@ -829,6 +882,7 @@ export class RestaurantDetails implements OnDestroy {
       this.isReviewModalOpen.set(false);
       this.isEditingReview.set(false);
       this.fetchReviews();
+      this.fetchReviewEligibility();
     }).catch(error => {
       this.reviewError.set(error?.response?.data?.message || 'Unable to submit review.');
     }).finally(() => this.submittingReview.set(false));

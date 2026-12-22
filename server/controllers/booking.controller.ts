@@ -3,6 +3,7 @@ import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { Booking } from "../models/booking.model.js";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
+import { sendBookingConfirmationEmail } from "../config/email.js";
 
 // Create a new booking
 // POST /api/bookings
@@ -12,8 +13,16 @@ export const createBooking = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { restaurantId, date, time, guests, occasion, specialRequests } =
-            req.body;
+        const {
+            restaurantId,
+            date,
+            time,
+            guests,
+            occasion,
+            specialRequests,
+            guestName,
+            guestEmail,
+        } = req.body;
 
         if (!restaurantId || !date || !time || !guests) {
             res
@@ -100,7 +109,42 @@ export const createBooking = async (
             "name location image address",
         );
 
-        res.status(201).json(populatedBooking);
+        const recipientEmail =
+            typeof guestEmail === "string" && guestEmail.trim()
+                ? guestEmail.trim()
+                : req.user?.email;
+        const recipientName =
+            typeof guestName === "string" && guestName.trim()
+                ? guestName.trim()
+                : req.user?.name || "Valued Guest";
+
+        let emailSent = false;
+        if (recipientEmail) {
+            try {
+                await sendBookingConfirmationEmail({
+                    recipient: recipientEmail,
+                    guestName: recipientName,
+                    bookingId: booking.bookingId || String(booking._id),
+                    restaurantName: restaurant.name,
+                    restaurantLocation: restaurant.location,
+                    restaurantAddress: restaurant.address,
+                    date: booking.date,
+                    time: booking.time,
+                    guests: booking.guests,
+                    occasion: booking.occasion,
+                    specialRequests: booking.specialRequests,
+                });
+                emailSent = true;
+            } catch (emailError) {
+                console.error("Failed to send booking confirmation email:", emailError);
+            }
+        }
+
+        res.status(201).json({
+            ...populatedBooking.toObject(),
+            emailSent,
+            confirmationEmail: recipientEmail || null,
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });

@@ -131,6 +131,8 @@ export class BookingConfirmation implements OnInit {
       guests: this.guestCount(),
       occasion: resolvedOccasion,
       specialRequests: payload.specialRequests.trim(),
+      guestName: payload.fullName.trim(),
+      guestEmail: payload.email.trim(),
     }).then(response => {
       this.confirmedBooking.set(response.data);
     }).catch(error => {

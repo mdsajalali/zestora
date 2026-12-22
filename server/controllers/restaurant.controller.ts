@@ -422,6 +422,33 @@ export const getRestaurantBySlug = async (
     }
 };
 
+export const BOOKING_CUTOFF_MINUTES = 30;
+
+export const isSlotBookingWindowClosed = (
+    dateValue: Date | string,
+    slotTime: string,
+    tzOffsetMinutes = 0,
+    cutoffMinutes = BOOKING_CUTOFF_MINUTES,
+): boolean => {
+    const parsed = new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return true;
+    const [hours, minutes] = String(slotTime).trim().split(":").map(Number);
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return false;
+
+    const safeOffset = Number.isFinite(tzOffsetMinutes) ? tzOffsetMinutes : 0;
+    const slotUtcMs =
+        Date.UTC(
+            parsed.getUTCFullYear(),
+            parsed.getUTCMonth(),
+            parsed.getUTCDate(),
+            hours,
+            minutes,
+        ) +
+        safeOffset * 60_000;
+
+    return Date.now() > slotUtcMs - cutoffMinutes * 60_000;
+};
+
 // Get dynamic seat availability for slots
 // GET /api/restaurants/:id/availability
 export const getRestaurantAvailability = async (
@@ -429,7 +456,7 @@ export const getRestaurantAvailability = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { date } = req.query;
+        const { date, tzOffset } = req.query;
         if (!date) {
             res.status(400).json({ message: "Please provide a date" });
             return;
@@ -446,6 +473,11 @@ export const getRestaurantAvailability = async (
             res.status(400).json({ message: "Please provide a valid date" });
             return;
         }
+
+        const parsedTzOffset =
+            typeof tzOffset === "string" && tzOffset.trim() !== ""
+                ? Number(tzOffset)
+                : new Date().getTimezoneOffset();
 
         const dayStart = new Date(
             Date.UTC(
@@ -472,11 +504,13 @@ export const getRestaurantAvailability = async (
 
             const totalSeats = restaurant.totalSeats || 0;
             const availableSeats = Math.max(0, totalSeats - bookedSeats);
+            const isPast = isSlotBookingWindowClosed(dayStart, normalizedSlot, parsedTzOffset);
 
             return {
                 time: slot,
                 availableSeats,
-                isAvailable: availableSeats > 0,
+                isPast,
+                isAvailable: !isPast && availableSeats > 0,
             };
         });
 

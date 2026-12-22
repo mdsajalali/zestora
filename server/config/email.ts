@@ -243,7 +243,6 @@ export const buildBookingConfirmationEmailContent = (params: BookingConfirmation
         ...(locationText ? [`Location: ${locationText}`] : []),
         ...(params.occasion ? [`Occasion: ${params.occasion}`] : []),
         ...(params.specialRequests ? [`Special Requests: ${params.specialRequests}`] : []),
-        "We hold reservations for up to 15 minutes. Free cancellations or modifications are available up to 24 hours in advance.",
         "Warm regards,\nThe Zestora Concierge Team",
     ];
 
@@ -291,9 +290,6 @@ export const buildBookingConfirmationEmailContent = (params: BookingConfirmation
                 ${detailRows}
               </table>
             </div>
-            <p style="margin:18px 0 0;line-height:1.6;color:#78716c;font-size:12px;">
-              We hold reservations for a maximum of 15 minutes. Cancellations or changes can be made free of charge up to 24 hours in advance.
-            </p>
             <div style="margin-top:24px;padding-top:20px;border-top:1px solid #ece7df;font-size:12px;color:#78716c;">
               Warm regards,<br/>
               <strong style="color:#1c1917;">The Zestora Concierge Team</strong>

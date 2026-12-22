@@ -58,6 +58,7 @@ interface AvailabilitySlot {
   time: string;
   availableSeats: number;
   isAvailable: boolean;
+  isPast?: boolean;
 }
 
 interface CalendarCell {
@@ -412,19 +413,23 @@ export class RestaurantDetails implements OnDestroy {
     if (!current?.id || !this.reservationDate()) return;
 
     this.loadingSlots.set(true);
+    const tzOffset = new Date().getTimezoneOffset();
     this.apiService
       .GET<AvailabilitySlot[]>(
-        `/restaurants/${current.id}/availability?date=${encodeURIComponent(this.reservationDate())}`
+        `/restaurants/${current.id}/availability?date=${encodeURIComponent(this.reservationDate())}&tzOffset=${encodeURIComponent(String(tzOffset))}`
       )
       .then(response => {
         const slots = response.data ?? [];
         this.slotsAvailability.set(slots);
         const times = slots.map(slot => slot.time);
         this.restaurant.update(curr => curr ? { ...curr, availableTimes: times } : curr);
-        if (times.length && !times.includes(this.selectedTime())) {
-          this.selectedTime.set(times.find(time => {
-            return slots.find(slot => slot.time === time)?.isAvailable;
-          }) ?? '');
+        const currentSelected = this.selectedTime();
+        const isCurrentStillAvailable =
+          !!currentSelected &&
+          times.includes(currentSelected) &&
+          this.isSlotAvailable(currentSelected);
+        if (!isCurrentStillAvailable) {
+          this.selectedTime.set(times.find(time => this.isSlotAvailable(time)) ?? '');
         }
       })
       .catch(error => {
@@ -652,7 +657,22 @@ export class RestaurantDetails implements OnDestroy {
     this.isReviewModalOpen.set(true);
   }
 
+  isSlotPast(time: string): boolean {
+    const slot = this.slotsAvailability().find(item => item.time === time);
+    if (slot?.isPast !== undefined) return slot.isPast;
+
+    const iso = this.reservationDate();
+    if (!iso) return false;
+    const [y, m, d] = iso.split('-').map(Number);
+    const [hours, minutes] = String(time).trim().split(':').map(Number);
+    if (!y || !m || !d || !Number.isFinite(hours) || !Number.isFinite(minutes)) return false;
+
+    const slotLocalMs = new Date(y, m - 1, d, hours, minutes, 0, 0).getTime();
+    return Date.now() > slotLocalMs - 30 * 60_000;
+  }
+
   isSlotAvailable(time: string): boolean {
+    if (this.isSlotPast(time)) return false;
     const slot = this.slotsAvailability().find(item => item.time === time);
     if (!slot) return false;
     const guests = this.getPartySizeNumber();
@@ -666,8 +686,9 @@ export class RestaurantDetails implements OnDestroy {
   }
 
   isSlotSoldOut(time: string): boolean {
+    if (this.isSlotPast(time)) return false;
     const slot = this.slotsAvailability().find(item => item.time === time);
-    return !!slot && !slot.isAvailable;
+    return !!slot && slot.availableSeats <= 0;
   }
 
   getPartySizeNumber(): number {

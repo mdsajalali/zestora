@@ -4,6 +4,7 @@ import { Restaurant } from "../models/restaurant.model.js";
 import { Booking } from "../models/booking.model.js";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 import { sendBookingConfirmationEmail } from "../config/email.js";
+import { BOOKING_CUTOFF_MINUTES, isSlotBookingWindowClosed } from "./restaurant.controller.js";
 
 // Create a new booking
 // POST /api/bookings
@@ -22,6 +23,7 @@ export const createBooking = async (
             specialRequests,
             guestName,
             guestEmail,
+            tzOffset,
         } = req.body;
 
         if (!restaurantId || !date || !time || !guests) {
@@ -63,10 +65,17 @@ export const createBooking = async (
             return;
         }
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        if (bookingDate < today) {
-            res.status(400).json({ message: "Reservations cannot be made for past dates" });
+        const parsedTzOffset =
+            typeof tzOffset === "number" && Number.isFinite(tzOffset)
+                ? tzOffset
+                : typeof tzOffset === "string" && tzOffset.trim() !== "" && Number.isFinite(Number(tzOffset))
+                    ? Number(tzOffset)
+                    : new Date().getTimezoneOffset();
+
+        if (isSlotBookingWindowClosed(bookingDate, String(time).trim(), parsedTzOffset)) {
+            res.status(400).json({
+                message: `Reservations for this time slot are closed. Please book at least ${BOOKING_CUTOFF_MINUTES} minutes before the dining time.`,
+            });
             return;
         }
 

@@ -133,6 +133,7 @@ export class BookingConfirmation implements OnInit {
       specialRequests: payload.specialRequests.trim(),
       guestName: payload.fullName.trim(),
       guestEmail: payload.email.trim(),
+      tzOffset: new Date().getTimezoneOffset(),
     }).then(response => {
       this.confirmedBooking.set(response.data);
     }).catch(error => {

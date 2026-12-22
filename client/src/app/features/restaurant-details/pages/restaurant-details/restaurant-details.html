@@ -670,7 +670,9 @@
                       class="py-2.5 text-xs font-medium rounded-lg border hover:bg-secondary hover:text-on-secondary border-outline-variant/30 transition-soft cursor-pointer text-center"
                     >
                       <span class="block">{{ time }}</span>
-                      @if (isSlotSoldOut(time)) {
+                      @if (isSlotPast(time)) {
+                        <span class="block text-[9px] mt-0.5">Time passed</span>
+                      } @else if (isSlotSoldOut(time)) {
                         <span class="block text-[9px] mt-0.5">Fully booked</span>
                       } @else if (getAvailableSeats(time) !== null) {
                         <span class="block text-[9px] mt-0.5">

@@ -27,21 +27,13 @@
               <div class="h-3 w-32 max-w-full rounded bg-neutral-200"></div>
             </div>
           </div>
-          <div class="py-6 space-y-5 border-b border-neutral-100">
+          <div class="pt-6 space-y-5">
             @for (detail of [1, 2, 3]; track detail) {
               <div class="flex items-center justify-between gap-4">
                 <div class="h-3 w-20 rounded bg-neutral-200"></div>
                 <div class="h-3 w-28 rounded bg-neutral-200"></div>
               </div>
             }
-          </div>
-          <div class="pt-6 space-y-3">
-            <div class="h-3 w-36 rounded bg-neutral-200"></div>
-            <div class="space-y-2">
-              <div class="h-3 w-full rounded bg-neutral-200"></div>
-              <div class="h-3 w-full rounded bg-neutral-200"></div>
-              <div class="h-3 w-4/5 rounded bg-neutral-200"></div>
-            </div>
           </div>
         </section>
 
@@ -260,7 +252,7 @@
               </p>
             </div>
           </div>
-          <div class="py-6 space-y-4 border-b border-neutral-100 text-xs">
+          <div class="pt-6 space-y-4 text-xs">
             <div class="flex items-center justify-between">
               <span class="text-neutral-500">Date</span>
               <span class="font-medium text-neutral-900">{{ formatDate(selectedDate()) }}</span>
@@ -275,15 +267,6 @@
                 >{{ guestCount() }} {{ guestCount() === 1 ? 'Guest' : 'Guests' }}</span
               >
             </div>
-          </div>
-          <div class="pt-6">
-            <h4 class="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-900">
-              CANCELLATION POLICY
-            </h4>
-            <p class="mt-2 text-xs leading-relaxed text-neutral-500">
-              We hold reservations for a maximum of 15 minutes. Cancellations or changes can be made
-              free of charge up to 24 hours in advance.
-            </p>
           </div>
         </div>
 

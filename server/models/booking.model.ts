@@ -9,6 +9,9 @@ export interface IBooking extends Document {
     guests: number;
     occasion?: string;
     specialRequests?: string;
+    guestName?: string;
+    guestEmail?: string;
+    guestPhone?: string;
     status: "confirmed" | "cancelled" | "completed";
     bookingId: string;
     createdAt: Date;
@@ -23,6 +26,9 @@ const BookingSchema = new Schema<IBooking>({
     guests: { type: Number, required: true, min: 1 },
     occasion: { type: String, trim: true },
     specialRequests: { type: String, trim: true },
+    guestName: { type: String, trim: true },
+    guestEmail: { type: String, trim: true },
+    guestPhone: { type: String, trim: true },
     status: { type: String, enum: ["confirmed", "cancelled", "completed"], default: "confirmed" },
     bookingId: { type: String, unique: true },
 }, {

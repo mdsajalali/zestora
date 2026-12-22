@@ -244,6 +244,8 @@ export class RestaurantDetails implements OnDestroy {
 
   isReviewModalOpen = signal<boolean>(false);
   isAuthModalOpen = signal<boolean>(false);
+  pendingReservationRedirect = signal<boolean>(false);
+  preferredSlot = signal<string>('');
   lightboxImageIndex = signal<number | null>(null);
   private galleryPointerX = 0;
   private galleryPointerY = 0;
@@ -265,6 +267,16 @@ export class RestaurantDetails implements OnDestroy {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       this.partySize.set(this.parseGuestCount(params.get('guests')));
+
+      const queryDate = params.get('date');
+      if (queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) && queryDate >= this.getTodayDate()) {
+        this.reservationDate.set(queryDate);
+      }
+
+      const querySlot = params.get('slot')?.trim() ?? '';
+      if (querySlot) {
+        this.preferredSlot.set(querySlot);
+      }
     });
 
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
@@ -424,12 +436,18 @@ export class RestaurantDetails implements OnDestroy {
         const times = slots.map(slot => slot.time);
         this.restaurant.update(curr => curr ? { ...curr, availableTimes: times } : curr);
         const currentSelected = this.selectedTime();
-        const isCurrentStillAvailable =
-          !!currentSelected &&
-          times.includes(currentSelected) &&
-          this.isSlotAvailable(currentSelected);
-        if (!isCurrentStillAvailable) {
-          this.selectedTime.set(times.find(time => this.isSlotAvailable(time)) ?? '');
+        const preferred = this.preferredSlot();
+        if (preferred && times.includes(preferred) && this.isSlotAvailable(preferred)) {
+          this.selectedTime.set(preferred);
+          this.preferredSlot.set('');
+        } else {
+          const isCurrentStillAvailable =
+            !!currentSelected &&
+            times.includes(currentSelected) &&
+            this.isSlotAvailable(currentSelected);
+          if (!isCurrentStillAvailable) {
+            this.selectedTime.set(times.find(time => this.isSlotAvailable(time)) ?? '');
+          }
         }
       })
       .catch(error => {
@@ -595,6 +613,11 @@ export class RestaurantDetails implements OnDestroy {
     this.isAuthModalOpen.set(false);
     this.fetchCurrentUser();
     this.fetchReviewEligibility();
+
+    if (this.pendingReservationRedirect()) {
+      this.pendingReservationRedirect.set(false);
+      this.navigateToBookingConfirmation();
+    }
   }
 
   isSignedIn(): boolean {
@@ -831,6 +854,7 @@ export class RestaurantDetails implements OnDestroy {
 
   toggleReviewModal(): void {
     if (!this.isSignedIn()) {
+      this.pendingReservationRedirect.set(false);
       this.isAuthModalOpen.set(true);
       return;
     }
@@ -947,16 +971,26 @@ export class RestaurantDetails implements OnDestroy {
 
     const token = localStorage.getItem('accessToken');
     if (!token) {
+      this.pendingReservationRedirect.set(true);
       this.isAuthModalOpen.set(true);
       return;
     }
 
-    const guests = partySize;
+    this.navigateToBookingConfirmation();
+  }
+
+  private navigateToBookingConfirmation(): void {
+    const current = this.restaurant();
+    const partySize = this.getPartySizeNumber();
+    if (!current || partySize < 1 || !this.selectedTime() || !this.reservationDate()) {
+      return;
+    }
+
     const encodedSlot = encodeURIComponent(this.selectedTime());
     const date = encodeURIComponent(this.reservationDate());
 
     this.router.navigateByUrl(
-      `/booking/${encodeURIComponent(current.slug)}?slot=${encodedSlot}&date=${date}&guests=${guests}`
+      `/booking/${encodeURIComponent(current.slug)}?slot=${encodedSlot}&date=${date}&guests=${partySize}`
     );
   }
 }

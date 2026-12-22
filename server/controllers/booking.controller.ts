@@ -23,6 +23,7 @@ export const createBooking = async (
             specialRequests,
             guestName,
             guestEmail,
+            guestPhone,
             tzOffset,
         } = req.body;
 
@@ -110,22 +111,6 @@ export const createBooking = async (
             return;
         }
 
-        const booking = await Booking.create({
-            user: req.user?._id,
-            restaurant: restaurantId,
-            date: dayStart,
-            time: String(time).trim(),
-            guests: Number(guests),
-            occasion,
-            specialRequests,
-            status: "confirmed",
-        });
-
-        const populatedBooking = await booking.populate(
-            "restaurant",
-            "name location image address",
-        );
-
         const recipientEmail =
             typeof guestEmail === "string" && guestEmail.trim()
                 ? guestEmail.trim()
@@ -134,6 +119,29 @@ export const createBooking = async (
             typeof guestName === "string" && guestName.trim()
                 ? guestName.trim()
                 : req.user?.name || "Valued Guest";
+        const recipientPhone =
+            typeof guestPhone === "string" && guestPhone.trim()
+                ? guestPhone.trim()
+                : req.user?.phone || "";
+
+        const booking = await Booking.create({
+            user: req.user?._id,
+            restaurant: restaurantId,
+            date: dayStart,
+            time: String(time).trim(),
+            guests: Number(guests),
+            occasion,
+            specialRequests,
+            guestName: recipientName,
+            guestEmail: recipientEmail,
+            guestPhone: recipientPhone,
+            status: "confirmed",
+        });
+
+        const populatedBooking = await booking.populate(
+            "restaurant",
+            "name location image address",
+        );
 
         let emailSent = false;
         if (recipientEmail) {

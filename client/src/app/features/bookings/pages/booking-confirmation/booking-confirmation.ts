@@ -49,7 +49,8 @@ export class BookingConfirmation implements OnInit {
     this.route.queryParamMap.subscribe(params => {
       this.selectedSlot.set(params.get('slot') ?? '');
       this.selectedDate.set(params.get('date') ?? '');
-      this.guestCount.set(Number.parseInt(params.get('guests') ?? '2', 10) || 2);
+      const parsedGuests = Number.parseInt(params.get('guests') ?? '2', 10);
+      this.guestCount.set(Number.isSafeInteger(parsedGuests) && parsedGuests >= 1 ? parsedGuests : 2);
     });
 
     this.reservationForm.controls.occasion.valueChanges.subscribe((value) => {
@@ -133,6 +134,7 @@ export class BookingConfirmation implements OnInit {
       specialRequests: payload.specialRequests.trim(),
       guestName: payload.fullName.trim(),
       guestEmail: payload.email.trim(),
+      guestPhone: payload.phone.trim(),
       tzOffset: new Date().getTimezoneOffset(),
     }).then(response => {
       this.confirmedBooking.set(response.data);

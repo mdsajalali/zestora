@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { AuthModal } from '../../../../shared/components/auth-modal/auth-modal';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import {
@@ -80,6 +81,7 @@ export class RestaurantDetails implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly apiService = inject(ApiService);
+  private readonly toast = inject(ToastService);
   private readonly elementRef = inject(ElementRef);
   private gallerySlider?: KeenSliderInstance;
   private galleryInitTimer?: ReturnType<typeof setTimeout>;
@@ -915,13 +917,15 @@ export class RestaurantDetails implements OnDestroy {
     if (!current) return;
     if (comment.length < 2) {
       this.reviewError.set('Please write at least 2 characters.');
+      this.toast.warning('Please write at least 2 characters for your review.', 'Check this');
       return;
     }
 
     this.submittingReview.set(true);
     this.reviewError.set('');
+    const wasEditing = this.isEditingReview();
     const endpoint = `/restaurants/${encodeURIComponent(current.slug)}/reviews`;
-    const request = this.isEditingReview()
+    const request = wasEditing
       ? this.apiService.PUT<any>(endpoint, {
           rating: this.newReviewRating(),
           comment,
@@ -936,10 +940,16 @@ export class RestaurantDetails implements OnDestroy {
       this.newReviewRating.set(5);
       this.isReviewModalOpen.set(false);
       this.isEditingReview.set(false);
+      this.toast.success(
+        wasEditing ? 'Your review has been updated.' : 'Thank you for sharing your experience!',
+        wasEditing ? 'Review updated' : 'Review submitted',
+      );
       this.fetchReviews();
       this.fetchReviewEligibility();
     }).catch(error => {
-      this.reviewError.set(error?.response?.data?.message || 'Unable to submit review.');
+      const message = error?.response?.data?.message || 'Unable to submit review.';
+      this.reviewError.set(message);
+      this.toast.error(message, 'Review failed');
     }).finally(() => this.submittingReview.set(false));
   }
 

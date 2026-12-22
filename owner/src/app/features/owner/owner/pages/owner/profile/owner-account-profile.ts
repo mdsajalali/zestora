@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../../../../shared/services/api-service';
+import { ToastService } from '../../../../../../shared/services/toast.service';
 import { Owner, OwnerAccount } from '../owner';
 
 @Component({
@@ -12,6 +13,7 @@ import { Owner, OwnerAccount } from '../owner';
 })
 export class OwnerAccountProfile implements OnInit {
   private readonly apiService = inject(ApiService);
+  private readonly toast = inject(ToastService);
   readonly owner = inject(Owner);
 
   account = signal<OwnerAccount | null>(null);
@@ -91,10 +93,13 @@ export class OwnerAccountProfile implements OnInit {
         this.imagePreview.set('');
         this.selectedImage = null;
         this.message.set('Profile updated successfully.');
+        this.toast.success('Your changes have been saved.', 'Saved successfully');
       })
       .catch(error => {
         console.error('Error updating owner profile:', error);
-        this.error.set(error?.response?.data?.message || 'Unable to update your profile.');
+        const message = error?.response?.data?.message || 'Unable to update your profile.';
+        this.error.set(message);
+        this.toast.error(message, 'Update failed');
       })
       .finally(() => this.saving.set(false));
   }

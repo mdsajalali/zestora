@@ -21,15 +21,6 @@
     <section class="space-y-4">
       <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">Upcoming Bookings</h2>
 
-      @if (cancelError()) {
-        <div
-          role="alert"
-          class="rounded-xl border border-error/30 bg-error-container/30 px-4 py-3 text-xs font-medium text-error"
-        >
-          {{ cancelError() }}
-        </div>
-      }
-
       @if (loadingBookings()) {
         <div class="space-y-4 animate-pulse" role="status" aria-label="Loading upcoming bookings">
           @for (booking of [1, 2]; track booking) {

@@ -35,25 +35,6 @@
   </div>
 
   <form (submit)="owner.onSaveProfile($event)" class="p-6 sm:p-8 space-y-6">
-    @if (owner.saveMessage()) {
-      <div
-        role="status"
-        class="flex items-center gap-2.5 rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-3 text-xs font-medium text-secondary"
-      >
-        <lucide-icon [img]="CheckCircle2" class="w-4 h-4 shrink-0"></lucide-icon>
-        <span>{{ owner.saveMessage() }}</span>
-      </div>
-    }
-    @if (owner.saveError()) {
-      <div
-        role="alert"
-        class="flex items-center gap-2.5 rounded-xl border border-error/30 bg-error-container/40 px-4 py-3 text-xs font-medium text-error"
-      >
-        <lucide-icon [img]="AlertCircle" class="w-4 h-4 shrink-0"></lucide-icon>
-        <span>{{ owner.saveError() }}</span>
-      </div>
-    }
-
     <!-- SECTION 1: IDENTITY & CULINARY STORY -->
     <section
       class="rounded-2xl border border-outline-variant/25 bg-surface-container-low/35 p-5 sm:p-6 space-y-5"

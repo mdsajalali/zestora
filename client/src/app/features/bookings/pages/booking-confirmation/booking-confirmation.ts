@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { User } from '../../../../shared/models/user';
 
 @Component({
@@ -15,6 +16,7 @@ export class BookingConfirmation implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private apiService = inject(ApiService);
+  private toast = inject(ToastService);
 
   restaurant = signal<any>(null);
   confirmedBooking = signal<any>(null);
@@ -108,6 +110,7 @@ export class BookingConfirmation implements OnInit {
   onSubmit(): void {
     if (this.reservationForm.invalid) {
       this.reservationForm.markAllAsTouched();
+      this.toast.warning('Please complete all required guest details.', 'Check this');
       return;
     }
     if (!this.restaurant()?._id) {
@@ -138,9 +141,15 @@ export class BookingConfirmation implements OnInit {
       tzOffset: new Date().getTimezoneOffset(),
     }).then(response => {
       this.confirmedBooking.set(response.data);
+      this.toast.success(
+        `Your table at ${this.restaurant().name} is reserved.`,
+        'Reservation confirmed',
+      );
     }).catch(error => {
       console.error('Error creating booking:', error);
-      this.errorMessage.set(error?.response?.data?.message || 'Unable to create reservation.');
+      const message = error?.response?.data?.message || 'Unable to create reservation.';
+      this.errorMessage.set(message);
+      this.toast.error(message, 'Booking failed');
     }).finally(() => this.confirming.set(false));
   }
 }

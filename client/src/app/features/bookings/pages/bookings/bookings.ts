@@ -12,6 +12,7 @@ import {
   CalendarDays
 } from 'lucide-angular';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { User } from '../../../../shared/models/user';
 
@@ -88,6 +89,7 @@ export class Bookings implements OnInit {
   historyTotal = signal<number>(0);
 
   private apiService = inject(ApiService);
+  private toast = inject(ToastService);
 
   ngOnInit(): void {
     this.loadUserProfile();
@@ -289,13 +291,15 @@ export class Bookings implements OnInit {
     this.apiService
       .PUT(`/bookings/${id}/cancel`, {})
       .then(() => {
+        this.toast.success('Your reservation has been cancelled.', 'Booking cancelled');
         this.loadMyBookings();
       })
       .catch((error) => {
         console.error('Error cancelling booking:', error);
-        this.cancelError.set(
-          error?.response?.data?.message || 'Unable to cancel reservation. Please try again.',
-        );
+        const message =
+          error?.response?.data?.message || 'Unable to cancel reservation. Please try again.';
+        this.cancelError.set(message);
+        this.toast.error(message, 'Cancellation failed');
       })
       .finally(() => this.cancellingBookingId.set(null));
   }

@@ -4,14 +4,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { Header } from './shared/components/header/header';
 import { Footer } from './shared/components/footer/footer';
+import { ToastContainer } from './shared/components/toast-container/toast-container';
 import { ApiService } from './shared/services/api-service';
 import { UserStateService } from './shared/services/user-state.service';
+import { ToastService } from './shared/services/toast.service';
 import { User } from './shared/models/user';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Header, Footer],
+  imports: [RouterOutlet, Header, Footer, ToastContainer],
   templateUrl: './app.html',
 })
 export class App implements OnInit {
@@ -19,6 +21,7 @@ export class App implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly apiService = inject(ApiService);
   private readonly userState = inject(UserStateService);
+  private readonly toast = inject(ToastService);
 
   readonly userData = this.userState.user;
   readonly isProfileLoading = signal(
@@ -88,7 +91,11 @@ export class App implements OnInit {
         localStorage.removeItem('userRole');
         this.userData.set(null);
         this.isProfileLoading.set(false);
+        this.toast.success('You have been signed out safely.', 'Signed out');
       })
-      .catch(error => console.error('Failed to sign out:', error));
+      .catch(error => {
+        console.error('Failed to sign out:', error);
+        this.toast.error(error?.response?.data?.message || 'Unable to sign out. Please try again.', 'Sign out failed');
+      });
   }
 }

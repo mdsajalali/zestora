@@ -38,6 +38,7 @@ import {
   Clock,
 } from 'lucide-angular';
 import { ApiService } from '../../../../../shared/services/api-service';
+import { ToastService } from '../../../../../shared/services/toast.service';
 import { Pagination } from '../../../../../shared/components/pagination/pagination';
 import { environment } from '../../../../../../environments/environment';
 
@@ -156,6 +157,7 @@ interface AdminProfile {
 })
 export class Admin implements OnInit, OnDestroy {
   private readonly apiService = inject(ApiService);
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -708,10 +710,13 @@ export class Admin implements OnInit, OnDestroy {
         this.profileImagePreview.set('');
         this.selectedProfileImage = null;
         this.profileMessage.set('Profile updated successfully.');
+        this.toast.success('Your changes have been saved.', 'Saved successfully');
       })
       .catch((error) => {
         console.error('Error updating admin profile:', error);
-        this.profileError.set(error?.response?.data?.message || 'Unable to update your profile.');
+        const message = error?.response?.data?.message || 'Unable to update your profile.';
+        this.profileError.set(message);
+        this.toast.error(message, 'Update failed');
       })
       .finally(() => this.profileSaving.set(false));
   }
@@ -915,12 +920,20 @@ export class Admin implements OnInit, OnDestroy {
     this.errorMessage.set('');
     this.apiService.PUT<any>(`/admin/restaurants/${id}/approve`, { status })
       .then(() => {
+        this.toast.success(
+          status === 'approved'
+            ? 'The restaurant is now approved and live.'
+            : 'The restaurant status has been set to suspended.',
+          status === 'approved' ? 'Restaurant approved' : 'Restaurant suspended',
+        );
         this.fetchAdminData(this.activeTab());
         this.refreshCuisineCountsSilently();
       })
       .catch((error) => {
         console.error('Error updating restaurant status:', error);
-        this.errorMessage.set(error?.response?.data?.message || 'Failed to update restaurant status');
+        const message = error?.response?.data?.message || 'Failed to update restaurant status';
+        this.errorMessage.set(message);
+        this.toast.error(message, 'Update failed');
       })
       .finally(() => this.actionLoading.set(null));
   }
@@ -1073,7 +1086,9 @@ export class Admin implements OnInit, OnDestroy {
       || !form.chef
       || !form.ownerId
     ) {
-      this.errorMessage.set('Please complete all required restaurant and owner fields.');
+      const message = 'Please complete all required restaurant and owner fields.';
+      this.errorMessage.set(message);
+      this.toast.warning(message, 'Check this');
       return;
     }
 
@@ -1103,12 +1118,18 @@ export class Admin implements OnInit, OnDestroy {
       .then(() => {
         this.isRestaurantModalOpen.set(false);
         this.selectedRestaurant.set(null);
+        this.toast.success(
+          existing ? 'Restaurant changes have been saved.' : 'New restaurant has been created.',
+          existing ? 'Saved successfully' : 'Restaurant created',
+        );
         this.fetchAdminData(this.activeTab());
         this.refreshCuisineCountsSilently();
         this.refreshPendingCountSilently();
       })
       .catch((error) => {
-        this.errorMessage.set(error?.response?.data?.message || 'Failed to save restaurant');
+        const message = error?.response?.data?.message || 'Failed to save restaurant';
+        this.errorMessage.set(message);
+        this.toast.error(message, 'Save failed');
       })
       .finally(() => this.actionLoading.set(null));
   }
@@ -1128,12 +1149,15 @@ export class Admin implements OnInit, OnDestroy {
         if (this.selectedRestaurant()?._id === restaurant._id) {
           this.isRestaurantDetailsOpen.set(false);
         }
+        this.toast.success(`${restaurant.name} has been deleted.`, 'Restaurant deleted');
         this.fetchAdminData(this.activeTab());
         this.refreshCuisineCountsSilently();
         this.refreshPendingCountSilently();
       })
       .catch((error) => {
-        this.errorMessage.set(error?.response?.data?.message || 'Failed to delete restaurant');
+        const message = error?.response?.data?.message || 'Failed to delete restaurant';
+        this.errorMessage.set(message);
+        this.toast.error(message, 'Delete failed');
       })
       .finally(() => this.actionLoading.set(null));
   }
@@ -1257,11 +1281,12 @@ export class Admin implements OnInit, OnDestroy {
             ? this.newsletterPage() - 1
             : this.newsletterPage();
         this.fetchNewsletterSubscribers(nextPage);
+        this.toast.success(`${subscriber.email} was removed.`, 'Subscriber removed');
       })
       .catch((error) => {
-        this.newsletterError.set(
-          error?.response?.data?.message || 'Failed to remove subscriber.',
-        );
+        const message = error?.response?.data?.message || 'Failed to remove subscriber.';
+        this.newsletterError.set(message);
+        this.toast.error(message, 'Remove failed');
       })
       .finally(() => this.actionLoading.set(null));
   }
@@ -1278,21 +1303,25 @@ export class Admin implements OnInit, OnDestroy {
     if (!subject) {
       this.newsletterError.set('Please enter an email subject.');
       this.newsletterFeedback.set('');
+      this.toast.warning('Please enter an email subject.', 'Check this');
       return;
     }
     if (!message) {
       this.newsletterError.set('Please write your newsletter message.');
       this.newsletterFeedback.set('');
+      this.toast.warning('Please write your newsletter message.', 'Check this');
       return;
     }
     if (!sendToAll && recipientIds.length === 0) {
       this.newsletterError.set('Select at least one subscriber or choose All Subscribers.');
       this.newsletterFeedback.set('');
+      this.toast.warning('Select at least one subscriber or choose All Subscribers.', 'Check this');
       return;
     }
     if (sendToAll && this.newsletterTotalItems() === 0) {
       this.newsletterError.set('There are no subscribers to email yet.');
       this.newsletterFeedback.set('');
+      this.toast.warning('There are no subscribers to email yet.', 'Check this');
       return;
     }
 
@@ -1308,9 +1337,9 @@ export class Admin implements OnInit, OnDestroy {
         recipientIds: sendToAll ? [] : recipientIds,
       })
       .then((response) => {
-        this.newsletterFeedback.set(
-          response.data?.message || 'Newsletter sent successfully.',
-        );
+        const message = response.data?.message || 'Newsletter sent successfully.';
+        this.newsletterFeedback.set(message);
+        this.toast.success(message, 'Newsletter sent');
         this.newsletterSubject.set('');
         this.newsletterMessage.set('');
         const sentAt = response.data?.data?.campaign?.sentAt;
@@ -1320,9 +1349,9 @@ export class Admin implements OnInit, OnDestroy {
         this.fetchNewsletterCampaigns(1);
       })
       .catch((error) => {
-        this.newsletterError.set(
-          error?.response?.data?.message || 'Failed to send newsletter emails.',
-        );
+        const message = error?.response?.data?.message || 'Failed to send newsletter emails.';
+        this.newsletterError.set(message);
+        this.toast.error(message, 'Send failed');
       })
       .finally(() => this.newsletterSending.set(false));
   }

@@ -1,11 +1,11 @@
 <section
-  class="bg-surface text-on-surface py-16 sm:py-20 lg:py-28 2xl:px-0 px-4 w-full"
+  class="bg-surface text-on-surface py-12 sm:py-14 lg:py-16 2xl:px-0 px-4 w-full"
   aria-label="Browse by Cuisine"
 >
-  <div class="max-w-7xl mx-auto space-y-8 sm:space-y-10">
+  <div class="max-w-7xl mx-auto space-y-6 sm:space-y-8">
     <!-- Section Header -->
     <div
-      class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-6"
+      class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-5"
     >
       <div class="space-y-1">
         <span class="text-[11px] font-semibold tracking-widest text-secondary uppercase font-body">
@@ -129,7 +129,7 @@
         </div>
 
         @if (cuisinePageDots().length > 1) {
-          <div class="flex items-center justify-center gap-2 pt-5">
+          <div class="flex items-center justify-center gap-2 pt-4">
             @for (page of cuisinePageDots(); track page) {
               <button
                 type="button"

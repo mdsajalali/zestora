@@ -25,6 +25,56 @@ const updateRestaurantRating = async (restaurantId: unknown): Promise<void> => {
     });
 };
 
+export const hasCompletedBookingForRestaurant = async (
+    userId: unknown,
+    restaurantId: unknown,
+): Promise<boolean> => {
+    if (!userId || !restaurantId) return false;
+    const completedBooking = await Booking.exists({
+        user: userId,
+        restaurant: restaurantId,
+        status: "completed",
+    });
+    return Boolean(completedBooking);
+};
+
+export const getReviewEligibility = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const restaurant = await Restaurant.findOne({ slug: req.params.slug });
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant not found" });
+            return;
+        }
+
+        const [hasCompletedBooking, existingReview] = await Promise.all([
+            hasCompletedBookingForRestaurant(req.user?._id, restaurant._id),
+            Review.exists({ user: req.user?._id, restaurant: restaurant._id }),
+        ]);
+
+        const hasReviewed = Boolean(existingReview);
+        const isApproved = restaurant.status === "approved";
+        const canReview = isApproved && hasCompletedBooking && !hasReviewed;
+
+        let reason: string | null = null;
+        if (!isApproved) {
+            reason = "Reviews are available only for approved restaurants.";
+        } else if (hasReviewed) {
+            reason = "You have already reviewed this restaurant.";
+        } else if (!hasCompletedBooking) {
+            reason = "Only verified diners with a completed booking at this restaurant can leave a review.";
+        }
+
+        res.json({
+            canReview,
+            hasCompletedBooking,
+            hasReviewed,
+            reason,
+        });
+    } catch (error: any) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
 export const getRestaurantReviews = async (req: Request, res: Response): Promise<void> => {
     try {
         const restaurant = await Restaurant.findOne({ slug: req.params.slug });
@@ -76,6 +126,14 @@ export const createRestaurantReview = async (req: AuthRequest, res: Response): P
 
         if (restaurant.status !== "approved") {
             res.status(400).json({ message: "Reviews are available only for approved restaurants" });
+            return;
+        }
+
+        const isVerifiedDiner = await hasCompletedBookingForRestaurant(req.user?._id, restaurant._id);
+        if (!isVerifiedDiner) {
+            res.status(403).json({
+                message: "Only verified diners with a completed booking at this restaurant can leave a review.",
+            });
             return;
         }
 
@@ -364,6 +422,33 @@ export const getRestaurantBySlug = async (
     }
 };
 
+export const BOOKING_CUTOFF_MINUTES = 30;
+
+export const isSlotBookingWindowClosed = (
+    dateValue: Date | string,
+    slotTime: string,
+    tzOffsetMinutes = 0,
+    cutoffMinutes = BOOKING_CUTOFF_MINUTES,
+): boolean => {
+    const parsed = new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return true;
+    const [hours, minutes] = String(slotTime).trim().split(":").map(Number);
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return false;
+
+    const safeOffset = Number.isFinite(tzOffsetMinutes) ? tzOffsetMinutes : 0;
+    const slotUtcMs =
+        Date.UTC(
+            parsed.getUTCFullYear(),
+            parsed.getUTCMonth(),
+            parsed.getUTCDate(),
+            hours,
+            minutes,
+        ) +
+        safeOffset * 60_000;
+
+    return Date.now() > slotUtcMs - cutoffMinutes * 60_000;
+};
+
 // Get dynamic seat availability for slots
 // GET /api/restaurants/:id/availability
 export const getRestaurantAvailability = async (
@@ -371,7 +456,7 @@ export const getRestaurantAvailability = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { date } = req.query;
+        const { date, tzOffset } = req.query;
         if (!date) {
             res.status(400).json({ message: "Please provide a date" });
             return;
@@ -388,29 +473,48 @@ export const getRestaurantAvailability = async (
             res.status(400).json({ message: "Please provide a valid date" });
             return;
         }
-        // Get all active bookings on this date for the restaurant
+
+        const parsedTzOffset =
+            typeof tzOffset === "string" && tzOffset.trim() !== ""
+                ? Number(tzOffset)
+                : new Date().getTimezoneOffset();
+
+        const dayStart = new Date(
+            Date.UTC(
+                bookingDate.getUTCFullYear(),
+                bookingDate.getUTCMonth(),
+                bookingDate.getUTCDate(),
+            ),
+        );
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+
+        // Get all active (non-cancelled) bookings on this date for the restaurant
         const bookings = await Booking.find({
             restaurant: restaurant._id,
-            date: bookingDate,
-            status: "confirmed",
+            date: { $gte: dayStart, $lt: dayEnd },
+            status: { $in: ["confirmed", "completed"] },
         });
 
         // Map slots to available capacities
         const availability = restaurant.availableSlots.map((slot) => {
+            const normalizedSlot = String(slot).trim();
             const bookedSeats = bookings
-                .filter((booking) => booking.time === slot)
-                .reduce((total, booking) => total + booking.guests, 0);
+                .filter((booking) => String(booking.time).trim() === normalizedSlot)
+                .reduce((total, booking) => total + Number(booking.guests || 0), 0);
 
             const totalSeats = restaurant.totalSeats || 0;
             const availableSeats = Math.max(0, totalSeats - bookedSeats);
+            const isPast = isSlotBookingWindowClosed(dayStart, normalizedSlot, parsedTzOffset);
 
             return {
                 time: slot,
                 availableSeats,
-                isAvailable: availableSeats > 0,
+                isPast,
+                isAvailable: !isPast && availableSeats > 0,
             };
         });
 
+        res.setHeader("Cache-Control", "no-store");
         res.json(availability);
     } catch (error: any) {
         console.error(error);

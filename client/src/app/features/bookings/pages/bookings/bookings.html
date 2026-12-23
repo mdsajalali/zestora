@@ -46,6 +46,20 @@
             </div>
           }
         </div>
+      } @else if (upcomingError()) {
+        <div
+          role="alert"
+          class="bg-surface-container-lowest border border-error/30 rounded-2xl p-10 text-center space-y-3 shadow-sm"
+        >
+          <p class="text-xs sm:text-sm font-medium text-error">{{ upcomingError() }}</p>
+          <button
+            type="button"
+            (click)="loadUpcomingBookings(upcomingPage())"
+            class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+          >
+            Try Again
+          </button>
+        </div>
       } @else if (upcomingBookings().length > 0) {
         <div class="space-y-4">
           @for (booking of upcomingBookings(); track booking.id) {
@@ -93,10 +107,11 @@
 
               <button
                 type="button"
+                [disabled]="cancellingBookingId() === booking.id"
                 (click)="cancelBooking(booking.id)"
-                class="w-full md:w-auto px-6 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-error/40 text-error hover:bg-error hover:text-on-error transition-soft cursor-pointer text-center"
+                class="w-full md:w-auto px-6 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider border border-error/40 text-error hover:bg-error hover:text-on-error disabled:opacity-50 disabled:cursor-not-allowed transition-soft cursor-pointer text-center"
               >
-                CANCEL
+                {{ cancellingBookingId() === booking.id ? 'CANCELLING...' : 'CANCEL' }}
               </button>
             </div>
           }
@@ -135,6 +150,21 @@
     <section class="space-y-4 pt-4">
       <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">Dining History</h2>
 
+      @if (historyError()) {
+        <div
+          role="alert"
+          class="bg-surface-container-lowest border border-error/30 rounded-2xl p-8 text-center space-y-3 shadow-sm"
+        >
+          <p class="text-xs sm:text-sm font-medium text-error">{{ historyError() }}</p>
+          <button
+            type="button"
+            (click)="loadDiningHistory(historyPage())"
+            class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+          >
+            Try Again
+          </button>
+        </div>
+      } @else {
       <div
         class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm"
       >
@@ -190,6 +220,7 @@
           </table>
         </div>
       </div>
+      }
 
       <app-pagination
         [currentPage]="historyPage()"
@@ -268,6 +299,28 @@
             }
           </div>
         </div>
+      } @else if (recommendationsError()) {
+        <div
+          role="alert"
+          class="bg-surface-container-lowest border border-error/30 rounded-2xl p-10 text-center space-y-3 shadow-sm"
+        >
+          <p class="text-xs sm:text-sm font-medium text-error">{{ recommendationsError() }}</p>
+          <button
+            type="button"
+            (click)="loadFeaturedRestaurants()"
+            class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary hover:text-on-secondary transition-soft cursor-pointer"
+          >
+            Try Again
+          </button>
+        </div>
+      } @else if (recommendedRestaurants().length === 0) {
+        <div
+          class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-10 text-center shadow-sm"
+        >
+          <p class="text-xs sm:text-sm text-on-primary-container">
+            No recommended restaurants available right now.
+          </p>
+        </div>
       } @else {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           @for (item of recommendedRestaurants().slice(0, 3); track item._id) {
@@ -339,7 +392,7 @@
                       @for (slot of item.availableSlots; track slot) {
                         <button
                           [routerLink]="['/restaurant', item.slug]"
-                          (click)="onSlotClick(item._id, slot)"
+                          [queryParams]="{ slot: slot }"
                           class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
                         >
                           {{ slot }}
@@ -349,7 +402,7 @@
                       @for (slot of item.availableSlots.slice(0, 3); track slot) {
                         <button
                           [routerLink]="['/restaurant', item.slug]"
-                          (click)="onSlotClick(item._id, slot)"
+                          [queryParams]="{ slot: slot }"
                           class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2.5 rounded-lg transition-soft border border-outline-variant/30 cursor-pointer text-center"
                         >
                           {{ slot }}

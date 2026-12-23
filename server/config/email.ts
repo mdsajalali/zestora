@@ -199,3 +199,126 @@ export const sendNewsletterBroadcastEmail = async (
 
     return { sentCount, failedEmails };
 };
+
+export interface BookingConfirmationEmailParams {
+    recipient: string;
+    guestName: string;
+    bookingId: string;
+    restaurantName: string;
+    restaurantLocation?: string;
+    restaurantAddress?: string;
+    date: Date | string;
+    time: string;
+    guests: number;
+    occasion?: string;
+    specialRequests?: string;
+}
+
+const formatBookingEmailDate = (dateValue: Date | string): string => {
+    const parsed = new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return String(dateValue);
+    return parsed.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+    });
+};
+
+export const buildBookingConfirmationEmailContent = (params: BookingConfirmationEmailParams) => {
+    const formattedDate = formatBookingEmailDate(params.date);
+    const guestLabel = `${params.guests} ${params.guests === 1 ? "Guest" : "Guests"}`;
+    const locationText = params.restaurantAddress || params.restaurantLocation || "";
+    const logoHtml = getEmailLogoHtml();
+    const subject = `Reservation Confirmed at ${params.restaurantName} (${params.bookingId})`;
+
+    const textLines = [
+        `Dear ${params.guestName},`,
+        `Your reservation at ${params.restaurantName} is confirmed!`,
+        `Reference Code: ${params.bookingId}`,
+        `Date: ${formattedDate}`,
+        `Time: ${params.time}`,
+        `Party Size: ${guestLabel}`,
+        ...(locationText ? [`Location: ${locationText}`] : []),
+        ...(params.occasion ? [`Occasion: ${params.occasion}`] : []),
+        ...(params.specialRequests ? [`Special Requests: ${params.specialRequests}`] : []),
+        "Warm regards,\nThe Zestora Concierge Team",
+    ];
+
+    const detailRows = [
+        { label: "Reference Code", value: params.bookingId, accent: true },
+        { label: "Restaurant", value: params.restaurantName },
+        ...(locationText ? [{ label: "Location", value: locationText }] : []),
+        { label: "Date", value: formattedDate },
+        { label: "Time", value: params.time },
+        { label: "Party Size", value: guestLabel },
+        ...(params.occasion ? [{ label: "Occasion", value: params.occasion }] : []),
+        ...(params.specialRequests ? [{ label: "Special Requests", value: params.specialRequests }] : []),
+    ]
+        .map(
+            (row) => `
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid #ece7df;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#78716c;width:38%;vertical-align:top;">
+                  ${escapeHtml(row.label)}
+                </td>
+                <td style="padding:10px 0;border-bottom:1px solid #ece7df;font-size:14px;font-weight:${row.accent ? "700" : "500"};color:${row.accent ? "#775a19" : "#1c1917"};text-align:right;vertical-align:top;">
+                  ${escapeHtml(row.value)}
+                </td>
+              </tr>`
+        )
+        .join("");
+
+    const html = `
+      <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
+        <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
+          <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+            ${logoHtml}
+            <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#d6b88d;">
+              Reservation Confirmed
+            </p>
+            <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
+              ${escapeHtml(params.restaurantName)}
+            </h1>
+          </div>
+          <div style="padding:32px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 18px;line-height:1.7;color:#333333;font-size:15px;">
+              Dear ${escapeHtml(params.guestName)}, your table has been reserved. We look forward to welcoming you.
+            </p>
+            <div style="background:#faf8f5;border:1px solid #ece7df;border-radius:12px;padding:16px 20px;margin:20px 0;">
+              <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;">
+                ${detailRows}
+              </table>
+            </div>
+            <div style="margin-top:24px;padding-top:20px;border-top:1px solid #ece7df;font-size:12px;color:#78716c;">
+              Warm regards,<br/>
+              <strong style="color:#1c1917;">The Zestora Concierge Team</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    return {
+        subject,
+        text: textLines.join("\n\n"),
+        html,
+    };
+};
+
+export const sendBookingConfirmationEmail = async (
+    params: BookingConfirmationEmailParams,
+): Promise<void> => {
+    const { transporter: mailTransporter, sender } = getTransporter();
+    const { subject, text, html } = buildBookingConfirmationEmailContent(params);
+    const attachments = getEmailLogoAttachment();
+
+    await mailTransporter.sendMail({
+        from: `"Zestora Reservations" <${sender}>`,
+        to: params.recipient,
+        subject,
+        attachments,
+        text,
+        html,
+    });
+};

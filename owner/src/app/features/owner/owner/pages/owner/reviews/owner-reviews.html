@@ -89,6 +89,20 @@
         </div>
       }
     </div>
+  } @else if (owner.reviewsError()) {
+    <div
+      role="alert"
+      class="bg-surface-container-lowest border border-error/30 rounded-2xl p-10 text-center space-y-3 shadow-sm"
+    >
+      <p class="text-xs font-medium text-error">{{ owner.reviewsError() }}</p>
+      <button
+        type="button"
+        (click)="owner.fetchOwnerReviews(owner.reviewsPage(), true)"
+        class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:bg-secondary transition-soft cursor-pointer"
+      >
+        Try Again
+      </button>
+    </div>
   } @else if (owner.reviews().length > 0) {
     <div class="space-y-4">
       @for (review of owner.reviews(); track review.id) {

@@ -23,6 +23,7 @@ import {
 } from 'lucide-angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { ApiService } from '../../../../../shared/services/api-service';
+import { ToastService } from '../../../../../shared/services/toast.service';
 import { environment } from '../../../../../../environments/environment';
 
 export interface Reservation {
@@ -30,9 +31,12 @@ export interface Reservation {
   refCode: string;
   dinerName: string;
   dinerEmail: string;
+  dinerPhone: string;
   partySize: string;
   time: string;
   date: string;
+  occasion: string;
+  specialRequests: string;
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 }
 
@@ -68,6 +72,7 @@ type OwnerTab = 'bookings' | 'profile' | 'restaurant-profile' | 'reviews';
 })
 export class Owner implements OnInit {
   private readonly apiService = inject(ApiService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -102,10 +107,12 @@ export class Owner implements OnInit {
   saveMessage = signal<string>('');
   saveError = signal<string>('');
   loadingBookings = signal<boolean>(false);
+  updatingBookingId = signal<string | null>(null);
   bookingsError = signal<string>('');
   bookingsLoaded = signal(false);
   reviews = signal<OwnerReview[]>([]);
   loadingReviews = signal<boolean>(false);
+  reviewsError = signal<string>('');
   reviewsLoaded = signal(false);
 
   restaurantInfo = signal({
@@ -282,7 +289,13 @@ export class Owner implements OnInit {
           openingHours: restaurant.openingHours ?? 'Available for reservations',
           phone: restaurant.phone ?? '',
         });
-        this.selectedSlots.set(restaurant.availableSlots ?? []);
+        const savedSlots = Array.isArray(restaurant.availableSlots)
+          ? restaurant.availableSlots.map((slot: string) => String(slot).trim()).filter(Boolean)
+          : [];
+        if (savedSlots.length) {
+          this.timeSlots.set([...new Set([...this.timeSlots(), ...savedSlots])].sort());
+        }
+        this.selectedSlots.set(savedSlots);
         const existingGallery = Array.isArray(restaurant.galleryImages)
           ? restaurant.galleryImages
           : [];
@@ -347,11 +360,14 @@ export class Owner implements OnInit {
         const mapped: Reservation[] = list.map((booking: any) => ({
           id: booking._id,
           refCode: booking.bookingId || booking._id,
-          dinerName: booking.user?.name ?? 'Guest',
-          dinerEmail: booking.user?.email ?? '',
+          dinerName: booking.guestName || booking.user?.name || 'Guest',
+          dinerEmail: booking.guestEmail || booking.user?.email || '',
+          dinerPhone: booking.guestPhone || booking.user?.phone || '',
           partySize: `${booking.guests} ${booking.guests === 1 ? 'Guest' : 'Guests'}`,
           time: this.formatTimeRange(booking.time),
           date: this.formatDate(booking.date),
+          occasion: booking.occasion || '',
+          specialRequests: booking.specialRequests || '',
           status:
             booking.status === 'cancelled'
               ? 'CANCELLED'
@@ -420,6 +436,7 @@ export class Owner implements OnInit {
     if (rating !== 'all') params.set('rating', String(rating));
 
     this.loadingReviews.set(true);
+    this.reviewsError.set('');
     this.apiService
       .GET<any>(`/owner/reviews?${params.toString()}`)
       .then((response) => {
@@ -454,7 +471,9 @@ export class Owner implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching owner reviews:', error);
-        this.saveError.set(error?.response?.data?.message || 'Failed to load reviews');
+        this.reviewsError.set(
+          error?.response?.data?.message || 'Unable to load guest reviews right now.',
+        );
       })
       .finally(() => this.loadingReviews.set(false));
   }
@@ -532,7 +551,9 @@ export class Owner implements OnInit {
       if (clientPortal) window.location.assign(`${clientPortal}/?signedOut=1`);
     } catch (error: any) {
       console.error('Failed to sign out:', error);
-      this.saveError.set(error?.response?.data?.message || 'Unable to sign out. Please try again.');
+      const message = error?.response?.data?.message || 'Unable to sign out. Please try again.';
+      this.saveError.set(message);
+      this.toast.error(message, 'Sign out failed');
     }
   }
 
@@ -580,7 +601,9 @@ export class Owner implements OnInit {
     const slot = this.customSlotInput().trim();
     if (!slot) return;
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot)) {
-      this.saveError.set('Enter a valid 24-hour slot, for example 22:30.');
+      const message = 'Enter a valid 24-hour slot, for example 22:30.';
+      this.saveError.set(message);
+      this.toast.warning(message, 'Check this');
       return;
     }
     if (!this.timeSlots().includes(slot)) {
@@ -597,18 +620,35 @@ export class Owner implements OnInit {
   }
 
   updateReservationStatus(id: string, status: 'COMPLETED' | 'CANCELLED'): void {
+    if (this.updatingBookingId()) return;
     const apiStatus = status.toLowerCase();
+    this.updatingBookingId.set(id);
+    this.bookingsError.set('');
     this.apiService.PUT<any>(`/owner/bookings/${id}/status`, { status: apiStatus })
       .then(() => {
-        this.reservations.update((list) =>
-          list.map((res) => (res.id === id ? { ...res, status } : res)),
-        );
+        if (this.bookingsStatusFilter() !== 'all') {
+          this.fetchOwnerBookings(this.bookingsPage(), true);
+        } else {
+          this.reservations.update((list) =>
+            list.map((res) => (res.id === id ? { ...res, status } : res)),
+          );
+        }
         this.confirmedBookingsCount.update((count) => Math.max(0, count - 1));
+        this.toast.success(
+          status === 'COMPLETED'
+            ? 'Reservation marked as completed.'
+            : 'Reservation has been cancelled.',
+          status === 'COMPLETED' ? 'Booking completed' : 'Booking cancelled',
+        );
       })
       .catch((error) => {
         console.error('Error updating booking status:', error);
-        this.saveError.set(error?.response?.data?.message || 'Failed to update booking');
-      });
+        const message =
+          error?.response?.data?.message || 'Failed to update reservation status. Please try again.';
+        this.bookingsError.set(message);
+        this.toast.error(message, 'Update failed');
+      })
+      .finally(() => this.updatingBookingId.set(null));
   }
 
   onSaveProfile(event: Event): void {
@@ -658,16 +698,19 @@ export class Owner implements OnInit {
     request
       .then((response) => {
         this.ownerRestaurant.set(response.data);
-        this.saveMessage.set(
+        const message =
           this.ownerRestaurant().status === 'pending'
             ? 'Registration submitted for approval.'
-            : 'Restaurant profile updated.',
-        );
+            : 'Your restaurant changes have been saved.';
+        this.saveMessage.set(message);
+        this.toast.success(message, 'Saved successfully');
         this.fetchOwnerData();
       })
       .catch((error) => {
         console.error('Error saving owner restaurant:', error);
-        this.saveError.set(error?.response?.data?.message || 'Failed to save restaurant profile');
+        const message = error?.response?.data?.message || 'Failed to save restaurant profile';
+        this.saveError.set(message);
+        this.toast.error(message, 'Save failed');
       })
       .finally(() => this.saving.set(false));
   }

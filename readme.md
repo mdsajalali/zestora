@@ -261,13 +261,6 @@ flowchart LR
 
 ---
 
-## 🗺️ Roadmap
-
-- [ ] Email confirmation for new bookings
-- [ ] Only verified diners (with a completed booking) can leave reviews
-
----
-
 ## 👨‍💻 Author
 
 **Md Sajal Ali** · [GitHub](https://github.com/mdsajalali)

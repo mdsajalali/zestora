@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { User } from '../../../../shared/models/user';
 import { RouterLink } from '@angular/router';
 import { UserStateService } from '../../../../shared/services/user-state.service';
@@ -18,6 +19,7 @@ export class Profile implements OnInit, OnDestroy {
   private readonly apiService = inject(ApiService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly userState = inject(UserStateService);
+  private readonly toast = inject(ToastService);
 
   user = signal<User | null>(null);
   loading = signal<boolean>(true);
@@ -106,12 +108,13 @@ export class Profile implements OnInit, OnDestroy {
         this.selectedProfileImage = null;
         this.clearImagePreview();
         this.updateSuccessMessage.set('Profile updated successfully.');
+        this.toast.success('Your changes have been saved.', 'Saved successfully');
       })
       .catch((error) => {
         console.error('Error updating profile:', error);
-        this.updateErrorMessage.set(
-          error?.response?.data?.message || 'Failed to update profile.',
-        );
+        const message = error?.response?.data?.message || 'Failed to update profile.';
+        this.updateErrorMessage.set(message);
+        this.toast.error(message, 'Update failed');
       })
       .finally(() => this.saving.set(false));
   }

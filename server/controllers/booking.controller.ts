@@ -3,6 +3,8 @@ import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { Booking } from "../models/booking.model.js";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
+import { sendBookingConfirmationEmail } from "../config/email.js";
+import { BOOKING_CUTOFF_MINUTES, isSlotBookingWindowClosed } from "./restaurant.controller.js";
 
 // Create a new booking
 // POST /api/bookings
@@ -12,8 +14,18 @@ export const createBooking = async (
     res: Response,
 ): Promise<void> => {
     try {
-        const { restaurantId, date, time, guests, occasion, specialRequests } =
-            req.body;
+        const {
+            restaurantId,
+            date,
+            time,
+            guests,
+            occasion,
+            specialRequests,
+            guestName,
+            guestEmail,
+            guestPhone,
+            tzOffset,
+        } = req.body;
 
         if (!restaurantId || !date || !time || !guests) {
             res
@@ -54,24 +66,39 @@ export const createBooking = async (
             return;
         }
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        if (bookingDate < today) {
-            res.status(400).json({ message: "Reservations cannot be made for past dates" });
+        const parsedTzOffset =
+            typeof tzOffset === "number" && Number.isFinite(tzOffset)
+                ? tzOffset
+                : typeof tzOffset === "string" && tzOffset.trim() !== "" && Number.isFinite(Number(tzOffset))
+                    ? Number(tzOffset)
+                    : new Date().getTimezoneOffset();
+
+        if (isSlotBookingWindowClosed(bookingDate, String(time).trim(), parsedTzOffset)) {
+            res.status(400).json({
+                message: `Reservations for this time slot are closed. Please book at least ${BOOKING_CUTOFF_MINUTES} minutes before the dining time.`,
+            });
             return;
         }
 
-        // Verify seat availability
+        // Verify seat availability using a normalized UTC day range
+        const dayStart = new Date(
+            Date.UTC(
+                bookingDate.getUTCFullYear(),
+                bookingDate.getUTCMonth(),
+                bookingDate.getUTCDate(),
+            ),
+        );
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
 
         const existingBookings = await Booking.find({
             restaurant: restaurantId,
-            date: new Date(date),
-            time,
-            status: "confirmed",
+            date: { $gte: dayStart, $lt: dayEnd },
+            time: String(time).trim(),
+            status: { $in: ["confirmed", "completed"] },
         });
 
         const bookedSeats = existingBookings.reduce(
-            (total, booking) => total + booking.guests,
+            (total, booking) => total + Number(booking.guests || 0),
             0,
         );
         const totalSeats = restaurant.totalSeats || 20;
@@ -84,14 +111,30 @@ export const createBooking = async (
             return;
         }
 
+        const recipientEmail =
+            typeof guestEmail === "string" && guestEmail.trim()
+                ? guestEmail.trim()
+                : req.user?.email;
+        const recipientName =
+            typeof guestName === "string" && guestName.trim()
+                ? guestName.trim()
+                : req.user?.name || "Valued Guest";
+        const recipientPhone =
+            typeof guestPhone === "string" && guestPhone.trim()
+                ? guestPhone.trim()
+                : req.user?.phone || "";
+
         const booking = await Booking.create({
             user: req.user?._id,
             restaurant: restaurantId,
-            date: new Date(date),
-            time,
+            date: dayStart,
+            time: String(time).trim(),
             guests: Number(guests),
             occasion,
             specialRequests,
+            guestName: recipientName,
+            guestEmail: recipientEmail,
+            guestPhone: recipientPhone,
             status: "confirmed",
         });
 
@@ -100,7 +143,33 @@ export const createBooking = async (
             "name location image address",
         );
 
-        res.status(201).json(populatedBooking);
+        let emailSent = false;
+        if (recipientEmail) {
+            try {
+                await sendBookingConfirmationEmail({
+                    recipient: recipientEmail,
+                    guestName: recipientName,
+                    bookingId: booking.bookingId || String(booking._id),
+                    restaurantName: restaurant.name,
+                    restaurantLocation: restaurant.location,
+                    restaurantAddress: restaurant.address,
+                    date: booking.date,
+                    time: booking.time,
+                    guests: booking.guests,
+                    occasion: booking.occasion,
+                    specialRequests: booking.specialRequests,
+                });
+                emailSent = true;
+            } catch (emailError) {
+                console.error("Failed to send booking confirmation email:", emailError);
+            }
+        }
+
+        res.status(201).json({
+            ...populatedBooking.toObject(),
+            emailSent,
+            confirmationEmail: recipientEmail || null,
+        });
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });
@@ -138,10 +207,10 @@ export const getMyBookings = async (
         };
 
         const upcomingList = allBookings
-            .filter((b) => b.status !== "cancelled" && toTimestamp(b) >= nowMs)
+            .filter((b) => b.status === "confirmed" && toTimestamp(b) >= nowMs)
             .sort((a, b) => toTimestamp(a) - toTimestamp(b));
         const historyList = allBookings
-            .filter((b) => b.status === "cancelled" || toTimestamp(b) < nowMs)
+            .filter((b) => b.status !== "confirmed" || toTimestamp(b) < nowMs)
             .sort((a, b) => toTimestamp(b) - toTimestamp(a));
 
         const targetList = section === "upcoming"
@@ -181,6 +250,15 @@ export const cancelBooking = async (
             res
                 .status(401)
                 .json({ message: "Not authorized to cancel this booking" });
+            return;
+        }
+
+        if (booking.status === "completed") {
+            res.status(400).json({ message: "Completed bookings cannot be cancelled" });
+            return;
+        }
+        if (booking.status === "cancelled") {
+            res.status(400).json({ message: "This booking is already cancelled" });
             return;
         }
 

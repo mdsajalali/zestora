@@ -12,6 +12,7 @@ import {
   CalendarDays
 } from 'lucide-angular';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { User } from '../../../../shared/models/user';
 
@@ -72,6 +73,11 @@ export class Bookings implements OnInit {
   loadingUpcoming = signal<boolean>(true);
   loadingHistory = signal<boolean>(true);
   loadingRecommendations = signal<boolean>(true);
+  cancellingBookingId = signal<string | null>(null);
+  cancelError = signal<string>('');
+  upcomingError = signal<string>('');
+  historyError = signal<string>('');
+  recommendationsError = signal<string>('');
 
   readonly upcomingPageSize = 5;
   readonly historyPageSize = 6;
@@ -83,6 +89,7 @@ export class Bookings implements OnInit {
   historyTotal = signal<number>(0);
 
   private apiService = inject(ApiService);
+  private toast = inject(ToastService);
 
   ngOnInit(): void {
     this.loadUserProfile();
@@ -115,6 +122,7 @@ export class Bookings implements OnInit {
 
   loadUpcomingBookings(page: number): Promise<void> {
     this.loadingUpcoming.set(true);
+    this.upcomingError.set('');
     return this.apiService
       .GET<any>(`/bookings/my?section=upcoming&page=${page}&limit=${this.upcomingPageSize}`)
       .then((response) => {
@@ -146,12 +154,16 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching upcoming bookings:', error);
+        this.upcomingError.set(
+          error?.response?.data?.message || 'Unable to load upcoming bookings right now.',
+        );
       })
       .finally(() => this.loadingUpcoming.set(false));
   }
 
   loadDiningHistory(page: number): Promise<void> {
     this.loadingHistory.set(true);
+    this.historyError.set('');
     return this.apiService
       .GET<any>(`/bookings/my?section=history&page=${page}&limit=${this.historyPageSize}`)
       .then((response) => {
@@ -186,6 +198,9 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching dining history:', error);
+        this.historyError.set(
+          error?.response?.data?.message || 'Unable to load dining history right now.',
+        );
       })
       .finally(() => this.loadingHistory.set(false));
   }
@@ -219,8 +234,9 @@ export class Bookings implements OnInit {
     return `${guests} ${guests === 1 ? 'Guest' : 'Guests'}`;
   }
 
-  private loadFeaturedRestaurants(): void {
+  loadFeaturedRestaurants(): void {
     this.loadingRecommendations.set(true);
+    this.recommendationsError.set('');
     this.apiService
       .GET('/restaurants/featured')
       .then((response: any) => {
@@ -229,6 +245,10 @@ export class Bookings implements OnInit {
       })
       .catch((error) => {
         console.error('Error fetching recommended restaurants:', error);
+        this.recommendedRestaurants.set([]);
+        this.recommendationsError.set(
+          error?.response?.data?.message || 'Unable to load recommended restaurants right now.',
+        );
       })
       .finally(() => this.loadingRecommendations.set(false));
   }
@@ -254,17 +274,34 @@ export class Bookings implements OnInit {
 
   // Cancel booking
   cancelBooking(id: string): void {
+    if (this.cancellingBookingId()) return;
     const bookingToCancel = this.upcomingBookings().find((b) => b.id === id);
     if (!bookingToCancel) return;
 
+    if (
+      !window.confirm(
+        `Cancel your reservation at ${bookingToCancel.restaurantName} on ${bookingToCancel.date} at ${bookingToCancel.time}?`,
+      )
+    ) {
+      return;
+    }
+
+    this.cancellingBookingId.set(id);
+    this.cancelError.set('');
     this.apiService
       .PUT(`/bookings/${id}/cancel`, {})
       .then(() => {
+        this.toast.success('Your reservation has been cancelled.', 'Booking cancelled');
         this.loadMyBookings();
       })
       .catch((error) => {
         console.error('Error cancelling booking:', error);
-      });
+        const message =
+          error?.response?.data?.message || 'Unable to cancel reservation. Please try again.';
+        this.cancelError.set(message);
+        this.toast.error(message, 'Cancellation failed');
+      })
+      .finally(() => this.cancellingBookingId.set(null));
   }
 
   onSlotClick(restaurantId: string, slotTime: string): void {

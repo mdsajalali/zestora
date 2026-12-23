@@ -155,12 +155,16 @@ export const createOwnerRestaurant = async (
         // Setup parsed tags and slots
         const parsedTags =
             typeof tags === "string"
-                ? tags.split(",").map((tag: string) => tag.trim())
-                : tags || [];
+                ? tags.split(",").map((tag: string) => tag.trim()).filter(Boolean)
+                : Array.isArray(tags)
+                    ? tags.map((tag: string) => String(tag).trim()).filter(Boolean)
+                    : [];
         const parsedSlots =
             typeof availableSlots === "string"
-                ? availableSlots.split(",").map((slot: string) => slot.trim())
-                : availableSlots || ["17:00", "18:00", "19:00", "20:00", "21:00"];
+                ? availableSlots.split(",").map((slot: string) => slot.trim()).filter(Boolean)
+                : Array.isArray(availableSlots)
+                    ? availableSlots.map((slot: string) => String(slot).trim()).filter(Boolean)
+                    : ["17:00", "18:00", "19:00", "20:00", "21:00"];
 
         const restaurant = await Restaurant.create({
             name,
@@ -260,18 +264,22 @@ export const updateOwnerRestaurant = async (
         if (openingHours) restaurant.openingHours = openingHours.trim();
         if (phone) restaurant.phone = phone.trim();
 
-        if (tags) {
+        if (tags !== undefined) {
             restaurant.tags =
                 typeof tags === "string"
-                    ? tags.split(",").map((tag: string) => tag.trim())
-                    : tags;
+                    ? tags.split(",").map((tag: string) => tag.trim()).filter(Boolean)
+                    : Array.isArray(tags)
+                        ? tags.map((tag: string) => String(tag).trim()).filter(Boolean)
+                        : [];
         }
 
-        if (availableSlots) {
+        if (availableSlots !== undefined) {
             restaurant.availableSlots =
                 typeof availableSlots === "string"
-                    ? availableSlots.split(",").map((slot: string) => slot.trim())
-                    : availableSlots;
+                    ? availableSlots.split(",").map((slot: string) => slot.trim()).filter(Boolean)
+                    : Array.isArray(availableSlots)
+                        ? availableSlots.map((slot: string) => String(slot).trim()).filter(Boolean)
+                        : [];
         }
 
         const uploadedFiles = req.files as {
@@ -306,7 +314,9 @@ export const updateOwnerRestaurant = async (
             restaurant.galleryImages = [...(restaurant.galleryImages ?? []), ...galleryImages].slice(0, 8);
         }
 
-        restaurant.status = "pending";
+        if (restaurant.status === "rejected") {
+            restaurant.status = "pending";
+        }
         const updated = await restaurant.save();
         res.json(updated);
     } catch (error: any) {
@@ -373,7 +383,7 @@ export const getOwnerBookings = async (
                 }
             }
             if (search) {
-                const haystack = `${booking.bookingId ?? ""} ${booking._id} ${booking.user?.name ?? ""} ${booking.user?.email ?? ""} ${booking.time ?? ""}`.toLowerCase();
+                const haystack = `${booking.bookingId ?? ""} ${booking._id} ${booking.guestName ?? ""} ${booking.guestEmail ?? ""} ${booking.guestPhone ?? ""} ${booking.user?.name ?? ""} ${booking.user?.email ?? ""} ${booking.user?.phone ?? ""} ${booking.occasion ?? ""} ${booking.time ?? ""}`.toLowerCase();
                 if (!haystack.includes(search)) return false;
             }
             return true;

@@ -32,14 +32,30 @@ const setAuthCookie = (res: Response, token: string): void => {
 export const registerUser = async (req: Request, res: Response): Promise<void> => {
     try {
         const { name, email, password, phone, role } = req.body;
+        const normalizedName = typeof name === "string" ? name.trim() : "";
+        const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+        const rawPassword = typeof password === "string" ? password : "";
 
-        if (!name || !email || !password) {
+        if (!normalizedName || !normalizedEmail || !rawPassword) {
             res.status(400).json({ message: "Please provide all required fields" });
             return;
         }
 
-        // check if user exists
-        const userExists = await User.findOne({ email });
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            res.status(400).json({ message: "Please enter a valid email address" });
+            return;
+        }
+
+        if (rawPassword.length < 6) {
+            res.status(400).json({ message: "Password must be at least 6 characters long" });
+            return;
+        }
+
+        // check if user exists (case-insensitive)
+        const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const userExists = await User.findOne({
+            email: { $regex: `^${escapedEmail}$`, $options: "i" },
+        });
         if (userExists) {
             res.status(400).json({ message: "User already exists" });
             return;
@@ -47,15 +63,15 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
 
         // Hash password
         const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+        const hashedPassword = await bcrypt.hash(rawPassword, salt);
 
         // Create user
         const registrationRole = role === "owner" ? "owner" : "user";
         const user = await User.create({
-            name,
-            email,
+            name: normalizedName,
+            email: normalizedEmail,
             password: hashedPassword,
-            phone,
+            phone: typeof phone === "string" ? phone.trim() : phone,
             role: registrationRole
         });
 
@@ -87,14 +103,18 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
 export const loginUser = async (req: Request, res: Response): Promise<void> => {
     try {
         const { email, password } = req.body;
+        const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-        if (!email || !password) {
+        if (!normalizedEmail || !password) {
             res.status(400).json({ message: "Please provide email and password fields" });
             return;
         }
 
-        // Check for user
-        const user = await User.findOne({ email });
+        // Check for user (supports legacy mixed-case emails too)
+        const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const user =
+            (await User.findOne({ email: normalizedEmail })) ??
+            (await User.findOne({ email: { $regex: `^${escapedEmail}$`, $options: "i" } }));
         if (!user) {
             res.status(401).json({ message: "Invalid email or password" });
             return;

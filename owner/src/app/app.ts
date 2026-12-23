@@ -8,10 +8,11 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
+import { ToastContainer } from './shared/components/toast-container/toast-container';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ToastContainer],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

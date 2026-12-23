@@ -50,6 +50,7 @@ export class Cuisines implements OnDestroy {
 
   readonly cuisines = signal<CuisineCategory[]>([]);
   readonly isLoading = signal(true);
+  readonly errorMessage = signal('');
   readonly useCuisineSlider = computed(() => this.cuisines().length > 2);
   readonly cuisineCurrentSlide = signal(0);
   readonly cuisinePageCount = signal(0);
@@ -74,8 +75,13 @@ export class Cuisines implements OnDestroy {
     this.fetchCuisines();
   }
 
+  retryFetchCuisines(): void {
+    this.fetchCuisines();
+  }
+
   private fetchCuisines(): void {
     this.isLoading.set(true);
+    this.errorMessage.set('');
     this.apiService
       .GET<{ cuisine: string; count: number }[]>('/restaurants/cuisines/counts')
       .then((response) => {
@@ -96,6 +102,9 @@ export class Cuisines implements OnDestroy {
       .catch((error) => {
         console.error('Error fetching cuisine categories:', error);
         this.cuisines.set([]);
+        this.errorMessage.set(
+          error?.response?.data?.message || 'Unable to load cuisines right now. Please try again.',
+        );
         this.isLoading.set(false);
       });
   }

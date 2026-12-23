@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { User } from '../../../../shared/models/user';
 
 @Component({
@@ -15,6 +16,7 @@ export class BookingConfirmation implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private apiService = inject(ApiService);
+  private toast = inject(ToastService);
 
   restaurant = signal<any>(null);
   confirmedBooking = signal<any>(null);
@@ -27,20 +29,21 @@ export class BookingConfirmation implements OnInit {
   guestCount = signal<number>(2);
 
   occasions: string[] = [
-    'None',
     'Birthday',
     'Anniversary',
     'Date Night',
     'Business Dining',
+    'Casual Dining',
+    'Other',
   ];
 
   reservationForm = this.fb.nonNullable.group({
-    fullName: ['', [Validators.required]],
+    fullName: ['', [Validators.required, Validators.pattern(/\S/)]],
     email: ['', [Validators.required, Validators.email]],
-    phone: ['', [Validators.required]],
-    occasion: ['None'],
+    phone: ['', [Validators.required, Validators.pattern(/\S/)]],
+    occasion: ['', [Validators.required]],
+    otherOccasion: [''],
     specialRequests: [''],
-    subscribe: [false],
   });
 
   constructor() {
@@ -48,7 +51,19 @@ export class BookingConfirmation implements OnInit {
     this.route.queryParamMap.subscribe(params => {
       this.selectedSlot.set(params.get('slot') ?? '');
       this.selectedDate.set(params.get('date') ?? '');
-      this.guestCount.set(Number.parseInt(params.get('guests') ?? '2', 10) || 2);
+      const parsedGuests = Number.parseInt(params.get('guests') ?? '2', 10);
+      this.guestCount.set(Number.isSafeInteger(parsedGuests) && parsedGuests >= 1 ? parsedGuests : 2);
+    });
+
+    this.reservationForm.controls.occasion.valueChanges.subscribe((value) => {
+      const otherControl = this.reservationForm.controls.otherOccasion;
+      if (value === 'Other') {
+        otherControl.setValidators([Validators.required, Validators.pattern(/\S/)]);
+      } else {
+        otherControl.clearValidators();
+        otherControl.setValue('');
+      }
+      otherControl.updateValueAndValidity();
     });
   }
 
@@ -95,6 +110,7 @@ export class BookingConfirmation implements OnInit {
   onSubmit(): void {
     if (this.reservationForm.invalid) {
       this.reservationForm.markAllAsTouched();
+      this.toast.warning('Please complete all required guest details.', 'Check this');
       return;
     }
     if (!this.restaurant()?._id) {
@@ -107,6 +123,8 @@ export class BookingConfirmation implements OnInit {
     }
 
     const payload = this.reservationForm.getRawValue();
+    const resolvedOccasion =
+      payload.occasion === 'Other' ? payload.otherOccasion.trim() : payload.occasion;
     this.confirming.set(true);
     this.errorMessage.set('');
 
@@ -115,13 +133,23 @@ export class BookingConfirmation implements OnInit {
       date: this.selectedDate(),
       time: this.selectedSlot(),
       guests: this.guestCount(),
-      occasion: payload.occasion === 'None' ? '' : payload.occasion,
-      specialRequests: payload.specialRequests,
+      occasion: resolvedOccasion,
+      specialRequests: payload.specialRequests.trim(),
+      guestName: payload.fullName.trim(),
+      guestEmail: payload.email.trim(),
+      guestPhone: payload.phone.trim(),
+      tzOffset: new Date().getTimezoneOffset(),
     }).then(response => {
       this.confirmedBooking.set(response.data);
+      this.toast.success(
+        `Your table at ${this.restaurant().name} is reserved.`,
+        'Reservation confirmed',
+      );
     }).catch(error => {
       console.error('Error creating booking:', error);
-      this.errorMessage.set(error?.response?.data?.message || 'Unable to create reservation.');
+      const message = error?.response?.data?.message || 'Unable to create reservation.';
+      this.errorMessage.set(message);
+      this.toast.error(message, 'Booking failed');
     }).finally(() => this.confirming.set(false));
   }
 }

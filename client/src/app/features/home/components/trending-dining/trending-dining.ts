@@ -41,19 +41,30 @@ export class TrendingDining {
   private apiService = inject(ApiService);
   restaurants = signal<Restaurant[]>([]);
   readonly isLoading = signal(true);
+  readonly errorMessage = signal('');
 
   ngOnInit(): void {
     this.fetchTrendingRestaurants();
   }
 
+  retryFetch(): void {
+    this.fetchTrendingRestaurants();
+  }
+
   fetchTrendingRestaurants(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
     this.apiService.GET<any>('/restaurants/featured')
       .then(response => {
         const data = response?.data || response;
-        this.restaurants.set(data);
+        this.restaurants.set(Array.isArray(data) ? data : []);
       })
       .catch(error => {
         console.error('Error fetching trending restaurants:', error);
+        this.restaurants.set([]);
+        this.errorMessage.set(
+          error?.response?.data?.message || 'Unable to load trending restaurants right now.',
+        );
       })
       .finally(() => this.isLoading.set(false));
   }

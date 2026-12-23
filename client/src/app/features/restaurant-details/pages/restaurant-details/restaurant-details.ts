@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { AuthModal } from '../../../../shared/components/auth-modal/auth-modal';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import {
@@ -20,6 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ShieldCheck,
 } from 'lucide-angular';
 import KeenSlider, { KeenSliderInstance } from 'keen-slider';
 
@@ -57,6 +59,7 @@ interface AvailabilitySlot {
   time: string;
   availableSeats: number;
   isAvailable: boolean;
+  isPast?: boolean;
 }
 
 interface CalendarCell {
@@ -78,6 +81,7 @@ export class RestaurantDetails implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly apiService = inject(ApiService);
+  private readonly toast = inject(ToastService);
   private readonly elementRef = inject(ElementRef);
   private gallerySlider?: KeenSliderInstance;
   private galleryInitTimer?: ReturnType<typeof setTimeout>;
@@ -95,6 +99,7 @@ export class RestaurantDetails implements OnDestroy {
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
   readonly ChevronDown = ChevronDown;
+  readonly ShieldCheck = ShieldCheck;
   readonly weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   isDatePickerOpen = signal<boolean>(false);
   datePickerPlacement = signal<'bottom' | 'top'>('bottom');
@@ -223,7 +228,14 @@ export class RestaurantDetails implements OnDestroy {
   loadingReviews = signal<boolean>(false);
   submittingReview = signal<boolean>(false);
   reviewError = signal<string>('');
+  reviewsLoadError = signal<string>('');
+  slotsError = signal<string>('');
   currentUserId = signal<string>('');
+  checkingReviewEligibility = signal<boolean>(false);
+  canLeaveReview = signal<boolean>(false);
+  hasCompletedBooking = signal<boolean>(false);
+  hasReviewed = signal<boolean>(false);
+  reviewEligibilityMessage = signal<string>('');
   readonly reviewPageSize = 5;
   reviewPage = signal<number>(1);
   reviewTotalPages = signal<number>(1);
@@ -236,6 +248,8 @@ export class RestaurantDetails implements OnDestroy {
 
   isReviewModalOpen = signal<boolean>(false);
   isAuthModalOpen = signal<boolean>(false);
+  pendingReservationRedirect = signal<boolean>(false);
+  preferredSlot = signal<string>('');
   lightboxImageIndex = signal<number | null>(null);
   private galleryPointerX = 0;
   private galleryPointerY = 0;
@@ -257,6 +271,16 @@ export class RestaurantDetails implements OnDestroy {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       this.partySize.set(this.parseGuestCount(params.get('guests')));
+
+      const queryDate = params.get('date');
+      if (queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) && queryDate >= this.getTodayDate()) {
+        this.reservationDate.set(queryDate);
+      }
+
+      const querySlot = params.get('slot')?.trim() ?? '';
+      if (querySlot) {
+        this.preferredSlot.set(querySlot);
+      }
     });
 
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
@@ -320,13 +344,17 @@ export class RestaurantDetails implements OnDestroy {
     this.initGallerySlider();
     this.fetchReviews();
     this.fetchAvailability();
+    if (localStorage.getItem('accessToken')) {
+      this.fetchReviewEligibility();
+    }
   }
 
-  private fetchReviews(page = 1): void {
+  fetchReviews(page = 1): void {
     const current = this.restaurant();
     if (!current?.slug) return;
 
     this.loadingReviews.set(true);
+    this.reviewsLoadError.set('');
     this.apiService
       .GET<any>(
         `/restaurants/${encodeURIComponent(current.slug)}/reviews?page=${page}&limit=${this.reviewPageSize}`,
@@ -378,6 +406,9 @@ export class RestaurantDetails implements OnDestroy {
       })
       .catch(error => {
         console.error('Error fetching reviews:', error);
+        this.reviewsLoadError.set(
+          error?.response?.data?.message || 'Unable to load guest reviews right now.',
+        );
       })
       .finally(() => this.loadingReviews.set(false));
   }
@@ -397,29 +428,43 @@ export class RestaurantDetails implements OnDestroy {
         });
   }
 
-  private fetchAvailability(): void {
+  fetchAvailability(): void {
     const current = this.restaurant();
     if (!current?.id || !this.reservationDate()) return;
 
     this.loadingSlots.set(true);
+    this.slotsError.set('');
+    const tzOffset = new Date().getTimezoneOffset();
     this.apiService
       .GET<AvailabilitySlot[]>(
-        `/restaurants/${current.id}/availability?date=${encodeURIComponent(this.reservationDate())}`
+        `/restaurants/${current.id}/availability?date=${encodeURIComponent(this.reservationDate())}&tzOffset=${encodeURIComponent(String(tzOffset))}`
       )
       .then(response => {
         const slots = response.data ?? [];
         this.slotsAvailability.set(slots);
         const times = slots.map(slot => slot.time);
         this.restaurant.update(curr => curr ? { ...curr, availableTimes: times } : curr);
-        if (times.length && !times.includes(this.selectedTime())) {
-          this.selectedTime.set(times.find(time => {
-            return slots.find(slot => slot.time === time)?.isAvailable;
-          }) ?? '');
+        const currentSelected = this.selectedTime();
+        const preferred = this.preferredSlot();
+        if (preferred && times.includes(preferred) && this.isSlotAvailable(preferred)) {
+          this.selectedTime.set(preferred);
+          this.preferredSlot.set('');
+        } else {
+          const isCurrentStillAvailable =
+            !!currentSelected &&
+            times.includes(currentSelected) &&
+            this.isSlotAvailable(currentSelected);
+          if (!isCurrentStillAvailable) {
+            this.selectedTime.set(times.find(time => this.isSlotAvailable(time)) ?? '');
+          }
         }
       })
       .catch(error => {
         console.error('Error fetching availability:', error);
         this.slotsAvailability.set([]);
+        this.slotsError.set(
+          error?.response?.data?.message || 'Unable to load live seat availability. Please try again.',
+        );
       })
       .finally(() => this.loadingSlots.set(false));
   }
@@ -579,6 +624,48 @@ export class RestaurantDetails implements OnDestroy {
   onAuthenticated(): void {
     this.isAuthModalOpen.set(false);
     this.fetchCurrentUser();
+    this.fetchReviewEligibility();
+
+    if (this.pendingReservationRedirect()) {
+      this.pendingReservationRedirect.set(false);
+      this.navigateToBookingConfirmation();
+    }
+  }
+
+  isSignedIn(): boolean {
+    return typeof localStorage !== 'undefined' && !!localStorage.getItem('accessToken');
+  }
+
+  private fetchReviewEligibility(): void {
+    const current = this.restaurant();
+    if (!current?.slug || !this.isSignedIn()) {
+      this.canLeaveReview.set(false);
+      this.hasCompletedBooking.set(false);
+      this.hasReviewed.set(false);
+      this.reviewEligibilityMessage.set('');
+      return;
+    }
+
+    this.checkingReviewEligibility.set(true);
+    this.apiService
+      .GET<{
+        canReview: boolean;
+        hasCompletedBooking: boolean;
+        hasReviewed: boolean;
+        reason?: string | null;
+      }>(`/restaurants/${encodeURIComponent(current.slug)}/reviews/eligibility`)
+      .then(response => {
+        const data = response.data;
+        this.canLeaveReview.set(Boolean(data?.canReview));
+        this.hasCompletedBooking.set(Boolean(data?.hasCompletedBooking));
+        this.hasReviewed.set(Boolean(data?.hasReviewed));
+        this.reviewEligibilityMessage.set(data?.reason ?? '');
+      })
+      .catch(error => {
+        console.error('Error checking review eligibility:', error);
+        this.canLeaveReview.set(false);
+      })
+      .finally(() => this.checkingReviewEligibility.set(false));
   }
 
   getVisibleReviews(reviews: Review[]): Review[] {
@@ -605,7 +692,22 @@ export class RestaurantDetails implements OnDestroy {
     this.isReviewModalOpen.set(true);
   }
 
+  isSlotPast(time: string): boolean {
+    const slot = this.slotsAvailability().find(item => item.time === time);
+    if (slot?.isPast !== undefined) return slot.isPast;
+
+    const iso = this.reservationDate();
+    if (!iso) return false;
+    const [y, m, d] = iso.split('-').map(Number);
+    const [hours, minutes] = String(time).trim().split(':').map(Number);
+    if (!y || !m || !d || !Number.isFinite(hours) || !Number.isFinite(minutes)) return false;
+
+    const slotLocalMs = new Date(y, m - 1, d, hours, minutes, 0, 0).getTime();
+    return Date.now() > slotLocalMs - 30 * 60_000;
+  }
+
   isSlotAvailable(time: string): boolean {
+    if (this.isSlotPast(time)) return false;
     const slot = this.slotsAvailability().find(item => item.time === time);
     if (!slot) return false;
     const guests = this.getPartySizeNumber();
@@ -619,8 +721,9 @@ export class RestaurantDetails implements OnDestroy {
   }
 
   isSlotSoldOut(time: string): boolean {
+    if (this.isSlotPast(time)) return false;
     const slot = this.slotsAvailability().find(item => item.time === time);
-    return !!slot && !slot.isAvailable;
+    return !!slot && slot.availableSeats <= 0;
   }
 
   getPartySizeNumber(): number {
@@ -762,7 +865,8 @@ export class RestaurantDetails implements OnDestroy {
   }
 
   toggleReviewModal(): void {
-    if (!localStorage.getItem('accessToken')) {
+    if (!this.isSignedIn()) {
+      this.pendingReservationRedirect.set(false);
       this.isAuthModalOpen.set(true);
       return;
     }
@@ -774,6 +878,12 @@ export class RestaurantDetails implements OnDestroy {
       if (ownReview) {
         this.openEditReview(ownReview);
       } else {
+        if (!this.canLeaveReview()) {
+          this.reviewEligibilityMessage.set(
+            'Only verified diners with a completed booking at this restaurant can leave a review.',
+          );
+          return;
+        }
         this.isEditingReview.set(false);
         this.newReviewRating.set(5);
         this.newReviewComment.set('');
@@ -807,13 +917,15 @@ export class RestaurantDetails implements OnDestroy {
     if (!current) return;
     if (comment.length < 2) {
       this.reviewError.set('Please write at least 2 characters.');
+      this.toast.warning('Please write at least 2 characters for your review.', 'Check this');
       return;
     }
 
     this.submittingReview.set(true);
     this.reviewError.set('');
+    const wasEditing = this.isEditingReview();
     const endpoint = `/restaurants/${encodeURIComponent(current.slug)}/reviews`;
-    const request = this.isEditingReview()
+    const request = wasEditing
       ? this.apiService.PUT<any>(endpoint, {
           rating: this.newReviewRating(),
           comment,
@@ -828,9 +940,16 @@ export class RestaurantDetails implements OnDestroy {
       this.newReviewRating.set(5);
       this.isReviewModalOpen.set(false);
       this.isEditingReview.set(false);
+      this.toast.success(
+        wasEditing ? 'Your review has been updated.' : 'Thank you for sharing your experience!',
+        wasEditing ? 'Review updated' : 'Review submitted',
+      );
       this.fetchReviews();
+      this.fetchReviewEligibility();
     }).catch(error => {
-      this.reviewError.set(error?.response?.data?.message || 'Unable to submit review.');
+      const message = error?.response?.data?.message || 'Unable to submit review.';
+      this.reviewError.set(message);
+      this.toast.error(message, 'Review failed');
     }).finally(() => this.submittingReview.set(false));
   }
 
@@ -872,16 +991,26 @@ export class RestaurantDetails implements OnDestroy {
 
     const token = localStorage.getItem('accessToken');
     if (!token) {
+      this.pendingReservationRedirect.set(true);
       this.isAuthModalOpen.set(true);
       return;
     }
 
-    const guests = partySize;
+    this.navigateToBookingConfirmation();
+  }
+
+  private navigateToBookingConfirmation(): void {
+    const current = this.restaurant();
+    const partySize = this.getPartySizeNumber();
+    if (!current || partySize < 1 || !this.selectedTime() || !this.reservationDate()) {
+      return;
+    }
+
     const encodedSlot = encodeURIComponent(this.selectedTime());
     const date = encodeURIComponent(this.reservationDate());
 
     this.router.navigateByUrl(
-      `/booking/${encodeURIComponent(current.slug)}?slot=${encodedSlot}&date=${date}&guests=${guests}`
+      `/booking/${encodeURIComponent(current.slug)}?slot=${encodedSlot}&date=${date}&guests=${partySize}`
     );
   }
 }

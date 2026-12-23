@@ -33,6 +33,7 @@ import {
 } from 'lucide-angular';
 
 import { ApiService } from '../../services/api-service';
+import { ToastService } from '../../services/toast.service';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 
@@ -80,6 +81,7 @@ export class AuthModal {
   readonly authenticated = output<void>();
 
   private apiService = inject(ApiService);
+  private toast = inject(ToastService);
 
   readonly X = X;
   readonly Mail = Mail;
@@ -327,11 +329,12 @@ export class AuthModal {
         this.passwordResetToken.set('');
         this.passwordResetStep.set('complete');
         this.passwordResetMessage.set(response.data.message);
+        this.toast.success(response.data.message || 'Your password has been updated.', 'Password updated');
       })
       .catch(error => {
-        this.passwordResetError.set(
-          error.response?.data?.message ?? 'Unable to update your password right now. Please try again.',
-        );
+        const message = error.response?.data?.message ?? 'Unable to update your password right now. Please try again.';
+        this.passwordResetError.set(message);
+        this.toast.error(message, 'Password reset failed');
       })
       .finally(() => this.isUpdatingPassword.set(false));
   }
@@ -349,6 +352,7 @@ export class AuthModal {
 
     if (this.signInForm.invalid) {
       this.signInForm.markAllAsTouched();
+      this.toast.warning('Please enter a valid email and password.', 'Check this');
       return;
     }
 
@@ -366,6 +370,11 @@ export class AuthModal {
         if (response.data.role) {
           localStorage.setItem('userRole', response.data.role);
         }
+
+        this.toast.success(
+          `Welcome back, ${response.data.name || 'Guest'}!`,
+          'Signed in successfully',
+        );
 
         if (this.forceOwner()) {
           if (response.data.role !== 'owner') {
@@ -386,9 +395,10 @@ export class AuthModal {
         }
       })
       .catch((error) => {
-        this.signInError.set(
-          error.response?.data?.message || 'Unable to sign in. Please check your details and try again.',
-        );
+        const message =
+          error.response?.data?.message || 'Unable to sign in. Please check your details and try again.';
+        this.signInError.set(message);
+        this.toast.error(message, 'Sign in failed');
       })
       .finally(() => this.isSigningIn.set(false));
   }
@@ -401,6 +411,7 @@ export class AuthModal {
 
     if (this.signUpForm.invalid) {
       this.signUpForm.markAllAsTouched();
+      this.toast.warning('Some fields may need your attention.', 'Check this');
       return;
     }
 
@@ -441,6 +452,7 @@ export class AuthModal {
           password: formValue.password,
         });
 
+        this.toast.success('Your account has been created. Sign in to continue.', 'Account created');
         // Switch to Login tab
         this.activeTab.set('signin');
       })
@@ -449,12 +461,14 @@ export class AuthModal {
         if (this.forceOwner() && message.toLowerCase().includes('already exists')) {
           this.signInForm.patchValue({ email: formValue.email });
           this.activeTab.set('signin');
-          this.signInError.set(
-            'An account already uses this email. Sign in with it to continue your restaurant owner application.',
-          );
+          const notice =
+            'An account already uses this email. Sign in with it to continue your restaurant owner application.';
+          this.signInError.set(notice);
+          this.toast.warning(notice, 'Account already exists');
           return;
         }
         this.signUpError.set(message);
+        this.toast.error(message, 'Registration failed');
       })
       .finally(() => this.isSigningUp.set(false));
   }

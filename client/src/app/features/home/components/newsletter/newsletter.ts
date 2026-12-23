@@ -2,6 +2,7 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../../shared/services/api-service';
+import { ToastService } from '../../../../shared/services/toast.service';
 
 interface SubscribeResponse {
   message: string;
@@ -23,6 +24,7 @@ interface SubscribeResponse {
 })
 export class Newsletter implements OnDestroy {
   private readonly apiService = inject(ApiService);
+  private readonly toast = inject(ToastService);
   private feedbackTimer?: ReturnType<typeof setTimeout>;
 
   email = '';
@@ -60,6 +62,7 @@ export class Newsletter implements OnDestroy {
     if (!/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(trimmed)) {
       this.errorMessage.set('Please enter a valid email address.');
       this.subscribedMessage.set('');
+      this.toast.warning('Please enter a valid email address.', 'Check this');
       this.scheduleAutoHide(5000);
       return;
     }
@@ -71,18 +74,19 @@ export class Newsletter implements OnDestroy {
     this.apiService
       .POST<SubscribeResponse>('/newsletter/subscribe', { email: trimmed })
       .then((response) => {
-        this.subscribedMessage.set(
+        const message =
           response.data?.message ||
-            `Welcome to the Culinary Inner Circle! A confirmation email has been sent to ${trimmed}.`,
-        );
+          `Welcome to the Culinary Inner Circle! A confirmation email has been sent to ${trimmed}.`;
+        this.subscribedMessage.set(message);
+        this.toast.success(message, 'Subscribed');
         this.email = '';
         this.scheduleAutoHide(5000);
       })
       .catch((error) => {
         const serverMessage = error?.response?.data?.message;
-        this.errorMessage.set(
-          serverMessage || 'Unable to subscribe right now. Please try again later.',
-        );
+        const message = serverMessage || 'Unable to subscribe right now. Please try again later.';
+        this.errorMessage.set(message);
+        this.toast.error(message, 'Subscription failed');
         this.scheduleAutoHide(5000);
       })
       .finally(() => {

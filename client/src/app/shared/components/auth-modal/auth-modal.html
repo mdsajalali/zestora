@@ -166,15 +166,6 @@
             novalidate
             class="space-y-4 animate-fadeIn"
           >
-            @if (signInError()) {
-              <p
-                role="alert"
-                class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
-              >
-                {{ signInError() }}
-              </p>
-            }
-
             <div class="space-y-1.5">
               <label
                 class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
@@ -686,15 +677,6 @@
             novalidate
             class="space-y-4 animate-fadeIn"
           >
-            @if (signUpError()) {
-              <p
-                role="alert"
-                class="rounded-xl border border-error/20 bg-error-container/70 px-4 py-3 text-xs sm:text-sm text-error"
-              >
-                {{ signUpError() }}
-              </p>
-            }
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
                 <label

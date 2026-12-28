@@ -14,6 +14,7 @@ listings and reservations. Admins review and approve restaurants before they go 
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
+![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 
 ---
 
@@ -263,6 +264,6 @@ flowchart LR
 
 ## 👨‍💻 Author
 
-**Md Sajal Ali** · [GitHub](https://github.com/mdsajalali)
+[**Md Sajal Ali**](https://github.com/mdsajalali) · [Portfolio](https://sajalali.vercel.app/) · [LinkedIn](https://linkedin.com/in/mdsajalali) · [Email](mailto:mdsajalali2020@gmail.com)
 
 If you like this project, please ⭐ the repository!

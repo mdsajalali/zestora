@@ -14,6 +14,7 @@ listings and reservations. Admins review and approve restaurants before they go 
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 
 ---
@@ -178,6 +179,36 @@ instead of an error. Locally, all apps run on `localhost`, so the session cookie
 ---
 
 ## 🚀 Run Locally
+
+### Option A: Run everything with Docker (1 command)
+
+Make sure [Docker Desktop](https://www.docker.com/products/docker-desktop/) is installed, then choose a mode:
+
+**1. Development mode (with live hot-reload when editing code):**
+
+```bash
+docker compose -f docker-compose.dev.yml up
+```
+
+**2. Production build mode (Nginx + compiled API):**
+
+```bash
+docker compose up --build
+```
+
+Both modes start MongoDB, the Express API, and all 3 Angular portals automatically:
+
+| Service | URL |
+| ------- | --- |
+| **Client** | http://localhost:4200 |
+| **Owner** | http://localhost:4201 |
+| **Admin** | http://localhost:4202 |
+| **API** | http://localhost:5000/api/v1 |
+| **MongoDB** | `localhost:27017` |
+
+> To stop containers: `docker compose -f docker-compose.dev.yml down` (dev) or `docker compose down` (prod). Configure `server/.env` (see `.env.docker.example`) for MongoDB, email, and Cloudinary settings.
+
+### Option B: Run manually without Docker
 
 ### Prerequisites
 

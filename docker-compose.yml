@@ -1,0 +1,80 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: zestora-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - zestora_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: zestora-api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - path: ./server/.env
+        required: false
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      CLIENT_URL: http://localhost:4200
+      OWNER_CLIENT_URL: http://localhost:4201
+      ADMIN_CLIENT_URL: http://localhost:4202
+    volumes:
+      - zestora_uploads:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        BUILD_CONFIG: development
+    container_name: zestora-client
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - server
+
+  owner:
+    build:
+      context: ./owner
+      dockerfile: Dockerfile
+      args:
+        BUILD_CONFIG: development
+    container_name: zestora-owner
+    restart: unless-stopped
+    ports:
+      - "4201:80"
+    depends_on:
+      - server
+
+  admin:
+    build:
+      context: ./admin
+      dockerfile: Dockerfile
+      args:
+        BUILD_CONFIG: development
+    container_name: zestora-admin
+    restart: unless-stopped
+    ports:
+      - "4202:80"
+    depends_on:
+      - server
+
+volumes:
+  zestora_mongo_data:
+  zestora_uploads:

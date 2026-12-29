@@ -206,7 +206,7 @@ Both modes start MongoDB, the Express API, and all 3 Angular portals automatical
 | **API** | http://localhost:5000/api/v1 |
 | **MongoDB** | `localhost:27017` |
 
-> To stop containers: `docker compose -f docker-compose.dev.yml down` (dev) or `docker compose down` (prod). Configure `server/.env` (see `.env.docker.example`) for MongoDB, email, and Cloudinary settings.
+> To stop containers: `docker compose -f docker-compose.dev.yml down` (dev) or `docker compose down` (prod). Before running, copy `.env.example` to `server/.env` (`cp .env.example server/.env`) and set your MongoDB / email / Cloudinary values.
 
 ### Option B: Run manually without Docker
 
@@ -226,7 +226,11 @@ cd zestora
 
 ### 2. Configure the API
 
-Create `server/.env`:
+Copy `.env.example` to `server/.env` and fill in your values:
+
+```bash
+cp .env.example server/.env
+```
 
 ```env
 PORT=5000

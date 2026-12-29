@@ -47,6 +47,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Run API tests
+        if: matrix.directory == 'server'
+        run: npm test
+
   deploy:
     name: Deploy ${{ matrix.name }} to Vercel
     needs: checks

@@ -322,3 +322,161 @@ export const sendBookingConfirmationEmail = async (
         html,
     });
 };
+
+export interface BookingStatusEmailParams {
+    recipient: string;
+    guestName: string;
+    bookingId: string;
+    restaurantName: string;
+    restaurantSlug?: string;
+    date: Date | string;
+    time: string;
+    guests: number;
+    cancelledBy?: "guest" | "restaurant";
+}
+
+export const buildBookingCancelledEmailContent = (params: BookingStatusEmailParams) => {
+    const formattedDate = formatBookingEmailDate(params.date);
+    const guestLabel = `${params.guests} ${params.guests === 1 ? "Guest" : "Guests"}`;
+    const logoHtml = getEmailLogoHtml();
+    const subject = `Reservation Cancelled at ${params.restaurantName} (${params.bookingId})`;
+    const reasonLine =
+        params.cancelledBy === "restaurant"
+            ? `Your reservation at ${params.restaurantName} has been cancelled by the restaurant.`
+            : `Your reservation at ${params.restaurantName} has been cancelled as requested.`;
+
+    const text = [
+        `Dear ${params.guestName},`,
+        reasonLine,
+        `Reference Code: ${params.bookingId}`,
+        `Date: ${formattedDate} at ${params.time}`,
+        `Party Size: ${guestLabel}`,
+        "We hope to welcome you back soon on Zestora.",
+        "Warm regards,\nThe Zestora Concierge Team",
+    ].join("\n\n");
+
+    const html = `
+      <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
+        <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
+          <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+            ${logoHtml}
+            <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#f87171;">
+              Reservation Cancelled
+            </p>
+            <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
+              ${escapeHtml(params.restaurantName)}
+            </h1>
+          </div>
+          <div style="padding:32px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 18px;line-height:1.7;color:#333333;font-size:15px;">
+              Dear ${escapeHtml(params.guestName)}, ${escapeHtml(reasonLine)}
+            </p>
+            <div style="background:#faf8f5;border:1px solid #ece7df;border-radius:12px;padding:16px 20px;margin:20px 0;font-size:14px;color:#1c1917;">
+              <p style="margin:0 0 8px;"><strong>Reference Code:</strong> <span style="color:#775a19;">${escapeHtml(params.bookingId)}</span></p>
+              <p style="margin:0 0 8px;"><strong>Date &amp; Time:</strong> ${escapeHtml(formattedDate)} at ${escapeHtml(params.time)}</p>
+              <p style="margin:0;"><strong>Party Size:</strong> ${escapeHtml(guestLabel)}</p>
+            </div>
+            <p style="margin:18px 0 0;line-height:1.6;color:#78716c;font-size:13px;">
+              Your reserved seats have been released. Whenever you're ready, we'd love to help you book your next table.
+            </p>
+            <div style="margin-top:24px;padding-top:20px;border-top:1px solid #ece7df;font-size:12px;color:#78716c;">
+              Warm regards,<br/>
+              <strong style="color:#1c1917;">The Zestora Concierge Team</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    return { subject, text, html };
+};
+
+export const sendBookingCancelledEmail = async (
+    params: BookingStatusEmailParams,
+): Promise<void> => {
+    const { transporter: mailTransporter, sender } = getTransporter();
+    const { subject, text, html } = buildBookingCancelledEmailContent(params);
+    const attachments = getEmailLogoAttachment();
+
+    await mailTransporter.sendMail({
+        from: `"Zestora Reservations" <${sender}>`,
+        to: params.recipient,
+        subject,
+        attachments,
+        text,
+        html,
+    });
+};
+
+export const buildBookingCompletedReviewEmailContent = (
+    params: BookingStatusEmailParams & { reviewUrl?: string },
+) => {
+    const formattedDate = formatBookingEmailDate(params.date);
+    const logoHtml = getEmailLogoHtml();
+    const subject = `How was your visit to ${params.restaurantName}? Share a Verified Diner Review`;
+    const reviewUrl = params.reviewUrl || "";
+
+    const text = [
+        `Dear ${params.guestName},`,
+        `Thank you for dining at ${params.restaurantName} on ${formattedDate} at ${params.time}.`,
+        "Your visit is now marked as completed, unlocking your Verified Diner review badge on Zestora.",
+        ...(reviewUrl ? [`Share your experience here: ${reviewUrl}`] : []),
+        "Warm regards,\nThe Zestora Concierge Team",
+    ].join("\n\n");
+
+    const ctaHtml = reviewUrl
+        ? `<div style="text-align:center;margin:26px 0 8px;">
+             <a href="${escapeHtml(reviewUrl)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;padding:13px 26px;border-radius:10px;">
+               Leave a Verified Review
+             </a>
+           </div>`
+        : "";
+
+    const html = `
+      <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
+        <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
+          <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+            ${logoHtml}
+            <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#d6b88d;">
+              Verified Diner Invitation
+            </p>
+            <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
+              Thank You for Dining at ${escapeHtml(params.restaurantName)}
+            </h1>
+          </div>
+          <div style="padding:32px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 16px;line-height:1.7;color:#333333;font-size:15px;">
+              Dear ${escapeHtml(params.guestName)}, we hope you had a memorable experience on ${escapeHtml(formattedDate)} at ${escapeHtml(params.time)}.
+            </p>
+            <p style="margin:0 0 18px;line-height:1.7;color:#555555;font-size:14px;">
+              Your reservation (<strong style="color:#775a19;">${escapeHtml(params.bookingId)}</strong>) is now complete — you can now share a <strong>Verified Diner</strong> review to help fellow guests discover great tables.
+            </p>
+            ${ctaHtml}
+            <div style="margin-top:24px;padding-top:20px;border-top:1px solid #ece7df;font-size:12px;color:#78716c;">
+              Warm regards,<br/>
+              <strong style="color:#1c1917;">The Zestora Concierge Team</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    return { subject, text, html };
+};
+
+export const sendBookingCompletedReviewEmail = async (
+    params: BookingStatusEmailParams & { reviewUrl?: string },
+): Promise<void> => {
+    const { transporter: mailTransporter, sender } = getTransporter();
+    const { subject, text, html } = buildBookingCompletedReviewEmailContent(params);
+    const attachments = getEmailLogoAttachment();
+
+    await mailTransporter.sendMail({
+        from: `"Zestora Concierge" <${sender}>`,
+        to: params.recipient,
+        subject,
+        attachments,
+        text,
+        html,
+    });
+};

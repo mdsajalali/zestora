@@ -147,6 +147,13 @@ export class Owner implements OnInit {
   bookingsTotal = signal<number>(0);
   bookingsSidebarTotal = signal<number>(0);
   confirmedBookingsCount = signal<number>(0);
+  bookingsSummary = signal({
+    todayCount: 0,
+    confirmedCount: 0,
+    completedCount: 0,
+    averageRating: 0,
+    totalReviews: 0,
+  });
   bookingsSearch = signal<string>('');
   bookingsStatusFilter = signal<'all' | 'confirmed' | 'completed' | 'cancelled'>('all');
   bookingsDateFilter = signal<'all' | 'today' | 'upcoming' | 'past'>('all');
@@ -381,6 +388,15 @@ export class Owner implements OnInit {
         this.bookingsPage.set(pagination?.currentPage ?? page);
         this.bookingsTotalPages.set(pagination?.totalPages ?? 1);
         this.bookingsTotal.set(total);
+        if (container?.summary) {
+          this.bookingsSummary.set({
+            todayCount: Number(container.summary.todayCount ?? 0),
+            confirmedCount: Number(container.summary.confirmedCount ?? 0),
+            completedCount: Number(container.summary.completedCount ?? 0),
+            averageRating: Number(container.summary.averageRating ?? 0),
+            totalReviews: Number(container.summary.totalReviews ?? 0),
+          });
+        }
         if (!search && status === 'all' && dateFilter === 'all') {
           this.bookingsSidebarTotal.set(total);
         }
@@ -634,6 +650,12 @@ export class Owner implements OnInit {
           );
         }
         this.confirmedBookingsCount.update((count) => Math.max(0, count - 1));
+        this.bookingsSummary.update((summary) => ({
+          ...summary,
+          confirmedCount: Math.max(0, summary.confirmedCount - 1),
+          completedCount:
+            status === 'COMPLETED' ? summary.completedCount + 1 : summary.completedCount,
+        }));
         this.toast.success(
           status === 'COMPLETED'
             ? 'Reservation marked as completed.'

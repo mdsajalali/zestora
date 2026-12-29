@@ -299,6 +299,6 @@ flowchart LR
 
 ## 👨‍💻 Author
 
-[**Md Sajal Ali**](https://github.com/mdsajalali) · [Portfolio](https://sajalali.vercel.app/) · [LinkedIn](https://linkedin.com/in/mdsajalali) · [Email](mailto:mdsajalali2020@gmail.com)
+<a href="https://github.com/mdsajalali" target="_blank" rel="noopener noreferrer"><strong>Md Sajal Ali</strong></a> · <a href="https://sajalali.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio</a> · <a href="https://linkedin.com/in/mdsajalali" target="_blank" rel="noopener noreferrer">LinkedIn</a> · <a href="mailto:mdsajalali2020@gmail.com">Email</a>
 
 If you like this project, please ⭐ the repository!

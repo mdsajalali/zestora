@@ -206,7 +206,7 @@ Both modes start MongoDB, the Express API, and all 3 Angular portals automatical
 | **API** | http://localhost:5000/api/v1 |
 | **MongoDB** | `localhost:27017` |
 
-> To stop containers: `docker compose -f docker-compose.dev.yml down` (dev) or `docker compose down` (prod). Configure `server/.env` (see `.env.docker.example`) for MongoDB, email, and Cloudinary settings.
+> To stop containers: `docker compose -f docker-compose.dev.yml down` (dev) or `docker compose down` (prod). Before running, copy `.env.example` to `server/.env` (`cp .env.example server/.env`) and set your MongoDB / email / Cloudinary values.
 
 ### Option B: Run manually without Docker
 
@@ -226,7 +226,11 @@ cd zestora
 
 ### 2. Configure the API
 
-Create `server/.env`:
+Copy `.env.example` to `server/.env` and fill in your values:
+
+```bash
+cp .env.example server/.env
+```
 
 ```env
 PORT=5000
@@ -295,6 +299,6 @@ flowchart LR
 
 ## 👨‍💻 Author
 
-[**Md Sajal Ali**](https://github.com/mdsajalali) · [Portfolio](https://sajalali.vercel.app/) · [LinkedIn](https://linkedin.com/in/mdsajalali) · [Email](mailto:mdsajalali2020@gmail.com)
+<a href="https://github.com/mdsajalali" target="_blank" rel="noopener noreferrer"><strong>Md Sajal Ali</strong></a> · <a href="https://sajalali.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio</a> · <a href="https://linkedin.com/in/mdsajalali" target="_blank" rel="noopener noreferrer">LinkedIn</a> · <a href="mailto:mdsajalali2020@gmail.com">Email</a>
 
 If you like this project, please ⭐ the repository!

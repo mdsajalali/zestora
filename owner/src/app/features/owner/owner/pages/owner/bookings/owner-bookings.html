@@ -1,5 +1,71 @@
 <!-- TAB 1: ACTIVE RESERVATIONS -->
 <div class="space-y-6 animate-fadeIn">
+  <!-- Quick KPI Overview Strip -->
+  @if (owner.ownerRestaurant()?.status === 'approved') {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      <div
+        class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5"
+      >
+        <span
+          class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container inline-flex items-center gap-1.5"
+        >
+          <lucide-icon [img]="Calendar" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+          <span>Today's Bookings</span>
+        </span>
+        <p class="font-display text-2xl sm:text-3xl font-normal text-primary">
+          {{ owner.bookingsSummary().todayCount }}
+        </p>
+      </div>
+
+      <div
+        class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5"
+      >
+        <span
+          class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container inline-flex items-center gap-1.5"
+        >
+          <lucide-icon [img]="Clock" class="w-3.5 h-3.5 text-secondary"></lucide-icon>
+          <span>Confirmed</span>
+        </span>
+        <p class="font-display text-2xl sm:text-3xl font-normal text-primary">
+          {{ owner.bookingsSummary().confirmedCount }}
+        </p>
+      </div>
+
+      <div
+        class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5"
+      >
+        <span
+          class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container inline-flex items-center gap-1.5"
+        >
+          <lucide-icon [img]="CheckCircle2" class="w-3.5 h-3.5 text-success"></lucide-icon>
+          <span>Completed</span>
+        </span>
+        <p class="font-display text-2xl sm:text-3xl font-normal text-primary">
+          {{ owner.bookingsSummary().completedCount }}
+        </p>
+      </div>
+
+      <div
+        class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-1.5"
+      >
+        <span
+          class="text-[10px] font-semibold tracking-widest uppercase text-on-primary-container inline-flex items-center gap-1.5"
+        >
+          <lucide-icon [img]="Star" class="w-3.5 h-3.5 text-secondary fill-secondary"></lucide-icon>
+          <span>Avg. Rating</span>
+        </span>
+        <div class="flex items-baseline gap-1.5">
+          <p class="font-display text-2xl sm:text-3xl font-normal text-primary">
+            {{ owner.bookingsSummary().averageRating.toFixed(1) }}
+          </p>
+          <span class="text-[11px] text-on-primary-container">
+            ({{ owner.bookingsSummary().totalReviews }})
+          </span>
+        </div>
+      </div>
+    </div>
+  }
+
   <div class="flex flex-col gap-4 pb-1">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="font-display text-xl sm:text-2xl font-normal text-primary">

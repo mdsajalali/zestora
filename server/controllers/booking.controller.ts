@@ -3,7 +3,7 @@ import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { Booking } from "../models/booking.model.js";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
-import { sendBookingConfirmationEmail } from "../config/email.js";
+import { sendBookingCancelledEmail, sendBookingConfirmationEmail } from "../config/email.js";
 import { BOOKING_CUTOFF_MINUTES, isSlotBookingWindowClosed } from "./restaurant.controller.js";
 
 // Create a new booking
@@ -96,6 +96,18 @@ export const createBooking = async (
             time: String(time).trim(),
             status: { $in: ["confirmed", "completed"] },
         });
+
+        const hasDuplicateActiveBooking = existingBookings.some(
+            (existing) =>
+                existing.status === "confirmed" &&
+                existing.user.toString() === req.user?._id.toString(),
+        );
+        if (hasDuplicateActiveBooking) {
+            res.status(409).json({
+                message: "You already have a confirmed reservation for this restaurant at this date and time.",
+            });
+            return;
+        }
 
         const bookedSeats = existingBookings.reduce(
             (total, booking) => total + Number(booking.guests || 0),
@@ -266,8 +278,29 @@ export const cancelBooking = async (
         await booking.save();
         const populatedBooking = await booking.populate(
             "restaurant",
-            "name location image address",
+            "name location image address slug",
         );
+
+        const recipientEmail = booking.guestEmail || req.user?.email;
+        const recipientName = booking.guestName || req.user?.name || "Valued Guest";
+        const restaurantDoc = populatedBooking.restaurant as any;
+        if (recipientEmail && restaurantDoc?.name) {
+            try {
+                await sendBookingCancelledEmail({
+                    recipient: recipientEmail,
+                    guestName: recipientName,
+                    bookingId: booking.bookingId || String(booking._id),
+                    restaurantName: restaurantDoc.name,
+                    date: booking.date,
+                    time: booking.time,
+                    guests: booking.guests,
+                    cancelledBy: "guest",
+                });
+            } catch (emailError) {
+                console.error("Failed to send guest cancellation email:", emailError);
+            }
+        }
+
         res.json(populatedBooking);
     } catch (error: any) {
         console.error(error);

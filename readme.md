@@ -1,12 +1,11 @@
-# 🍽️ Zestora
+# Zestora
 
-**Find a restaurant. Pick a time. Reserve your table.**
+**Find a restaurant, check free seats, and book your table online.**
 
-Zestora is a full-stack **restaurant discovery and table reservation platform**.
-Diners can browse restaurants and book a table. Restaurant owners manage their
-listings and reservations. Admins review and approve restaurants before they go live.
+Zestora is a full-stack restaurant discovery and table booking web app.
+It has **3 separate portals** for **Diners**, **Restaurant Owners**, and **Admins**, all connected to one backend API.
 
-> Zestora is about **finding restaurants and booking tables**. It does **not** do food delivery or online ordering.
+> Note: Zestora is for **discovering restaurants and booking tables** (not food delivery).
 
 ![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -19,286 +18,204 @@ listings and reservations. Admins review and approve restaurants before they go 
 
 ---
 
-## 🔗 Live Demo
+## Live Links
 
-| App        | Who it's for            | Link                                  |
-| ---------- | ----------------------- | ------------------------------------- |
-| **Client** | Diners (customers)      | https://zestora-web.vercel.app        |
-| **Owner**  | Restaurant owners       | https://zestora-owner.vercel.app      |
-| **Admin**  | Platform administrators | https://zestora-admin.vercel.app      |
-| **API**    | Backend REST API        | https://zestora-api.vercel.app/api/v1 |
-
----
-
-## 📌 At a Glance (for recruiters)
-
-- **What it is:** A real-world style booking platform with **3 user roles** and **4 deployed apps**.
-- **My role:** Designed and built the whole project, frontend to backend to deployment.
-- **Frontend:** 3 separate Angular 21 apps (standalone components, signals, lazy-loaded routes, Tailwind CSS).
-- **Backend:** REST API with Node.js, Express 5, TypeScript and MongoDB.
-- **Security:** JWT auth with HTTP-only cookies, role-based access, rate limiting, hashed one-time codes for password reset.
-- **Cloud services:** Cloudinary for image uploads, Gmail SMTP for emails.
-- **DevOps:** GitHub Actions builds all 4 apps and deploys to Vercel automatically.
+| Portal | For | URL |
+| --- | --- | --- |
+| **Client** | Diners (Users) | https://zestora-web.vercel.app |
+| **Owner** | Restaurant Owners | https://zestora-owner.vercel.app |
+| **Admin** | Platform Admins | https://zestora-admin.vercel.app |
+| **API** | Backend Server | https://zestora-api.vercel.app/api/v1 |
 
 ---
 
-## 🧩 The Problem It Solves
+## Project Overview (For Recruiters)
 
-Picking a restaurant usually means checking several websites for location, menu style,
-price, reviews and free tables. Zestora puts all of this in **one place**:
-
-- **Diners** search, compare, and book in a few clicks.
-- **Restaurants** get one listing with photos, cuisine, price range and time slots.
-- **Admins** keep quality high by approving restaurants before they are published.
+- **What I built:** A complete full-stack platform with **4 deployed apps** (`client`, `owner`, `admin`, `server`).
+- **My role:** Solo developer — built the frontend UI, backend API, database models, authentication, emails, Docker setup, and CI/CD pipeline.
+- **What problem it solves:** Diners can see real-time free seats before booking, owners can manage daily tables without paper notes, and admins approve every venue so listings stay clean and trusted.
+- **Quality & DevOps:** Includes automated backend tests, GitHub Actions CI/CD to Vercel, and 1-command Docker setup for local development.
 
 ---
 
-## ✨ Features
+## What Each Role Can Do
 
-### 👤 Diner (Client app)
+### 1. Diner (`client`)
+- Search and filter restaurants by **cuisine, city, price range, and rating**.
+- View restaurant details, photo gallery, chef, opening hours, and reviews.
+- Check **live remaining seats** for each date and time slot (with a 30-minute booking cutoff and duplicate booking protection).
+- Book a table and get an instant **confirmation email** with a booking code (`GR-XXXXXXXX`).
+- View upcoming bookings, cancel if needed (sends a cancellation email), and see past visits in **Dining History**.
+- Write **Verified Diner reviews** (1–5 stars) only after a booking is marked `Completed`.
+- Update profile photo/phone, subscribe to the newsletter, and reset passwords using a 6-digit email code.
 
-- Browse restaurants and filter by **cuisine, location, price range and rating**
-- Sort by rating, price or availability
-- View restaurant details, photo gallery, chef, opening hours and reviews
-- See **live seat availability** for each time slot
-- **Book a table**, then view or cancel bookings
-- Write and edit reviews (1–5 stars)
-- Edit profile and upload a profile photo
-- Sign up, sign in, and **reset your password with an email code**
+### 2. Restaurant Owner (`owner`)
+- Register a restaurant and update its info, cover photo, gallery (up to 8 photos), seat count, and custom time slots.
+- See quick daily numbers on top: **Today's Bookings**, **Confirmed**, **Completed**, and **Avg. Rating**.
+- Filter reservations by date (`Today`, `Upcoming`, `Past`) and status (`Confirmed`, `Completed`, `Cancelled`), with guest phone, occasion, and special notes.
+- Mark bookings **Completed** (emails the guest an invite to leave a verified review) or **Cancelled** (releases seats and notifies the guest).
+- Read and filter guest reviews.
 
-### 🧑‍🍳 Restaurant Owner (Owner app)
-
-- Register a restaurant (sent to the admin for approval)
-- Edit details, cover photo, gallery (up to 8 images), time slots and seat count
-- View incoming reservations and mark them **completed** or **cancelled**
-- Read guest reviews
-
-### 🛡️ Admin (Admin app)
-
-- **Approve or reject** new restaurant applications
-- Create, edit and delete any restaurant, and assign owners
-- View platform stats: users, owners, restaurants, bookings, latest reservations
-- See how many restaurants each cuisine has
+### 3. Admin (`admin`)
+- **Approve, reject, suspend, or restore** restaurant listings.
+- Create, edit, and delete any restaurant, assign owners, and mark venues as `Featured` or `Exclusive`.
+- View platform totals (users, owners, venues, bookings) and search/filter all bookings across the site.
+- Manage newsletter subscribers and send email campaigns with send history.
 
 ---
 
-## 🔄 How It Works
+## How the System Connects
 
 ```mermaid
 flowchart LR
-    D["Diner"] -->|"search and book"| C["Client App"]
-    O["Owner"] -->|"manage listing"| OW["Owner App"]
-    A["Admin"] -->|"approve and manage"| AD["Admin App"]
-    C --> API["Express REST API"]
+    D["Diner"] --> C["Client App"]
+    O["Owner"] --> OW["Owner App"]
+    A["Admin"] --> AD["Admin App"]
+    C --> API["Express 5 API"]
     OW --> API
     AD --> API
     API --> DB[("MongoDB")]
-    API --> IMG["Cloudinary (images)"]
-    API --> MAIL["Gmail (reset codes)"]
+    API --> IMG["Cloudinary (Images)"]
+    API --> MAIL["Gmail / Nodemailer (Emails)"]
 ```
 
-1. A **diner** signs up, searches restaurants and books an available time slot.
-2. An **owner** submits a restaurant. It stays **pending** until approved.
-3. An **admin** approves it, and the restaurant becomes visible and bookable.
-4. The owner sees new bookings and guest reviews in their dashboard.
+---
+
+## Tech Stack
+
+| Part | Tools Used |
+| --- | --- |
+| **Frontend** | Angular 21 (standalone, signals), TypeScript, Tailwind CSS 4, Axios, RxJS, Lucide Icons, Keen Slider |
+| **Backend** | Node.js 22, Express 5, TypeScript, `node:test` |
+| **Database** | MongoDB + Mongoose |
+| **Auth & Security** | JWT (HTTP-only cookies + Bearer), bcrypt, role guards, rate limiting, CORS |
+| **Uploads & Email** | Multer + Cloudinary, Nodemailer (Gmail SMTP) |
+| **Docker & Hosting** | Docker, Nginx, Docker Compose, GitHub Actions CI/CD, Vercel |
 
 ---
 
-## 🛠️ Tech Stack
-
-| Layer               | Technology                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Frontend**        | Angular 21 (standalone components, signals), TypeScript, Tailwind CSS 4, Axios, Lucide icons, Keen Slider |
-| **Backend**         | Node.js, Express 5, TypeScript (run with `tsx`)                                                           |
-| **Database**        | MongoDB with Mongoose                                                                                     |
-| **Auth & Security** | JWT, HTTP-only cookies, bcrypt, role-based middleware, express-rate-limit, CORS allowlist                 |
-| **File Uploads**    | Multer (in-memory) + Cloudinary                                                                           |
-| **Email**           | Nodemailer + Gmail App Password                                                                           |
-| **CI/CD & Hosting** | GitHub Actions + Vercel (4 projects)                                                                      |
-
----
-
-## 🏗️ Project Structure
+## Folder Structure
 
 ```text
 zestora/
-├── client/    # Angular app for diners: discover, book, review
-├── owner/     # Angular app for restaurant owners
-├── admin/     # Angular app for administrators
-├── server/    # Express + MongoDB REST API
-│   ├── config/        # DB, Cloudinary, email, file upload setup
-│   ├── controllers/   # Business logic (auth, restaurants, bookings, owner, admin)
-│   ├── middlewares/   # Auth and role checks
-│   ├── models/        # Mongoose schemas (User, Restaurant, Booking, Review, PortalHandoff)
-│   └── routes/        # API route definitions
-└── .github/workflows/ # CI/CD pipeline
+├── client/                  # Diner Angular app (+ Dockerfile, nginx.conf)
+├── owner/                   # Owner Angular app (+ Dockerfile, nginx.conf)
+├── admin/                   # Admin Angular app (+ Dockerfile, nginx.conf)
+├── server/                  # Express + MongoDB API (+ Dockerfile)
+│   ├── config/              # Database, Cloudinary, Email, Multer
+│   ├── controllers/         # App logic for auth, restaurants, bookings, owner, admin, newsletter
+│   ├── middlewares/         # Login & role checks
+│   ├── models/              # Mongoose schemas
+│   ├── routes/              # API routes
+│   └── tests/               # Automated backend tests
+├── docker-compose.yml       # Production Docker setup (Nginx + compiled API + MongoDB)
+├── docker-compose.dev.yml   # Local dev Docker setup (live reload on save)
+├── .env.example             # Sample environment file (copy to server/.env)
+├── DOCKER_COMMANDS.txt      # Helpful Docker commands list
+└── .github/workflows/       # GitHub Actions CI/CD file
 ```
 
 ---
 
-## 🔐 Roles & Access
+## Security Notes
 
-| Role    | App    | Can do                                                    |
-| ------- | ------ | --------------------------------------------------------- |
-| `user`  | Client | Discover restaurants, book tables, review, manage profile |
-| `owner` | Owner  | Manage own restaurant, bookings and reviews               |
-| `admin` | Admin  | Approve restaurants, manage everything, view stats        |
-
-Access is checked in **two places**: route guards in each Angular app and role
-middleware on the API. The API check is the one that actually protects the data.
-
-<details>
-<summary><b>💡 Technical highlight: signing in across separate apps</b></summary>
-
-<br/>
-
-The three apps run on **different domains**, so they cannot share browser storage.
-When an owner or admin signs in on the client app:
-
-1. The client asks the API for a **one-time handoff code**. It is valid for 60 seconds, and the database stores only a hash of it.
-2. The user is redirected to the owner or admin app with the code in the **URL fragment** (`#...`), which is never sent to a server.
-3. The destination app exchanges the code with the API for its own session, then removes the code from the URL.
-
-The exchange is safe to retry: a page reload during sign-in gets the same session
-instead of an error. Locally, all apps run on `localhost`, so the session cookie works across ports and no code is needed.
-
-</details>
-
-<details>
-<summary><b>💡 Technical highlight: password reset</b></summary>
-
-<br/>
-
-- The user receives a **6-digit code** by email. It expires in 10 minutes.
-- Only an HMAC hash of the code is stored, and wrong attempts are limited to 5.
-- A valid code is exchanged for a **single-use reset token**.
-- Responses never reveal whether an email is registered.
-- The reset endpoints are rate-limited.
-</details>
+- **Two-layer role protection:** Checked in Angular route guards and enforced again in Express API middleware.
+- **Cross-portal login:** Owners and admins signing in from the Client app receive a short-lived one-time code (60s, SHA-256 hashed) to open their separate portal securely.
+- **Safe password reset:** 6-digit email OTP (expires in 10 minutes, max 5 tries, rate-limited).
 
 ---
 
-## 🚀 Run Locally
+## How to Run Locally
 
-### Option A: Run everything with Docker (1 command)
+### Option 1: With Docker (Easiest — 1 Command)
 
-Make sure [Docker Desktop](https://www.docker.com/products/docker-desktop/) is installed, then choose a mode:
-
-**1. Development mode (with live hot-reload when editing code):**
-
-```bash
-docker compose -f docker-compose.dev.yml up
-```
-
-**2. Production build mode (Nginx + compiled API):**
-
-```bash
-docker compose up --build
-```
-
-Both modes start MongoDB, the Express API, and all 3 Angular portals automatically:
-
-| Service | URL |
-| ------- | --- |
-| **Client** | http://localhost:4200 |
-| **Owner** | http://localhost:4201 |
-| **Admin** | http://localhost:4202 |
-| **API** | http://localhost:5000/api/v1 |
-| **MongoDB** | `localhost:27017` |
-
-> To stop containers: `docker compose -f docker-compose.dev.yml down` (dev) or `docker compose down` (prod). Before running, copy `.env.example` to `server/.env` (`cp .env.example server/.env`) and set your MongoDB / email / Cloudinary values.
-
-### Option B: Run manually without Docker
-
-### Prerequisites
-
-- **Node.js 22+** and npm
-- A **MongoDB** database (local or MongoDB Atlas)
-- A **Cloudinary** account (for image uploads)
-- A **Gmail App Password** (only needed for password reset emails)
-
-### 1. Clone the repository
+1. Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+2. Clone the repo and create `server/.env`:
 
 ```bash
 git clone https://github.com/mdsajalali/zestora.git
 cd zestora
-```
-
-### 2. Configure the API
-
-Copy `.env.example` to `server/.env` and fill in your values:
-
-```bash
 cp .env.example server/.env
 ```
 
-```env
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=a_long_random_secret
+3. Start all 5 services (MongoDB, API, Client, Owner, Admin):
 
-CLIENT_URL=http://localhost:4200
-OWNER_CLIENT_URL=http://localhost:4201
-ADMIN_CLIENT_URL=http://localhost:4202
-
-CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
-
-GMAIL_USER=your_email@gmail.com
-GMAIL_APP_PASSWORD=your_gmail_app_password
+**Development mode (auto-reloads when you edit code):**
+```bash
+docker compose -f docker-compose.dev.yml up
 ```
 
-> ⚠️ Never commit `.env` files or real credentials.
+**Production build mode (Nginx + built API):**
+```bash
+docker compose up --build
+```
 
-### 3. Install and start each app (one terminal each)
+Open in your browser:
+- Client: http://localhost:4200
+- Owner: http://localhost:4201
+- Admin: http://localhost:4202
+- API: http://localhost:5000/api/v1
 
-| App    | Commands                                  | URL                   |
-| ------ | ----------------------------------------- | --------------------- |
-| API    | `cd server && npm install && npm run dev` | http://localhost:5000 |
-| Client | `cd client && npm install && npm start`   | http://localhost:4200 |
-| Owner  | `cd owner && npm install && npm start`    | http://localhost:4201 |
-| Admin  | `cd admin && npm install && npm start`    | http://localhost:4202 |
-
-The frontends use `http://localhost:5000/api` in development.
-
----
-
-## 📡 API Overview
-
-| Route                | Purpose                                                             |
-| -------------------- | ------------------------------------------------------------------- |
-| `/api/auth/*`        | Register, login, logout, profile, password reset, portal handoff    |
-| `/api/restaurants/*` | Search, filters, featured, cuisines, details, availability, reviews |
-| `/api/bookings/*`    | Create, list and cancel your bookings                               |
-| `/api/owner/*`       | Owner's restaurant, bookings and reviews                            |
-| `/api/admin/*`       | Approvals, restaurant management, owners, stats                     |
+> More commands (stop, restart, logs) are in `DOCKER_COMMANDS.txt`.
 
 ---
 
-## ⚙️ CI/CD & Deployment
+### Option 2: Without Docker (Manual)
+
+**Needs:** Node.js 22+, MongoDB (local or Atlas), and optional Cloudinary + Gmail App Password.
+
+```bash
+git clone https://github.com/mdsajalali/zestora.git
+cd zestora
+cp .env.example server/.env
+```
+
+Update `server/.env`, then run each app in its own terminal:
+
+| App | Command | Local URL |
+| --- | --- | --- |
+| **API** | `cd server && npm install && npm run dev` | http://localhost:5000 |
+| **Client** | `cd client && npm install && npm start` | http://localhost:4200 |
+| **Owner** | `cd owner && npm install && npm start` | http://localhost:4201 |
+| **Admin** | `cd admin && npm install && npm start` | http://localhost:4202 |
+
+Run backend tests:
+```bash
+cd server && npm test
+```
+
+---
+
+## Main API Routes
+
+| Route | What It Does |
+| --- | --- |
+| `/api/auth/*` | Sign up, login, logout, profile, OTP password reset, portal handoff |
+| `/api/restaurants/*` | Search, filters, cuisines, details, live seat availability, verified reviews |
+| `/api/bookings/*` | Create booking, view upcoming/history, cancel booking |
+| `/api/owner/*` | Owner's restaurant, bookings + KPIs, status updates, reviews |
+| `/api/admin/*` | Restaurant approvals, full CRUD, platform stats, bookings, newsletters |
+| `/api/newsletter/*` | Newsletter sign-up |
+
+---
+
+## CI/CD & Deployment
 
 ```mermaid
 flowchart LR
-    P["Push or Pull Request to master"] --> B["GitHub Actions: build all 4 apps"]
-    B -->|"all builds pass + push to master"| V["Deploy to Vercel (client, owner, admin, API)"]
-    B -->|"pull request"| S["Build check only"]
+    P["Push or PR to master"] --> B["GitHub Actions: Build 4 Apps + Run API Tests"]
+    B -->|"Push to master + all pass"| V["Auto-Deploy to Vercel"]
+    B -->|"Pull Request"| S["Checks only"]
 ```
 
-- The workflow lives in `.github/workflows/ci-cd.yml`.
-- Each app is a **separate Vercel project**, with its folder (`client`, `owner`, `admin` or `server`) as the root directory.
-- Required GitHub secrets:
-  - `VERCEL_TOKEN`
-  - `VERCEL_ORG_ID`
-  - `VERCEL_PROJECT_ID_CLIENT`
-  - `VERCEL_PROJECT_ID_OWNER`
-  - `VERCEL_PROJECT_ID_ADMIN`
-  - `VERCEL_PROJECT_ID_SERVER`
-- The API's environment variables (database, JWT, Cloudinary, email) are set in Vercel, not GitHub.
-- For production, set `CLIENT_URL`, `OWNER_CLIENT_URL` and `ADMIN_CLIENT_URL` to the live URLs above. Leave `AUTH_COOKIE_DOMAIN` unset on default `vercel.app` domains.
+- Workflow file: `.github/workflows/ci-cd.yml`
+- Each folder (`client`, `owner`, `admin`, `server`) deploys to its own Vercel project.
+- GitHub Secrets used: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_CLIENT`, `VERCEL_PROJECT_ID_OWNER`, `VERCEL_PROJECT_ID_ADMIN`, `VERCEL_PROJECT_ID_SERVER`.
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 <a href="https://github.com/mdsajalali" target="_blank" rel="noopener noreferrer"><strong>Md Sajal Ali</strong></a> · <a href="https://sajalali.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio</a> · <a href="https://linkedin.com/in/mdsajalali" target="_blank" rel="noopener noreferrer">LinkedIn</a> · <a href="mailto:mdsajalali2020@gmail.com">Email</a>
 
-If you like this project, please ⭐ the repository!
+If you like this project, feel free to give it a star on GitHub!

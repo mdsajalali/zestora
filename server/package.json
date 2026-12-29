@@ -7,7 +7,8 @@
     "start": "tsx server.ts",
     "server": "nodemon --exec tsx server.ts",
     "dev": "nodemon --watch . --ext ts,json --exec tsx server.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "tsc && node --test dist/tests/*.test.js"
   },
   "keywords": [],
   "author": "",

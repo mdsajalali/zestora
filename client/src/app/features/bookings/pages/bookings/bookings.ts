@@ -29,6 +29,7 @@ export interface UpcomingBooking {
 export interface HistoryBooking {
   id: string;
   restaurant: string;
+  restaurantSlug: string;
   dateTime: string;
   party: string;
   status: 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
@@ -182,6 +183,7 @@ export class Bookings implements OnInit {
           list.map((b) => ({
             id: b._id,
             restaurant: b.restaurant?.name ?? '',
+            restaurantSlug: b.restaurant?.slug ?? '',
             dateTime: `${this.formatDate(b.date)} at ${b.time}`,
             party: this.formatGuests(b.guests),
             status:

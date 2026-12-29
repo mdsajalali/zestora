@@ -5,6 +5,10 @@ import { saveRestaurantImage } from "../config/imageStorage.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
+import {
+    sendBookingCancelledEmail,
+    sendBookingCompletedReviewEmail,
+} from "../config/email.js";
 
 export const getOwnerReviews = async (
     req: AuthRequest,
@@ -389,11 +393,31 @@ export const getOwnerBookings = async (
             return true;
         });
 
+        const todayCount = allBookings.filter((booking: any) => {
+            const parsed = new Date(booking.date);
+            if (Number.isNaN(parsed.getTime())) return false;
+            const dayTime = new Date(
+                parsed.getUTCFullYear(),
+                parsed.getUTCMonth(),
+                parsed.getUTCDate(),
+            ).getTime();
+            return dayTime >= todayStart && dayTime < tomorrowStart && booking.status !== "cancelled";
+        }).length;
+        const confirmedCount = allBookings.filter((b: any) => b.status === "confirmed").length;
+        const completedCount = allBookings.filter((b: any) => b.status === "completed").length;
+
         const paged = filtered.slice(skip, skip + limit);
         res.json({
             data: {
                 bookings: paged,
                 pagination: buildPaginationMeta(page, limit, filtered.length, paged.length),
+                summary: {
+                    todayCount,
+                    confirmedCount,
+                    completedCount,
+                    averageRating: Number(restaurant.rating ?? 0),
+                    totalReviews: Number(restaurant.reviewCount ?? 0),
+                },
             },
         });
     } catch (error: any) {
@@ -431,8 +455,57 @@ export const updateBookingStatus = async (
             return;
         }
 
+        const previousStatus = booking.status;
         booking.status = status;
         await booking.save();
+
+        if (previousStatus !== status && (status === "cancelled" || status === "completed")) {
+            await booking.populate("user", "name email");
+            const userDoc = booking.user as any;
+            const recipientEmail = booking.guestEmail || userDoc?.email;
+            const recipientName = booking.guestName || userDoc?.name || "Valued Guest";
+
+            if (recipientEmail) {
+                const clientBaseUrl = (process.env.CLIENT_URL ?? "")
+                    .split(",")[0]
+                    ?.trim()
+                    .replace(/\/+$/, "");
+                const reviewUrl =
+                    clientBaseUrl && restaurant.slug
+                        ? `${clientBaseUrl}/restaurant/${encodeURIComponent(restaurant.slug)}`
+                        : "";
+
+                try {
+                    if (status === "cancelled") {
+                        await sendBookingCancelledEmail({
+                            recipient: recipientEmail,
+                            guestName: recipientName,
+                            bookingId: booking.bookingId || String(booking._id),
+                            restaurantName: restaurant.name,
+                            date: booking.date,
+                            time: booking.time,
+                            guests: booking.guests,
+                            cancelledBy: "restaurant",
+                        });
+                    } else if (status === "completed") {
+                        await sendBookingCompletedReviewEmail({
+                            recipient: recipientEmail,
+                            guestName: recipientName,
+                            bookingId: booking.bookingId || String(booking._id),
+                            restaurantName: restaurant.name,
+                            restaurantSlug: restaurant.slug,
+                            date: booking.date,
+                            time: booking.time,
+                            guests: booking.guests,
+                            reviewUrl,
+                        });
+                    }
+                } catch (emailError) {
+                    console.error(`Failed to send booking ${status} email:`, emailError);
+                }
+            }
+        }
+
         res.json(booking);
     } catch (error: any) {
         console.error(error);

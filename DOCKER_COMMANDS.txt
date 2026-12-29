@@ -1,0 +1,86 @@
+====================================================================
+ZESTORA - DOCKER COMMANDS CHEAT SHEET
+====================================================================
+
+App URLs when running:
+  - Client (User):  http://localhost:4200
+  - Owner Portal:   http://localhost:4201
+  - Admin Portal:   http://localhost:4202
+  - Backend API:    http://localhost:5000/api/v1
+  - MongoDB:        localhost:27017
+
+First-time setup (copy environment template):
+  cp .env.example server/.env
+
+
+--------------------------------------------------------------------
+1. DEVELOPMENT MODE (Live Hot-Reload on Code Save)
+   Uses: docker-compose.dev.yml
+--------------------------------------------------------------------
+Start all services (shows live logs in terminal):
+  docker compose -f docker-compose.dev.yml up
+
+Start all services in background:
+  docker compose -f docker-compose.dev.yml up -d
+
+Stop and remove dev containers:
+  docker compose -f docker-compose.dev.yml down
+
+Restart all dev services (useful after git pull adds new npm packages):
+  docker compose -f docker-compose.dev.yml restart
+
+Restart only one service (server / client / owner / admin):
+  docker compose -f docker-compose.dev.yml restart server
+  docker compose -f docker-compose.dev.yml restart client
+
+View live logs:
+  docker compose -f docker-compose.dev.yml logs -f
+  docker compose -f docker-compose.dev.yml logs -f server
+
+
+--------------------------------------------------------------------
+2. PRODUCTION BUILD MODE (Compiled Nginx + Node Images)
+   Uses: docker-compose.yml
+--------------------------------------------------------------------
+Build and start all services:
+  docker compose up --build
+
+Build and start in background:
+  docker compose up -d --build
+
+Rebuild and restart only one app after code changes:
+  docker compose up -d --build client
+  docker compose up -d --build owner
+  docker compose up -d --build admin
+  docker compose up -d --build server
+
+Reload server after editing server/.env (no rebuild needed):
+  docker compose up -d server
+
+Stop and remove production containers:
+  docker compose down
+
+View live logs:
+  docker compose logs -f
+  docker compose logs -f server
+
+
+--------------------------------------------------------------------
+3. USEFUL STATUS & CLEANUP COMMANDS
+--------------------------------------------------------------------
+Check running containers:
+  docker ps
+
+Check all containers (running + stopped):
+  docker ps -a
+
+Check built Docker images:
+  docker images
+
+Stop containers AND delete volumes (WARNING: resets local MongoDB & node_modules cache):
+  docker compose -f docker-compose.dev.yml down -v
+  docker compose down -v
+
+Clean unused Docker build cache / dangling images:
+  docker system prune
+====================================================================

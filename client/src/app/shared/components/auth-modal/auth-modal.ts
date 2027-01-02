@@ -34,7 +34,7 @@ import {
 
 import { ApiService } from '../../services/api-service';
 import { ToastService } from '../../services/toast.service';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 
 const passwordConfirmationValidator: ValidatorFn = (
@@ -82,6 +82,7 @@ export class AuthModal {
 
   private apiService = inject(ApiService);
   private toast = inject(ToastService);
+  private router = inject(Router);
 
   readonly X = X;
   readonly Mail = Mail;
@@ -395,6 +396,24 @@ export class AuthModal {
         }
       })
       .catch((error) => {
+        if (
+          error?.response?.status === 403 &&
+          error?.response?.data?.requiresEmailVerification
+        ) {
+          const email = error.response.data.email || payload.email;
+          this.toast.warning(
+            error.response.data.message || 'Please verify your email to continue.',
+            'Email verification required',
+          );
+          this.close.emit();
+          this.router.navigate(['/verify-email'], {
+            queryParams: {
+              email,
+              ...(this.forceOwner() ? { forceOwner: '1' } : {}),
+            },
+          });
+          return;
+        }
         const message =
           error.response?.data?.message || 'Unable to sign in. Please check your details and try again.';
         this.signInError.set(message);
@@ -429,6 +448,22 @@ export class AuthModal {
 
     this.apiService.POST('/auth/register', payload)
       .then(async (response: any) => {
+        if (response.data?.requiresEmailVerification) {
+          const email = response.data.email || formValue.email;
+          this.toast.success(
+            response.data.message || 'We sent a 6-digit verification code to your email.',
+            'Verify your email',
+          );
+          this.close.emit();
+          await this.router.navigate(['/verify-email'], {
+            queryParams: {
+              email,
+              ...(this.forceOwner() ? { forceOwner: '1' } : {}),
+            },
+          });
+          return;
+        }
+
         if (response.data.token) {
           localStorage.setItem('accessToken', response.data.token);
         }

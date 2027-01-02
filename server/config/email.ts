@@ -42,6 +42,77 @@ const getTransporter = (): { transporter: Transporter; sender: string } => {
     return { transporter, sender };
 };
 
+export const buildEmailVerificationOtpContent = (name: string, otp: string) => {
+    const logoHtml = getEmailLogoHtml();
+    const safeName = name.trim() || "Guest";
+    const subject = `Verify your Zestora email — Code: ${otp}`;
+
+    const text = [
+        `Welcome to Zestora, ${safeName}!`,
+        `Your email verification code is: ${otp}`,
+        "Enter this 6-digit code on the verification page to activate your account and sign in automatically.",
+        "This code expires in 10 minutes and can be used only once.",
+        "If you did not create a Zestora account, you can safely ignore this email.",
+    ].join("\n\n");
+
+    const html = `
+      <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
+        <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
+          <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+            ${logoHtml}
+            <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#d6b88d;">
+              Account Verification
+            </p>
+            <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
+              Verify Your Email Address
+            </h1>
+          </div>
+          <div style="padding:32px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 16px;line-height:1.7;color:#333333;font-size:15px;">
+              Welcome to Zestora, <strong>${escapeHtml(safeName)}</strong>! Enter the 6-digit code below to activate your account and sign in automatically:
+            </p>
+            <div style="text-align:center;margin:24px 0;">
+              <span style="display:inline-block;padding:14px 28px;background:#faf8f5;border:1px solid #d6b88d;border-radius:12px;font-family:Consolas,Monaco,monospace;font-size:30px;font-weight:700;letter-spacing:10px;color:#1c1917;">
+                ${escapeHtml(otp)}
+              </span>
+            </div>
+            <p style="margin:0 0 10px;line-height:1.6;color:#57534e;font-size:13px;text-align:center;">
+              This code expires in <strong>10 minutes</strong> and can be used only once.
+            </p>
+            <p style="margin:0;line-height:1.6;color:#78716c;font-size:12px;text-align:center;">
+              If you did not create a Zestora account, you can safely ignore this email.
+            </p>
+            <div style="margin-top:24px;padding-top:20px;border-top:1px solid #ece7df;font-size:12px;color:#78716c;">
+              Warm regards,<br/>
+              <strong style="color:#1c1917;">The Zestora Concierge Team</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    return { subject, text, html };
+};
+
+export const sendEmailVerificationOtpEmail = async (
+    recipient: string,
+    name: string,
+    otp: string,
+): Promise<void> => {
+    const { transporter: mailTransporter, sender } = getTransporter();
+    const { subject, text, html } = buildEmailVerificationOtpContent(name, otp);
+    const attachments = getEmailLogoAttachment();
+
+    await mailTransporter.sendMail({
+        from: `"Zestora" <${sender}>`,
+        to: recipient,
+        subject,
+        attachments,
+        text,
+        html,
+    });
+};
+
 export const sendPasswordResetOtpEmail = async (recipient: string, otp: string): Promise<void> => {
     const { transporter: mailTransporter, sender } = getTransporter();
 

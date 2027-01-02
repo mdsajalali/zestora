@@ -6,7 +6,10 @@ import { User } from "../models/user.model.js";
 import { PortalHandoff } from "../models/portal-handoff.model.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
 import { isSupportedImageType, saveUserProfileImage } from "../config/imageStorage.js";
-import { sendPasswordResetOtpEmail } from "../config/email.js";
+import {
+    sendEmailVerificationOtpEmail,
+    sendPasswordResetOtpEmail,
+} from "../config/email.js";
 
 // Helper to generate JWT token
 const generateToken = (id: string, issuedAt?: number) => {
@@ -53,42 +56,68 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
 
         // check if user exists (case-insensitive)
         const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const userExists = await User.findOne({
+        const existingUser = await User.findOne({
             email: { $regex: `^${escapedEmail}$`, $options: "i" },
         });
-        if (userExists) {
+        if (existingUser && existingUser.isEmailVerified !== false) {
             res.status(400).json({ message: "User already exists" });
             return;
         }
 
-        // Hash password
+        // Hash password & generate 6-digit email verification OTP
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(rawPassword, salt);
-
-        // Create user
+        const otp = randomInt(100000, 1000000).toString();
+        const otpHash = hashPasswordResetOtp(otp);
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
         const registrationRole = role === "owner" ? "owner" : "user";
-        const user = await User.create({
-            name: normalizedName,
-            email: normalizedEmail,
-            password: hashedPassword,
-            phone: typeof phone === "string" ? phone.trim() : phone,
-            role: registrationRole
-        });
 
+        let user = existingUser;
         if (user) {
-            const token = generateToken(user._id.toString());
-            setAuthCookie(res, token);
-            res.status(201).json({
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                phone: user.phone,
-                role: user.role,
-                token
-            });
+            // Refresh unverified account so the user can finish verification cleanly
+            user.name = normalizedName;
+            user.email = normalizedEmail;
+            user.password = hashedPassword;
+            user.phone = typeof phone === "string" ? phone.trim() : phone;
+            user.role = registrationRole;
+            user.isEmailVerified = false;
+            user.emailVerificationOtpHash = otpHash;
+            user.emailVerificationOtpExpires = otpExpires;
+            user.emailVerificationOtpAttempts = 0;
+            await user.save();
         } else {
-            res.status(400).json({ message: "Invalid user data" });
+            user = await User.create({
+                name: normalizedName,
+                email: normalizedEmail,
+                password: hashedPassword,
+                phone: typeof phone === "string" ? phone.trim() : phone,
+                role: registrationRole,
+                isEmailVerified: false,
+                emailVerificationOtpHash: otpHash,
+                emailVerificationOtpExpires: otpExpires,
+                emailVerificationOtpAttempts: 0,
+            });
         }
+
+        try {
+            await sendEmailVerificationOtpEmail(normalizedEmail, normalizedName, otp);
+        } catch (emailError) {
+            console.error("Failed to send signup verification OTP email:", emailError);
+            if (!existingUser && user?._id) {
+                await User.deleteOne({ _id: user._id });
+            }
+            res.status(500).json({
+                message: "Unable to send the verification email right now. Please try again.",
+            });
+            return;
+        }
+
+        res.status(201).json({
+            requiresEmailVerification: true,
+            email: user.email,
+            expiresInMinutes: 10,
+            message: "We sent a 6-digit verification code to your email. Enter it to activate your account.",
+        });
 
 
     } catch (error: any) {
@@ -127,6 +156,15 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
+        if (user.isEmailVerified === false) {
+            res.status(403).json({
+                message: "Please verify your email address before signing in.",
+                requiresEmailVerification: true,
+                email: user.email,
+            });
+            return;
+        }
+
         const token = generateToken(user._id.toString());
         setAuthCookie(res, token);
         res.json({
@@ -141,6 +179,127 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
     } catch (error: any) {
         console.error(error);
         res.status(400).json({ message: error.message });
+    }
+};
+
+// Verify signup email OTP and automatically sign the user in
+// POST /api/auth/verify-email-otp
+export const verifyEmailOtp = async (req: Request, res: Response): Promise<void> => {
+    const email = typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+    const otp = typeof req.body?.otp === "string" ? req.body.otp.trim() : "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(otp)) {
+        res.status(400).json({ message: "Please enter a valid 6-digit verification code." });
+        return;
+    }
+
+    try {
+        const now = new Date();
+        const otpHash = hashPasswordResetOtp(otp);
+
+        const user = await User.findOneAndUpdate(
+            {
+                email,
+                isEmailVerified: false,
+                emailVerificationOtpHash: otpHash,
+                emailVerificationOtpExpires: { $gt: now },
+                emailVerificationOtpAttempts: { $lt: 5 },
+            },
+            {
+                $set: { isEmailVerified: true },
+                $unset: {
+                    emailVerificationOtpHash: 1,
+                    emailVerificationOtpExpires: 1,
+                    emailVerificationOtpAttempts: 1,
+                },
+            },
+            { new: true },
+        );
+
+        if (!user) {
+            await User.updateOne(
+                {
+                    email,
+                    isEmailVerified: false,
+                    emailVerificationOtpExpires: { $gt: now },
+                    emailVerificationOtpAttempts: { $lt: 5 },
+                },
+                { $inc: { emailVerificationOtpAttempts: 1 } },
+            );
+            res.status(400).json({ message: "The verification code is invalid or has expired." });
+            return;
+        }
+
+        const token = generateToken(user._id.toString());
+        setAuthCookie(res, token);
+        res.json({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            role: user.role,
+            isEmailVerified: true,
+            token,
+        });
+    } catch (error) {
+        console.error("Email verification OTP failed:", error);
+        res.status(500).json({ message: "Unable to verify your email right now. Please try again." });
+    }
+};
+
+// Resend 6-digit email verification OTP
+// POST /api/auth/resend-verification-otp
+export const resendVerificationOtp = async (req: Request, res: Response): Promise<void> => {
+    const email = typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ message: "Please enter a valid email address." });
+        return;
+    }
+
+    try {
+        const user = await User.findOne({ email });
+        if (!user) {
+            res.json({
+                message: "If an unverified account exists for that email, a new verification code has been sent.",
+                expiresInMinutes: 10,
+            });
+            return;
+        }
+
+        if (user.isEmailVerified !== false) {
+            res.status(400).json({ message: "This email is already verified. Please sign in." });
+            return;
+        }
+
+        const otp = randomInt(100000, 1000000).toString();
+        const otpHash = hashPasswordResetOtp(otp);
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+
+        await User.updateOne(
+            { _id: user._id },
+            {
+                $set: {
+                    emailVerificationOtpHash: otpHash,
+                    emailVerificationOtpExpires: otpExpires,
+                    emailVerificationOtpAttempts: 0,
+                },
+            },
+        );
+
+        await sendEmailVerificationOtpEmail(user.email, user.name, otp);
+
+        res.json({
+            message: "A new 6-digit verification code has been sent to your email.",
+            expiresInMinutes: 10,
+        });
+    } catch (error) {
+        console.error("Resend email verification OTP failed:", error);
+        res.status(500).json({ message: "Unable to resend verification code right now. Please try again." });
     }
 };
 

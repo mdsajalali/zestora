@@ -12,6 +12,8 @@ import {
     updateMe,
     createPortalHandoff,
     exchangePortalHandoff,
+    verifyEmailOtp,
+    resendVerificationOtp,
 } from "../controllers/auth.controller.js";
 import { protect } from "../middlewares/auth.middleware.js";
 import upload from "../config/multer.js";
@@ -40,6 +42,8 @@ const portalHandoffExchangeLimiter = rateLimit({
 });
 
 authRouter.post("/register", registerUser);
+authRouter.post("/verify-email-otp", passwordResetLimiter, verifyEmailOtp);
+authRouter.post("/resend-verification-otp", passwordResetRequestLimiter, resendVerificationOtp);
 authRouter.post("/login", loginUser);
 authRouter.post("/logout", logoutUser);
 authRouter.post("/portal-handoff", protect, createPortalHandoff);

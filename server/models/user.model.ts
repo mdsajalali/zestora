@@ -4,6 +4,10 @@ export interface IUser extends Document {
     name: string;
     email: string;
     password?: string;
+    isEmailVerified?: boolean;
+    emailVerificationOtpHash?: string;
+    emailVerificationOtpExpires?: Date;
+    emailVerificationOtpAttempts?: number;
     passwordResetOtpHash?: string;
     passwordResetOtpExpires?: Date;
     passwordResetOtpAttempts?: number;
@@ -33,6 +37,25 @@ const UserSchema = new Schema<IUser>({
         type: String,
         required: false,
         minlength: 6,
+    },
+    isEmailVerified: {
+        type: Boolean,
+        default: true,
+    },
+    emailVerificationOtpHash: {
+        type: String,
+        required: false,
+        select: false,
+    },
+    emailVerificationOtpExpires: {
+        type: Date,
+        required: false,
+        select: false,
+    },
+    emailVerificationOtpAttempts: {
+        type: Number,
+        required: false,
+        select: false,
     },
     passwordResetOtpHash: {
         type: String,
@@ -83,6 +106,9 @@ const UserSchema = new Schema<IUser>({
 UserSchema.set("toJSON", {
     transform: (doc, ret) => {
         delete ret.password;
+        delete ret.emailVerificationOtpHash;
+        delete ret.emailVerificationOtpExpires;
+        delete ret.emailVerificationOtpAttempts;
         delete ret.passwordResetOtpHash;
         delete ret.passwordResetOtpExpires;
         delete ret.passwordResetOtpAttempts;

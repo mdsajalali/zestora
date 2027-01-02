@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import bcrypt from "bcrypt";
 import { Types } from "mongoose";
 import {
     buildBookingCancelledEmailContent,
     buildBookingCompletedReviewEmailContent,
     buildBookingConfirmationEmailContent,
+    buildEmailVerificationOtpContent,
 } from "../config/email.js";
+import { loginUser, verifyEmailOtp } from "../controllers/auth.controller.js";
 import { createBooking } from "../controllers/booking.controller.js";
 import {
     createRestaurantReview,
@@ -16,14 +19,20 @@ import {
 import { Booking } from "../models/booking.model.js";
 import { Restaurant } from "../models/restaurant.model.js";
 import { Review } from "../models/review.model.js";
+import { User } from "../models/user.model.js";
 
 const createMockResponse = () => {
     const res: any = {
         statusCode: 200,
         body: undefined,
         headers: {} as Record<string, string>,
+        cookies: {} as Record<string, { value: string; options: unknown }>,
         setHeader(key: string, value: string) {
             this.headers[key] = value;
+            return this;
+        },
+        cookie(name: string, value: string, options: unknown) {
+            this.cookies[name] = { value, options };
             return this;
         },
         status(code: number) {
@@ -247,4 +256,94 @@ test("getReviewEligibility reflects completed booking and existing review status
     assert.equal(res.body.canReview, true);
     assert.equal(res.body.hasCompletedBooking, true);
     assert.equal(res.body.hasReviewed, false);
+});
+
+test("buildEmailVerificationOtpContent renders 6-digit OTP and escapes HTML", () => {
+    const content = buildEmailVerificationOtpContent("Sajal <Admin>", "482910");
+    assert.match(content.subject, /Verify/i);
+    assert.match(content.html, /482910/);
+    assert.match(content.html, /Sajal &lt;Admin&gt;/);
+    assert.match(content.text, /482910/);
+});
+
+test("loginUser blocks unverified accounts with 403 and requiresEmailVerification flag", async (t) => {
+    const hashedPassword = await bcrypt.hash("secret123", 4);
+    const originalFindOne = User.findOne;
+    t.after(() => {
+        User.findOne = originalFindOne;
+    });
+
+    (User as any).findOne = async () => ({
+        _id: new Types.ObjectId(),
+        name: "New Diner",
+        email: "new@example.com",
+        password: hashedPassword,
+        role: "user",
+        isEmailVerified: false,
+    });
+
+    const res = createMockResponse();
+    await loginUser(
+        { body: { email: "new@example.com", password: "secret123" } } as any,
+        res,
+    );
+
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.body.requiresEmailVerification, true);
+    assert.equal(res.body.email, "new@example.com");
+});
+
+test("verifyEmailOtp rejects invalid OTP (400) and verifies valid OTP with token + auth cookie (200)", async (t) => {
+    const prevSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = prevSecret || "test-jwt-secret-key-for-unit-tests";
+
+    const originalFindOneAndUpdate = User.findOneAndUpdate;
+    const originalUpdateOne = User.updateOne;
+    t.after(() => {
+        User.findOneAndUpdate = originalFindOneAndUpdate;
+        User.updateOne = originalUpdateOne;
+        if (prevSecret === undefined) {
+            delete process.env.JWT_SECRET;
+        } else {
+            process.env.JWT_SECRET = prevSecret;
+        }
+    });
+
+    // Invalid/expired OTP -> 400
+    (User as any).findOneAndUpdate = async () => null;
+    let incremented = false;
+    (User as any).updateOne = async () => {
+        incremented = true;
+        return { modifiedCount: 1 };
+    };
+
+    const resInvalid = createMockResponse();
+    await verifyEmailOtp(
+        { body: { email: "new@example.com", otp: "123456" } } as any,
+        resInvalid,
+    );
+    assert.equal(resInvalid.statusCode, 400);
+    assert.equal(incremented, true);
+
+    // Valid OTP -> 200 + JWT + auth cookie
+    const userId = new Types.ObjectId();
+    (User as any).findOneAndUpdate = async () => ({
+        _id: userId,
+        name: "New Diner",
+        email: "new@example.com",
+        phone: "+8801700000000",
+        role: "user",
+        isEmailVerified: true,
+    });
+
+    const resValid = createMockResponse();
+    await verifyEmailOtp(
+        { body: { email: "new@example.com", otp: "654321" } } as any,
+        resValid,
+    );
+    assert.equal(resValid.statusCode, 200);
+    assert.equal(resValid.body.isEmailVerified, true);
+    assert.equal(typeof resValid.body.token, "string");
+    assert.ok(resValid.body.token.length > 20);
+    assert.ok(resValid.cookies["accessToken"]);
 });

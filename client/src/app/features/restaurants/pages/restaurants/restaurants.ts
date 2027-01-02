@@ -18,10 +18,16 @@ import {
   SlidersHorizontal,
   Star,
   X,
-  ChevronDown
+  ChevronDown,
+  Clock,
+  Calendar,
 } from 'lucide-angular';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../../shared/services/api-service';
+import {
+  getTomorrowIsoDate,
+  isTodaySlotExpired,
+} from '../../../../shared/utils/slot-time';
 
 export interface Restaurant {
   _id: string;
@@ -70,6 +76,8 @@ export class Restaurants implements OnDestroy {
   readonly Star = Star;
   readonly X = X;
   readonly ChevronDown = ChevronDown;
+  readonly Clock = Clock;
+  readonly Calendar = Calendar;
 
   readonly cuisineOptions = signal<string[]>([]);
   readonly isLoading = signal(true);
@@ -124,6 +132,42 @@ export class Restaurants implements OnDestroy {
   selectedPriceRanges = signal<string[]>([]);
   selectedGuestCount = signal<number | null>(null);
   readonly guestQueryParams = computed(() => ({ guests: this.selectedGuestCount() }));
+
+  isSlotExpiredToday(slot: string): boolean {
+    return isTodaySlotExpired(slot);
+  }
+
+  areAllSlotsExpiredToday(slots: string[] | undefined): boolean {
+    if (!slots || slots.length === 0) return false;
+    return slots.every((slot) => isTodaySlotExpired(slot));
+  }
+
+  getActiveSlotCountToday(slots: string[] | undefined): number {
+    if (!slots || slots.length === 0) return 0;
+    return slots.filter((slot) => !isTodaySlotExpired(slot)).length;
+  }
+
+  getCardDisplaySlots(slots: string[] | undefined): string[] {
+    if (!slots || slots.length === 0) return [];
+    const active = slots.filter((slot) => !isTodaySlotExpired(slot));
+    const expired = slots.filter((slot) => isTodaySlotExpired(slot));
+    const ordered = [...active, ...expired];
+    return ordered.length <= 4 ? ordered : ordered.slice(0, 3);
+  }
+
+  tomorrowQueryParams(): Record<string, string | number | null> {
+    return {
+      date: getTomorrowIsoDate(),
+      ...(this.selectedGuestCount() ? { guests: this.selectedGuestCount() } : {}),
+    };
+  }
+
+  slotQueryParams(slot: string): Record<string, string | number | null> {
+    return {
+      slot,
+      ...(this.selectedGuestCount() ? { guests: this.selectedGuestCount() } : {}),
+    };
+  }
 
   private requestId = 0;
 

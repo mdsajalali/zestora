@@ -172,6 +172,7 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
             name: user.name,
             email: user.email,
             phone: user.phone,
+            profileImage: user.profileImage,
             role: user.role,
             token
         });
@@ -239,6 +240,7 @@ export const verifyEmailOtp = async (req: Request, res: Response): Promise<void>
             name: user.name,
             email: user.email,
             phone: user.phone,
+            profileImage: user.profileImage,
             role: user.role,
             isEmailVerified: true,
             token,

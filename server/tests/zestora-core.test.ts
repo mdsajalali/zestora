@@ -7,6 +7,7 @@ import {
     buildBookingCompletedReviewEmailContent,
     buildBookingConfirmationEmailContent,
     buildEmailVerificationOtpContent,
+    buildRestaurantApprovedEmailContent,
 } from "../config/email.js";
 import { loginUser, verifyEmailOtp } from "../controllers/auth.controller.js";
 import { createBooking } from "../controllers/booking.controller.js";
@@ -346,4 +347,22 @@ test("verifyEmailOtp rejects invalid OTP (400) and verifies valid OTP with token
     assert.equal(typeof resValid.body.token, "string");
     assert.ok(resValid.body.token.length > 20);
     assert.ok(resValid.cookies["accessToken"]);
+});
+
+test("buildRestaurantApprovedEmailContent renders venue, owner dashboard URL, live URL, and escapes HTML", () => {
+    const content = buildRestaurantApprovedEmailContent({
+        recipient: "owner@example.com",
+        ownerName: "Sajal <Owner>",
+        restaurantName: "L'Artiste",
+        cuisine: "French",
+        location: "Dhaka",
+        dashboardUrl: "https://zestora-owner.vercel.app",
+        liveUrl: "https://zestora-web.vercel.app/restaurant/l-artiste",
+    });
+
+    assert.match(content.subject, /Approved/i);
+    assert.match(content.html, /Sajal &lt;Owner&gt;/);
+    assert.match(content.html, /https:\/\/zestora-owner\.vercel\.app/);
+    assert.match(content.html, /https:\/\/zestora-web\.vercel\.app\/restaurant\/l-artiste/);
+    assert.match(content.text, /https:\/\/zestora-owner\.vercel\.app/);
 });

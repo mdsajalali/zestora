@@ -265,6 +265,16 @@
                       </span>
                     }
                   </div>
+
+                  @if (areAllSlotsExpiredToday(item.availableSlots)) {
+                    <div
+                      class="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-primary/85 backdrop-blur-md border border-amber-400/40 px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase text-amber-200 shadow-md"
+                      title="All booking times for today have passed. You can still reserve for tomorrow."
+                    >
+                      <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                      <span>Today's Slots Ended</span>
+                    </div>
+                  }
                 </div>
 
                 <div class="p-6 flex flex-col grow space-y-5">
@@ -304,43 +314,84 @@
                   <div class="w-full h-px bg-outline-variant/20"></div>
 
                   <div class="space-y-2.5 mt-auto">
-                    <span
-                      class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
-                    >
-                      QUICK RESERVATION
-                    </span>
-                    <div class="flex items-center gap-2 flex-wrap">
-                      @if (item.availableSlots.length <= 4) {
-                        @for (slot of item.availableSlots; track slot) {
-                          <button
-                            [routerLink]="['/restaurant', item.slug]"
-                            [queryParams]="guestQueryParams()"
-                            (click)="onSlotClick(item._id, slot)"
-                            class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
-                          >
-                            {{ slot }}
-                          </button>
-                        }
-                      } @else {
-                        @for (slot of item.availableSlots.slice(0, 3); track slot) {
-                          <button
-                            [routerLink]="['/restaurant', item.slug]"
-                            [queryParams]="guestQueryParams()"
-                            (click)="onSlotClick(item._id, slot)"
-                            class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
-                          >
-                            {{ slot }}
-                          </button>
-                        }
-                        <a
-                          [routerLink]="['/restaurant', item.slug]"
-                          [queryParams]="guestQueryParams()"
-                          class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2 rounded-md transition-soft border border-secondary/30 cursor-pointer text-center"
-                        >
-                          All Slots ({{ item.availableSlots.length }})
-                        </a>
+                    <div class="flex items-center justify-between gap-2">
+                      <span
+                        class="text-[10px] font-semibold tracking-wider text-on-primary-container uppercase block font-body"
+                      >
+                        QUICK RESERVATION
+                      </span>
+                      @if (!areAllSlotsExpiredToday(item.availableSlots) && item.availableSlots.length > 0) {
+                        <span class="text-[10px] font-medium text-emerald-700">
+                          {{ getActiveSlotCountToday(item.availableSlots) }} open today
+                        </span>
                       }
                     </div>
+
+                    @if (item.availableSlots.length === 0) {
+                      <div
+                        class="rounded-lg border border-outline-variant/25 bg-surface-container-low/60 px-3 py-2.5 text-xs text-on-primary-container"
+                      >
+                        No time slots configured yet.
+                      </div>
+                    } @else if (areAllSlotsExpiredToday(item.availableSlots)) {
+                      <div
+                        class="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3.5 py-2.5"
+                      >
+                        <div class="flex items-center gap-2 min-w-0">
+                          <lucide-icon
+                            [img]="Clock"
+                            class="w-3.5 h-3.5 text-amber-700 shrink-0"
+                          ></lucide-icon>
+                          <div class="min-w-0">
+                            <p class="text-[11px] font-semibold text-primary leading-tight">
+                              Closed for today
+                            </p>
+                            <p class="text-[10px] text-on-primary-container leading-tight">
+                              All today's slots have expired
+                            </p>
+                          </div>
+                        </div>
+                        <a
+                          [routerLink]="['/restaurant', item.slug]"
+                          [queryParams]="tomorrowQueryParams()"
+                          class="inline-flex items-center gap-1 shrink-0 rounded-md bg-primary hover:bg-secondary text-on-primary hover:text-on-secondary px-3 py-1.5 text-[11px] font-semibold tracking-wide transition-soft cursor-pointer"
+                        >
+                          <lucide-icon [img]="Calendar" class="w-3 h-3"></lucide-icon>
+                          <span>Book Tomorrow</span>
+                        </a>
+                      </div>
+                    } @else {
+                      <div class="flex items-center gap-2 flex-wrap">
+                        @for (slot of getCardDisplaySlots(item.availableSlots); track slot) {
+                          @if (isSlotExpiredToday(slot)) {
+                            <span
+                              title="This time slot has already passed for today"
+                              class="inline-flex items-center gap-1 bg-surface-container-low/50 text-on-primary-container/55 text-xs font-medium px-3 py-2 rounded-md border border-dashed border-outline-variant/40 line-through select-none cursor-not-allowed"
+                            >
+                              {{ slot }}
+                            </span>
+                          } @else {
+                            <button
+                              [routerLink]="['/restaurant', item.slug]"
+                              [queryParams]="slotQueryParams(slot)"
+                              (click)="onSlotClick(item._id, slot)"
+                              class="bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-primary text-xs font-medium px-3.5 py-2 rounded-md transition-soft border border-outline-variant/30 cursor-pointer text-center"
+                            >
+                              {{ slot }}
+                            </button>
+                          }
+                        }
+                        @if (item.availableSlots.length > 4) {
+                          <a
+                            [routerLink]="['/restaurant', item.slug]"
+                            [queryParams]="guestQueryParams()"
+                            class="bg-secondary/10 hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-semibold px-3.5 py-2 rounded-md transition-soft border border-secondary/30 cursor-pointer text-center"
+                          >
+                            All Slots ({{ item.availableSlots.length }})
+                          </a>
+                        }
+                      </div>
+                    }
                   </div>
                 </div>
               </div>

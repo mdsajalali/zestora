@@ -34,6 +34,8 @@ import {
 
 import { ApiService } from '../../services/api-service';
 import { ToastService } from '../../services/toast.service';
+import { UserStateService } from '../../services/user-state.service';
+import { User as UserModel } from '../../models/user';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 
@@ -82,6 +84,7 @@ export class AuthModal {
 
   private apiService = inject(ApiService);
   private toast = inject(ToastService);
+  private userState = inject(UserStateService);
   private router = inject(Router);
 
   readonly X = X;
@@ -370,6 +373,20 @@ export class AuthModal {
         }
         if (response.data.role) {
           localStorage.setItem('userRole', response.data.role);
+        }
+
+        if (response.data._id) {
+          const signedInUser: UserModel = {
+            _id: response.data._id,
+            name: response.data.name || '',
+            email: response.data.email || payload.email,
+            phone: response.data.phone,
+            profileImage: response.data.profileImage,
+            role: response.data.role || 'user',
+            createdAt: response.data.createdAt || new Date().toISOString(),
+            updatedAt: response.data.updatedAt || new Date().toISOString(),
+          };
+          this.userState.user.set(signedInUser);
         }
 
         this.toast.success(

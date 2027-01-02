@@ -213,6 +213,99 @@ export const sendRestaurantApprovedEmail = async (
     });
 };
 
+export interface RestaurantRejectedEmailDetails {
+    recipient: string;
+    ownerName: string;
+    restaurantName: string;
+    cuisine?: string;
+    location?: string;
+    dashboardUrl: string;
+}
+
+export const buildRestaurantRejectedEmailContent = (
+    details: RestaurantRejectedEmailDetails,
+) => {
+    const logoHtml = getEmailLogoHtml();
+    const safeOwnerName = details.ownerName.trim() || "Partner";
+    const subject = `Update required: ${details.restaurantName} listing on Zestora`;
+
+    const text = [
+        `Hello ${safeOwnerName},`,
+        `Thank you for submitting "${details.restaurantName}" to Zestora. After reviewing your restaurant profile, our team could not approve the listing at this time.`,
+        details.cuisine ? `Cuisine: ${details.cuisine}` : "",
+        details.location ? `Location: ${details.location}` : "",
+        "Please review your venue details, photos, opening hours, and available seating slots in your Owner Dashboard and update your profile for reconsideration.",
+        `Open Owner Dashboard: ${details.dashboardUrl}`,
+        "Warm regards,\nThe Zestora Concierge Team",
+    ]
+        .filter(Boolean)
+        .join("\n\n");
+
+    const html = `
+      <div style="font-family:Georgia,'Times New Roman',serif;background:#faf8f5;padding:32px 16px;">
+        <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e7e2d9;border-radius:16px;overflow:hidden;">
+          <div style="background:#1c1917;padding:28px 32px;text-align:center;">
+            ${logoHtml}
+            <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#d6b88d;">
+              Listing Review Update
+            </p>
+            <h1 style="margin:0;font-size:24px;font-weight:400;color:#ffffff;">
+              Action Needed on Your Listing
+            </h1>
+          </div>
+          <div style="padding:32px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 16px;line-height:1.7;color:#333333;font-size:15px;">
+              Hello <strong>${escapeHtml(safeOwnerName)}</strong>, thank you for submitting your restaurant to Zestora. After reviewing your profile, our team was unable to approve the listing in its current form.
+            </p>
+            <div style="margin:20px 0 24px;padding:18px 20px;background:#faf8f5;border:1px solid #ece7df;border-radius:12px;">
+              <p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8c6a3f;font-weight:700;">
+                Reviewed Venue
+              </p>
+              <p style="margin:0 0 8px;font-family:Georgia,serif;font-size:20px;color:#1c1917;">
+                ${escapeHtml(details.restaurantName)}
+              </p>
+              ${details.cuisine || details.location ? `<p style="margin:0 0 10px;font-size:13px;color:#57534e;">${escapeHtml([details.cuisine, details.location].filter(Boolean).join(" • "))}</p>` : ""}
+              <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">
+                ● Not Approved — Updates Needed
+              </span>
+            </div>
+            <p style="margin:0 0 20px;line-height:1.6;color:#57534e;font-size:13px;">
+              Please check that your description, address, cover imagery, seating capacity, and dining time slots are complete and accurate, then save your updates from your Owner Dashboard.
+            </p>
+            <div style="text-align:center;margin:24px 0 16px;">
+              <a href="${escapeHtml(details.dashboardUrl)}" style="display:inline-block;padding:13px 28px;background:#1c1917;color:#ffffff;text-decoration:none;border-radius:10px;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">
+                Review in Owner Dashboard
+              </a>
+            </div>
+            <div style="margin-top:24px;padding-top:20px;border-top:1px solid #ece7df;font-size:12px;color:#78716c;">
+              Warm regards,<br/>
+              <strong style="color:#1c1917;">The Zestora Concierge Team</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    return { subject, text, html };
+};
+
+export const sendRestaurantRejectedEmail = async (
+    details: RestaurantRejectedEmailDetails,
+): Promise<void> => {
+    const { transporter: mailTransporter, sender } = getTransporter();
+    const { subject, text, html } = buildRestaurantRejectedEmailContent(details);
+    const attachments = getEmailLogoAttachment();
+
+    await mailTransporter.sendMail({
+        from: `"Zestora" <${sender}>`,
+        to: details.recipient,
+        subject,
+        attachments,
+        text,
+        html,
+    });
+};
+
 export const sendPasswordResetOtpEmail = async (recipient: string, otp: string): Promise<void> => {
     const { transporter: mailTransporter, sender } = getTransporter();
 

@@ -8,6 +8,7 @@ import {
     buildBookingConfirmationEmailContent,
     buildEmailVerificationOtpContent,
     buildRestaurantApprovedEmailContent,
+    buildRestaurantRejectedEmailContent,
 } from "../config/email.js";
 import { loginUser, verifyEmailOtp } from "../controllers/auth.controller.js";
 import { createBooking } from "../controllers/booking.controller.js";
@@ -364,5 +365,21 @@ test("buildRestaurantApprovedEmailContent renders venue, owner dashboard URL, li
     assert.match(content.html, /Sajal &lt;Owner&gt;/);
     assert.match(content.html, /https:\/\/zestora-owner\.vercel\.app/);
     assert.match(content.html, /https:\/\/zestora-web\.vercel\.app\/restaurant\/l-artiste/);
+    assert.match(content.text, /https:\/\/zestora-owner\.vercel\.app/);
+});
+
+test("buildRestaurantRejectedEmailContent renders venue, owner dashboard URL, and escapes HTML", () => {
+    const content = buildRestaurantRejectedEmailContent({
+        recipient: "owner@example.com",
+        ownerName: "Sajal <Owner>",
+        restaurantName: "L'Artiste",
+        cuisine: "French",
+        location: "Dhaka",
+        dashboardUrl: "https://zestora-owner.vercel.app",
+    });
+
+    assert.match(content.subject, /Update required/i);
+    assert.match(content.html, /Sajal &lt;Owner&gt;/);
+    assert.match(content.html, /https:\/\/zestora-owner\.vercel\.app/);
     assert.match(content.text, /https:\/\/zestora-owner\.vercel\.app/);
 });

@@ -6,7 +6,10 @@ import { User } from "../models/user.model.js";
 import { Booking } from "../models/booking.model.js";
 import { Review } from "../models/review.model.js";
 import { saveRestaurantImage } from "../config/imageStorage.js";
-import { sendRestaurantApprovedEmail } from "../config/email.js";
+import {
+    sendRestaurantApprovedEmail,
+    sendRestaurantRejectedEmail,
+} from "../config/email.js";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 
 const getOwnerDashboardUrl = (): string =>
@@ -15,26 +18,40 @@ const getOwnerDashboardUrl = (): string =>
 const getClientBaseUrl = (): string =>
     (process.env.CLIENT_URL?.trim() || "https://zestora-web.vercel.app").replace(/\/+$/, "");
 
-const notifyOwnerRestaurantApproved = async (restaurant: {
-    name: string;
-    slug: string;
-    cuisine?: string;
-    location?: string;
-    owner?: unknown;
-}): Promise<void> => {
+const notifyOwnerRestaurantStatusChange = async (
+    status: "approved" | "rejected",
+    restaurant: {
+        name: string;
+        slug: string;
+        cuisine?: string;
+        location?: string;
+        owner?: unknown;
+    },
+): Promise<void> => {
     if (!restaurant.owner) return;
     const owner = await User.findById(restaurant.owner).select("name email");
     if (!owner?.email) return;
 
-    await sendRestaurantApprovedEmail({
-        recipient: owner.email,
-        ownerName: owner.name || "Partner",
-        restaurantName: restaurant.name,
-        cuisine: restaurant.cuisine,
-        location: restaurant.location,
-        dashboardUrl: getOwnerDashboardUrl(),
-        liveUrl: `${getClientBaseUrl()}/restaurant/${restaurant.slug}`,
-    });
+    if (status === "approved") {
+        await sendRestaurantApprovedEmail({
+            recipient: owner.email,
+            ownerName: owner.name || "Partner",
+            restaurantName: restaurant.name,
+            cuisine: restaurant.cuisine,
+            location: restaurant.location,
+            dashboardUrl: getOwnerDashboardUrl(),
+            liveUrl: `${getClientBaseUrl()}/restaurant/${restaurant.slug}`,
+        });
+    } else {
+        await sendRestaurantRejectedEmail({
+            recipient: owner.email,
+            ownerName: owner.name || "Partner",
+            restaurantName: restaurant.name,
+            cuisine: restaurant.cuisine,
+            location: restaurant.location,
+            dashboardUrl: getOwnerDashboardUrl(),
+        });
+    }
 };
 
 const parseList = (value: unknown): string[] => {
@@ -254,9 +271,12 @@ export const updateAdminRestaurant = async (
 
         await restaurant.save();
 
-        if (previousStatus !== "approved" && restaurant.status === "approved") {
-            void notifyOwnerRestaurantApproved(restaurant).catch((err) => {
-                console.error("Failed to send restaurant approval email:", err);
+        if (
+            previousStatus !== restaurant.status &&
+            (restaurant.status === "approved" || restaurant.status === "rejected")
+        ) {
+            void notifyOwnerRestaurantStatusChange(restaurant.status, restaurant).catch((err) => {
+                console.error(`Failed to send restaurant ${restaurant.status} email:`, err);
             });
         }
 
@@ -384,9 +404,9 @@ export const approveRestaurant = async (
         restaurant.status = status;
         await restaurant.save();
 
-        if (previousStatus !== "approved" && status === "approved") {
-            void notifyOwnerRestaurantApproved(restaurant).catch((err) => {
-                console.error("Failed to send restaurant approval email:", err);
+        if (previousStatus !== status && (status === "approved" || status === "rejected")) {
+            void notifyOwnerRestaurantStatusChange(status, restaurant).catch((err) => {
+                console.error(`Failed to send restaurant ${status} email:`, err);
             });
         }
 

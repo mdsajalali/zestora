@@ -1,0 +1,201 @@
+<section class="min-h-[82vh] flex items-center justify-center px-4 py-12 sm:py-16">
+  <div
+    class="w-full max-w-md bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-xl overflow-hidden animate-fadeIn"
+  >
+    <!-- Top Accent Bar -->
+    <div
+      class="flex items-center justify-between px-6 sm:px-8 py-4 border-b border-outline-variant/20 bg-surface-container-low/50"
+    >
+      <a
+        routerLink="/"
+        class="group inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-secondary hover:text-primary transition-colors"
+      >
+        <lucide-icon
+          [img]="ArrowLeft"
+          class="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+        ></lucide-icon>
+        <span>Back to Home</span>
+      </a>
+      <img src="/logo.svg" alt="Zestora" class="h-6 w-auto" />
+    </div>
+
+    <!-- Card Body -->
+    <div class="px-6 sm:px-8 py-8 space-y-6">
+      <!-- Header -->
+      <div class="text-center space-y-2.5">
+        <div
+          class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container/30 text-secondary border border-secondary/25"
+        >
+          <lucide-icon [img]="ShieldCheck" class="w-6 h-6"></lucide-icon>
+        </div>
+
+        <h1 class="font-display text-2xl sm:text-3xl font-normal text-primary">
+          Verify your email
+        </h1>
+
+        @if (emailLocked()) {
+          <p class="text-sm text-on-primary-container leading-relaxed">
+            We sent a 6-digit verification code to
+            <span class="font-semibold text-primary break-all">{{ verifyForm.get('email')?.value }}</span>.
+            Enter it below to activate your account and sign in automatically.
+          </p>
+        } @else {
+          <p class="text-sm text-on-primary-container leading-relaxed">
+            Enter your email address and the 6-digit verification code we sent to your inbox.
+          </p>
+        }
+      </div>
+
+      <!-- Expiry Notice -->
+      <div
+        class="flex items-center justify-center gap-2 rounded-xl border border-outline-variant/25 bg-surface-container-low/60 px-3.5 py-2.5 text-xs text-on-primary-container"
+      >
+        <lucide-icon [img]="Clock" class="w-3.5 h-3.5 text-secondary shrink-0"></lucide-icon>
+        <span>Code expires in <strong class="text-primary">10 minutes</strong>. Check spam if not received.</span>
+      </div>
+
+      <!-- Form -->
+      <form [formGroup]="verifyForm" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+        @if (!emailLocked()) {
+          <div class="space-y-1.5">
+            <label
+              for="verify-email-input"
+              class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+            >
+              Email Address <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <div
+                class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-on-primary-container"
+              >
+                <lucide-icon [img]="Mail" class="w-4 h-4"></lucide-icon>
+              </div>
+              <input
+                id="verify-email-input"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                class="w-full bg-surface-container-low/80 focus:bg-surface-container-lowest border text-sm text-on-surface pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-soft"
+                [ngClass]="
+                  verifyForm.get('email')?.touched && verifyForm.get('email')?.invalid
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                    : 'border-outline-variant/30'
+                "
+              />
+            </div>
+            @if (verifyForm.get('email')?.touched && verifyForm.get('email')?.hasError('required')) {
+              <p class="text-xs text-red-600">Email address is required.</p>
+            } @else if (verifyForm.get('email')?.touched && verifyForm.get('email')?.hasError('email')) {
+              <p class="text-xs text-red-600">Please enter a valid email address.</p>
+            }
+          </div>
+        }
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="otp-box-0"
+              class="text-xs font-semibold tracking-wider text-on-primary-container uppercase font-body block"
+            >
+              6-Digit Verification Code <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            @if (emailLocked()) {
+              <button
+                type="button"
+                (click)="unlockEmail()"
+                class="text-xs font-medium text-secondary hover:text-primary hover:underline cursor-pointer"
+              >
+                Change email
+              </button>
+            }
+          </div>
+
+          <div
+            class="grid grid-cols-6 gap-2 sm:gap-3"
+            role="group"
+            aria-label="6-digit verification code"
+            (paste)="onDigitPaste($event)"
+          >
+            @for (idx of otpIndices; track idx) {
+              <input
+                #otpBox
+                [id]="'otp-box-' + idx"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                [attr.autocomplete]="idx === 0 ? 'one-time-code' : 'off'"
+                [attr.aria-label]="'Digit ' + (idx + 1) + ' of 6'"
+                [value]="otpDigits()[idx]"
+                (input)="onDigitInput(idx, $event)"
+                (keydown)="onDigitKeydown(idx, $event)"
+                (focus)="onDigitFocus($event)"
+                placeholder="•"
+                class="w-full h-13 sm:h-14 rounded-xl border text-center text-xl sm:text-2xl font-mono font-semibold text-primary placeholder:text-outline-variant/60 bg-surface-container-low/80 focus:bg-surface-container-lowest focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/25 transition-soft shadow-xs"
+                [ngClass]="
+                  verifyForm.get('otp')?.touched && verifyForm.get('otp')?.invalid
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                    : otpDigits()[idx]
+                      ? 'border-secondary/70 bg-surface-container-lowest'
+                      : 'border-outline-variant/35'
+                "
+              />
+            }
+          </div>
+
+          <p class="text-[11px] text-on-primary-container/80 text-center">
+            Tip: You can paste all 6 digits at once directly from your email.
+          </p>
+
+          @if (verifyForm.get('otp')?.touched && verifyForm.get('otp')?.hasError('required')) {
+            <p class="text-xs text-red-600 text-center">Verification code is required.</p>
+          } @else if (verifyForm.get('otp')?.touched && verifyForm.get('otp')?.hasError('pattern')) {
+            <p class="text-xs text-red-600 text-center">Enter all 6 numeric digits from your email.</p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="isVerifying()"
+          [attr.aria-busy]="isVerifying()"
+          class="w-full bg-primary text-on-primary hover:bg-secondary hover:text-on-secondary disabled:opacity-60 disabled:cursor-not-allowed py-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-widest uppercase transition-soft cursor-pointer shadow-md text-center"
+        >
+          @if (isVerifying()) {
+            <span
+              class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"
+              aria-hidden="true"
+            ></span>
+            VERIFYING & SIGNING IN...
+          } @else {
+            VERIFY &amp; CONTINUE
+          }
+        </button>
+      </form>
+
+      <!-- Resend Footer -->
+      <div class="pt-3 border-t border-outline-variant/20 flex items-center justify-between text-xs">
+        <span class="text-on-primary-container">Didn't receive the code?</span>
+        <button
+          type="button"
+          (click)="onResendCode()"
+          [disabled]="isResending() || resendCooldown() > 0"
+          class="inline-flex items-center gap-1.5 font-semibold text-secondary hover:text-primary disabled:text-on-primary-container/60 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        >
+          <lucide-icon
+            [img]="RefreshCw"
+            class="w-3.5 h-3.5"
+            [class.animate-spin]="isResending()"
+          ></lucide-icon>
+          @if (isResending()) {
+            <span>Sending...</span>
+          } @else if (resendCooldown() > 0) {
+            <span>Resend in {{ resendCooldown() }}s</span>
+          } @else {
+            <span>Resend code</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

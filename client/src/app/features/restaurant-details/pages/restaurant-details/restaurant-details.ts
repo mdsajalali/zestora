@@ -221,6 +221,14 @@ export class RestaurantDetails implements OnDestroy {
   readonly timeError = computed<string>(() =>
     !this.selectedTime() ? 'Please select an available dining time.' : '',
   );
+  readonly allSlotsExpiredForDate = computed<boolean>(() => {
+    if (this.loadingSlots() || this.slotsError()) return false;
+    const slots = this.slotsAvailability();
+    return slots.length > 0 && slots.every((slot) => Boolean(slot.isPast));
+  });
+  readonly openSlotCountForDate = computed<number>(() =>
+    this.slotsAvailability().filter((slot) => !slot.isPast && slot.isAvailable).length,
+  );
   selectedTime = signal<string>('');
   slotsAvailability = signal<AvailabilitySlot[]>([]);
   loading = signal<boolean>(true);

@@ -60,7 +60,9 @@ export class App implements OnInit {
       return;
     }
 
-    this.isProfileLoading.set(true);
+    if (!this.userData()) {
+      this.isProfileLoading.set(true);
+    }
     this.apiService.GET<{ data?: User } | User>('/auth/me')
       .then((response) => {
         const user = 'data' in response.data ? response.data.data : response.data;
@@ -76,10 +78,10 @@ export class App implements OnInit {
         if (error?.response?.status === 401) {
           localStorage.removeItem('accessToken');
           localStorage.removeItem('userRole');
+          this.userData.set(null);
         } else {
           console.error('Failed to fetch user profile:', error);
         }
-        this.userData.set(null);
       })
       .finally(() => this.isProfileLoading.set(false));
   }

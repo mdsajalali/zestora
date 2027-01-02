@@ -70,6 +70,11 @@ export const routes: Routes = [
         title: 'Zestora | Cookies'
     },
     {
+        path: 'verify-email',
+        loadComponent: () => import('./features/auth/pages/verify-email/verify-email').then(m => m.VerifyEmail),
+        title: 'Zestora | Verify Email'
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/pages/not-found/not-found').then(m => m.NotFound),
         title: 'Zestora | Page Not Found'
